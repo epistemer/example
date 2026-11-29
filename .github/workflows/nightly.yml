@@ -1,0 +1,88 @@
+# Confab against every neozp package's default branch (neozp roadmap I2):
+# the same job as ci.yml, which this workflow calls with neozp: main. That
+# job first moves each github.com/epistemer module in Confab's build list to
+# @HEAD, its repository's default branch (main; master for htmz), then runs
+# make generate, check, migrate and test. The run's summary lists the
+# version it built of each module.
+#
+# A red nightly is a finding. It is recorded in two steps:
+#   1. The record job below opens an issue labelled "nightly" in this
+#      repository, or comments on the one already open. A green nightly
+#      closes it.
+#   2. Whoever triages the issue writes the finding in docs/findings.md (an
+#      F entry with its kind, severity and packages) and on the neozp board
+#      (project 3), links them from the issue and closes it. A red night
+#      that isn't a finding (a runner or network failure) is closed with a
+#      comment that says so.
+#
+# schedule and workflow_dispatch fire only once this file is on the default
+# branch. A pull request that changes CI runs the check job too, and records
+# nothing.
+name: Nightly
+
+on:
+  schedule:
+    - cron: '17 3 * * *' # 03:17 UTC, off the hour
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/**
+      - Makefile
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+    with:
+      neozp: main
+
+  record:
+    name: Record the result
+    needs: check
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open, update or close the nightly issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.check.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create nightly --force --color B60205 \
+            --description "Confab's nightly build against neozp's default branches is red"
+          open=$(gh issue list --label nightly --state open --limit 1 --json number --jq '.[0].number // empty')
+          case "$RESULT" in
+            success)
+              if [ -n "$open" ]; then
+                gh issue close "$open" --comment "Green again: $RUN_URL"
+              fi
+              ;;
+            failure)
+              if [ -n "$open" ]; then
+                gh issue comment "$open" --body "Still red: $RUN_URL"
+              else
+                gh issue create --label nightly \
+                  --title "Nightly: Confab is red against neozp's default branches" \
+                  --body-file - <<EOF
+          The nightly build of Confab against every neozp module's default branch failed: $RUN_URL
+
+          The run's summary lists the version it built of each module. A red nightly is a finding:
+
+          1. Reproduce it as README.md says, in "How CI runs".
+          2. Record it in docs/findings.md, as an F entry with its kind, severity and packages, and on the neozp board (https://github.com/users/epistemer/projects/3).
+          3. Link the finding here and close this issue. If it isn't a finding (a runner or network failure), close it with a comment that says so.
+
+          A green nightly closes this issue itself.
+          EOF
+              fi
+              ;;
+            *)
+              echo "The check job ended $RESULT: nothing to record."
+              ;;
+          esac
