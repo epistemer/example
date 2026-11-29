@@ -55,8 +55,84 @@ The API lives at `/api/v1` (spec: [api/openapi.yaml](api/openapi.yaml)):
 curl -s localhost:8080/api/v1/events/gophercon-delta/schedule
 ```
 
-`make test` runs the tests (some need the database), `make check` runs
-`genx check`, `handlers vet` and `go vet`.
+`make generate` runs every generator, `make check` runs `genx check`,
+`handlers vet` and `go vet`, and `make test` runs the tests (some need the
+database). CI runs the same targets.
+
+## How CI runs
+
+Two workflows in `.github/workflows` call the Makefile's targets, so a red
+step reproduces locally with the same `make` command.
+
+**CI** (`ci.yml`) runs on every push to `main` and every pull request,
+against the neozp versions `go.mod` requires (the tags):
+
+1. `make generate`, then a check that the tree matches the commit,
+   untracked files included.
+2. `make check`: `templ generate`, `genx check`, `handlers vet -strict ./...`
+   and `go vet ./...`.
+3. `make migrate`, which applies `db/schema.sql` to a PostgreSQL 16 service
+   on `dev.env`'s port, as `make db` does locally.
+4. `make test TESTFLAGS='-race -count=1'`, with `dev.env`'s settings.
+
+**Nightly** (`nightly.yml`) runs the same job at 03:17 UTC, and on demand
+with `gh workflow run nightly.yml`. First it moves every `github.com/epistemer`
+module in Confab's build list to `@HEAD`, its repository's default branch:
+`main`, and `master` for htmz. The run's summary lists the version it built
+of each module. Pull requests that change CI run it too.
+
+A red nightly is a finding. The workflow opens an issue labelled `nightly`,
+or comments on the open one, and a green nightly closes it. Whoever triages
+the issue records the finding in [docs/findings.md](docs/findings.md) and on
+the neozp board. To reproduce a red nightly, move the modules as it does,
+then run the targets against an empty database:
+
+```bash
+export GOPRIVATE='github.com/epistemer/*'
+```
+
+```bash
+go get $(go list -m -f '{{if not .Main}}{{.Path}}@HEAD{{end}}' all | grep '^github.com/epistemer/')
+```
+
+```bash
+go mod tidy
+```
+
+```bash
+make generate check migrate test
+```
+
+`git checkout go.mod go.sum` puts the tags back.
+
+What CI needed for the tools:
+
+- **sqlc** is a Go tool in `go.mod`'s `tool` block. On Linux with cgo, its
+  PostgreSQL parser (pg_query_go) compiles libpg_query from C: 2m25s on a
+  cold cache with 4 cores, against 1m50s with `CGO_ENABLED=0`, which uses a
+  wasm parser through wazero instead. CI keeps cgo, which `-race` needs. Its
+  first run spent 113s in `make generate`, building every tool, and 58s in
+  the tests; setup-go caches the builds per `go.sum` for later runs. sqlc
+  needs no database: `sqlc.yaml` names none, so `generate` and `diff` read
+  `db/schema.sql`.
+- **templ, genx and the tools genx runs** (cfgx, `handlers gen` and
+  `handlers openapi`, sqlc) are Go tools too, so there is nothing to
+  install. templ runs before genx (F31). genx finds its generators through
+  `tools.go`'s blank imports (build tag `genx`). No jq, protoc or Node.
+- **oapi-codegen** isn't run by genx. `go generate ./...` runs it, and the
+  clean-tree check covers its output (F44).
+- **The nightly** fetches neozp's modules straight from GitHub
+  (`GOPRIVATE`), because sum.golang.org answered 404 for fresh
+  pseudo-versions of `main` (2026-11-29). Every other module, and every
+  module in the `go.mod` run, goes through the proxy and the checksum
+  database. Its move step also turns off git's auto-maintenance: the
+  runner's git ran it in the background between the two fetches Go makes
+  per repository, and its gc broke the second ("shallow file has changed
+  since we read it").
+
+GitHub turns a public repository's scheduled workflows off after 60 days
+without activity. If that happens, turn the nightly back on from the
+Actions tab.
 
 ## How it's built
 
@@ -72,9 +148,11 @@ curl -s localhost:8080/api/v1/events/gophercon-delta/schedule
 | `messaging.go` | the outbox (`messages.db`), the email transport and auth's Sender | messages, authmessages |
 | `genx.yaml` | every generator, in one manifest | genx |
 
-`go generate .` runs templ then genx. genx runs sqlc, cfgx, `handlers gen`
-and `handlers openapi`, then models' and handlers' generators, then i18n's
-labels generator over every `labels/v1` file.
+`make generate` runs `go generate ./...`: templ then genx from main.go,
+then oapi-codegen from `internal/api`, which genx doesn't run (F44). genx
+runs sqlc, cfgx, `handlers gen` and `handlers openapi`, then models' and
+handlers' generators, then i18n's labels generator over every `labels/v1`
+file.
 
 ## What it uses
 
