@@ -180,7 +180,7 @@ Translations.
 
 | Key | Description | Type | Default | Env | Flag | Used by |
 |-----|-------------|------|---------|-----|------|---------|
-| `i18n.default_locale` | Locale for visitors without a chosen locale; empty means the source locale. | string |  | `CONFAB_I18N_DEFAULT_LOCALE` | `--i18n-default-locale` | Serve, Seed |
+| `i18n.default_locale` | Locale for visitors without a chosen locale; empty means the source locale. | string |  | `CONFAB_I18N_DEFAULT_LOCALE` | `--i18n-default-locale` | Serve |
 
 ## `messages`
 
@@ -188,6 +188,7 @@ Message delivery and outbox.
 
 | Key | Description | Type | Default | Env | Flag | Used by |
 |-----|-------------|------|---------|-----|------|---------|
+| `messages.outbox` | The outbox's own bbolt file. | path | `messages.db` | `CONFAB_MESSAGES_OUTBOX` | `--messages-outbox` | Serve, Seed |
 | `messages.retry.attempts` | Maximum delivery attempts per message. | int | `5` | `CONFAB_MESSAGES_RETRY_ATTEMPTS` | `--messages-retry-attempts` | Serve, Seed |
 | `messages.retry.max_age` | Maximum age for retrying a queued message. | duration | `24h0m0s` | `CONFAB_MESSAGES_RETRY_MAX_AGE` | `--messages-retry-max-age` | Serve, Seed |
 | `messages.attempt_timeout` | Per-attempt delivery timeout and claim lease duration. | duration | `30s` | `CONFAB_MESSAGES_ATTEMPT_TIMEOUT` | `--messages-attempt-timeout` | Serve, Seed |
@@ -200,9 +201,9 @@ Outgoing email.
 
 | Key | Description | Type | Default | Env | Flag | Used by |
 |-----|-------------|------|---------|-----|------|---------|
-| `messages.email.transport` | Email delivery transport. Required. | one of `smtp`, `dir` |  | `CONFAB_MESSAGES_EMAIL_TRANSPORT` | `--messages-email-transport` | Serve, Seed |
-| `messages.email.from.address` | Sender From email address. Required. | string |  | `CONFAB_MESSAGES_EMAIL_FROM_ADDRESS` | `--messages-email-from-address` | Serve, Seed |
-| `messages.email.from.name` | Sender From display name. | string |  | `CONFAB_MESSAGES_EMAIL_FROM_NAME` | `--messages-email-from-name` | Serve, Seed |
+| `messages.email.transport` | Email delivery transport. | one of `smtp`, `dir` | `dir` | `CONFAB_MESSAGES_EMAIL_TRANSPORT` | `--messages-email-transport` | Serve, Seed |
+| `messages.email.from.address` | Sender From email address. | string | `confab@confab.example` | `CONFAB_MESSAGES_EMAIL_FROM_ADDRESS` | `--messages-email-from-address` | Serve, Seed |
+| `messages.email.from.name` | Sender From display name. | string | `Confab` | `CONFAB_MESSAGES_EMAIL_FROM_NAME` | `--messages-email-from-name` | Serve, Seed |
 | `messages.email.domain` | Domain for Message-ID headers; uses from.address domain when empty. | string |  | `CONFAB_MESSAGES_EMAIL_DOMAIN` | `--messages-email-domain` | Serve, Seed |
 
 ## `messages.dir`
@@ -211,7 +212,7 @@ Development file transport directory.
 
 | Key | Description | Type | Default | Env | Flag | Used by |
 |-----|-------------|------|---------|-----|------|---------|
-| `messages.dir.path` | Directory where delivered messages are written. | path |  | `CONFAB_MESSAGES_DIR_PATH` | `--messages-dir-path` | Serve, Seed |
+| `messages.dir.path` | Directory where delivered messages are written. | path | `outbox` | `CONFAB_MESSAGES_DIR_PATH` | `--messages-dir-path` | Serve, Seed |
 
 ## `messages.smtp`
 

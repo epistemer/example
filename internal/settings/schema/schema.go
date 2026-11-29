@@ -9,6 +9,7 @@ import (
 	"github.com/epistemer/auth/authschema"
 	"github.com/epistemer/cfgx/dsl"
 	"github.com/epistemer/i18n/i18nschema"
+	"github.com/epistemer/messages"
 	"github.com/epistemer/messages/messagesschema"
 	"github.com/epistemer/ui/theme/themeschema"
 
@@ -44,7 +45,11 @@ var (
 	Auth     = authschema.Group()
 	Theme    = themeschema.Group()
 	I18n     = i18nschema.Group()
-	Messages = messagesschema.Group(messagesschema.Dir(), messagesschema.SMTP())
+	Messages = messagesschema.GroupWith(messagesschema.Defaults{
+		Transport:   messages.EmailTransportDir,
+		FromAddress: "confab@confab.example",
+		FromName:    "Confab",
+	}, messagesschema.DirAt("outbox"), messagesschema.SMTP())
 )
 
 // CFP is the call for papers: settings an organiser changes in the running
@@ -75,5 +80,5 @@ var App = dsl.App("confab", "Confab, a conference organiser's back office",
 var (
 	Serve   = dsl.Command("Serve").Uses(Server, Storage, DB, Auth, Theme, I18n, Messages, CFP)
 	Migrate = dsl.Command("Migrate").Uses(DB)
-	Seed    = dsl.Command("Seed").Uses(Storage, DB, Auth, I18n, Messages, Demo).WithStore()
+	Seed    = dsl.Command("Seed").Uses(Storage, DB, Auth, Messages, Demo).WithStore()
 )

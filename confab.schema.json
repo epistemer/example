@@ -614,6 +614,7 @@
           "description": "Development file transport directory",
           "properties": {
             "path": {
+              "default": "outbox",
               "description": "Directory where delivered messages are written",
               "type": [
                 "string",
@@ -638,6 +639,7 @@
               "additionalProperties": false,
               "properties": {
                 "address": {
+                  "default": "confab@confab.example",
                   "description": "Sender From email address",
                   "type": [
                     "string",
@@ -645,6 +647,7 @@
                   ]
                 },
                 "name": {
+                  "default": "Confab",
                   "description": "Sender From display name",
                   "type": [
                     "string",
@@ -655,6 +658,7 @@
               "type": "object"
             },
             "transport": {
+              "default": "dir",
               "description": "Email delivery transport",
               "enum": [
                 "smtp",
@@ -671,6 +675,14 @@
           "minimum": 1024,
           "type": [
             "integer",
+            "null"
+          ]
+        },
+        "outbox": {
+          "default": "messages.db",
+          "description": "The outbox's own bbolt file",
+          "type": [
+            "string",
             "null"
           ]
         },

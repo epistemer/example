@@ -143,8 +143,13 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	defer wg.Wait()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	// The delivery loop has its own context, cancelled only after the HTTP
+	// server has drained: a code sent by a request that is still completing
+	// is queued before the loop stops (findings F43).
+	runCtx, stopRun := context.WithCancel(context.WithoutCancel(ctx))
+	defer stopRun()
 	wg.Go(func() {
-		if err := m.Run(ctx); err != nil && ctx.Err() == nil {
+		if err := m.Run(runCtx); err != nil {
 			log.WithError(err).Error("messages run")
 		}
 	})
@@ -180,10 +185,12 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	}
 	log.Info("shutting down")
 	// Stop the HTTP server first so in-flight requests finish queuing
-	// messages before cancel() drains the delivery loop.
+	// messages, then stop the loop, which drains what is in flight.
 	sctx, done := context.WithTimeout(context.Background(), s.ServerShutdownTimeout())
 	defer done()
-	return srv.Shutdown(sctx)
+	err = srv.Shutdown(sctx)
+	stopRun()
+	return err
 }
 
 // seedArabic creates the Arabic locale once, with a few translations, so

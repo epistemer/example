@@ -68,6 +68,7 @@ type values struct {
 	ThemeFontMono             string
 	ThemeRadius               string
 	I18nDefaultLocale         string
+	MessagesOutbox            string
 	MessagesRetryAttempts     int
 	MessagesRetryMaxAge       time.Duration
 	MessagesAttemptTimeout    time.Duration
@@ -778,6 +779,15 @@ var keys = [...]engine.Key[values]{
 		Schema: `{"description":"Locale for visitors without a chosen locale; empty means the source locale","type":"string"}`,
 	},
 	{
+		Path: "messages.outbox", Env: "CONFAB_MESSAGES_OUTBOX", Flag: "messages-outbox",
+		Type: "path", Desc: "The outbox's own bbolt file", DefaultText: "messages.db", Quote: true, Resolve: true,
+		Set:    func(v *values, raw string) error { return engine.ParsePath(raw, &v.MessagesOutbox) },
+		IsSet:  func(v *values) bool { return v.MessagesOutbox != "" },
+		Show:   func(v *values) any { return v.MessagesOutbox },
+		Kind:   "path",
+		Schema: `{"default":"messages.db","description":"The outbox's own bbolt file","type":"string"}`,
+	},
+	{
 		Path: "messages.retry.attempts", Env: "CONFAB_MESSAGES_RETRY_ATTEMPTS", Flag: "messages-retry-attempts",
 		Type: "int", Desc: "Maximum delivery attempts per message", DefaultText: "5",
 		Set:    func(v *values, raw string) error { return engine.ParseInt(raw, &v.MessagesRetryAttempts) },
@@ -865,7 +875,7 @@ var keys = [...]engine.Key[values]{
 	},
 	{
 		Path: "messages.email.transport", Env: "CONFAB_MESSAGES_EMAIL_TRANSPORT", Flag: "messages-email-transport",
-		Type: "string", Desc: "Email delivery transport", Enum: enumTextsMessagesEmailTransport, Required: true,
+		Type: "string", Desc: "Email delivery transport", DefaultText: "dir", Enum: enumTextsMessagesEmailTransport,
 		Set: func(v *values, raw string) error {
 			return engine.ParseEnum(raw, enumTextsMessagesEmailTransport, enumValuesMessagesEmailTransport, &v.MessagesEmailTransport)
 		},
@@ -873,28 +883,30 @@ var keys = [...]engine.Key[values]{
 		Show: func(v *values) any {
 			return engine.ShowEnum(v.MessagesEmailTransport, enumTextsMessagesEmailTransport, enumValuesMessagesEmailTransport)
 		},
-		Kind:   "enum",
-		Schema: `{"description":"Email delivery transport","enum":["smtp","dir"]}`,
+		Kind:    "enum",
+		Schema:  `{"default":"dir","description":"Email delivery transport","enum":["smtp","dir"]}`,
+		Default: func(v *values) { v.MessagesEmailTransport = messages.EmailTransport("dir") },
 	},
 	{
 		Path: "messages.email.from.address", Env: "CONFAB_MESSAGES_EMAIL_FROM_ADDRESS", Flag: "messages-email-from-address",
-		Type: "string", Desc: "Sender From email address", Quote: true, Required: true,
-		Set:    func(v *values, raw string) error { return engine.ParseString(raw, &v.MessagesEmailFromAddress) },
-		IsSet:  func(v *values) bool { return v.MessagesEmailFromAddress != "" },
-		Show:   func(v *values) any { return v.MessagesEmailFromAddress },
-		Kind:   "string",
-		Schema: `{"description":"Sender From email address","type":"string"}`,
+		Type: "string", Desc: "Sender From email address", DefaultText: "confab@confab.example", Quote: true,
+		Set:     func(v *values, raw string) error { return engine.ParseString(raw, &v.MessagesEmailFromAddress) },
+		IsSet:   func(v *values) bool { return v.MessagesEmailFromAddress != "" },
+		Show:    func(v *values) any { return v.MessagesEmailFromAddress },
+		Kind:    "string",
+		Schema:  `{"default":"confab@confab.example","description":"Sender From email address","type":"string"}`,
+		Default: func(v *values) { v.MessagesEmailFromAddress = "confab@confab.example" },
 	},
 	{
 		Path: "messages.email.from.name", Env: "CONFAB_MESSAGES_EMAIL_FROM_NAME", Flag: "messages-email-from-name",
-		Type: "string", Desc: "Sender From display name", Mutable: true, DefaultText: "", Quote: true,
+		Type: "string", Desc: "Sender From display name", Mutable: true, DefaultText: "Confab", Quote: true,
 		Set:     func(v *values, raw string) error { return engine.ParseString(raw, &v.MessagesEmailFromName) },
 		IsSet:   func(v *values) bool { return v.MessagesEmailFromName != "" },
 		Show:    func(v *values) any { return v.MessagesEmailFromName },
 		Format:  func(v *values) (string, error) { return v.MessagesEmailFromName, nil },
 		Kind:    "string",
-		Schema:  `{"description":"Sender From display name","type":"string"}`,
-		Default: func(v *values) { v.MessagesEmailFromName = "" },
+		Schema:  `{"default":"Confab","description":"Sender From display name","type":"string"}`,
+		Default: func(v *values) { v.MessagesEmailFromName = "Confab" },
 	},
 	{
 		Path: "messages.email.domain", Env: "CONFAB_MESSAGES_EMAIL_DOMAIN", Flag: "messages-email-domain",
@@ -908,12 +920,12 @@ var keys = [...]engine.Key[values]{
 	},
 	{
 		Path: "messages.dir.path", Env: "CONFAB_MESSAGES_DIR_PATH", Flag: "messages-dir-path",
-		Type: "path", Desc: "Directory where delivered messages are written", DefaultText: "", Quote: true, Resolve: true,
+		Type: "path", Desc: "Directory where delivered messages are written", DefaultText: "outbox", Quote: true, Resolve: true,
 		Set:    func(v *values, raw string) error { return engine.ParsePath(raw, &v.MessagesDirPath) },
 		IsSet:  func(v *values) bool { return v.MessagesDirPath != "" },
 		Show:   func(v *values) any { return v.MessagesDirPath },
 		Kind:   "path",
-		Schema: `{"description":"Directory where delivered messages are written","type":"string"}`,
+		Schema: `{"default":"outbox","description":"Directory where delivered messages are written","type":"string"}`,
 	},
 	{
 		Path: "messages.smtp.host", Env: "CONFAB_MESSAGES_SMTP_HOST", Flag: "messages-smtp-host",
@@ -1321,11 +1333,14 @@ theme:
 # Translations
 i18n:
   # Locale for visitors without a chosen locale; empty means the source locale.
-  # Env CONFAB_I18N_DEFAULT_LOCALE, flag --i18n-default-locale. Used by Serve, Seed.
+  # Env CONFAB_I18N_DEFAULT_LOCALE, flag --i18n-default-locale. Used by Serve.
   # default_locale:
 
 # Message delivery and outbox
 messages:
+  # The outbox's own bbolt file.
+  # Env CONFAB_MESSAGES_OUTBOX, flag --messages-outbox. Used by Serve, Seed.
+  # outbox: "messages.db"
 
   retry:
     # Maximum delivery attempts per message.
@@ -1350,19 +1365,17 @@ messages:
   # Outgoing email
   email:
     # Email delivery transport; one of smtp, dir.
-    # Required.
     # Env CONFAB_MESSAGES_EMAIL_TRANSPORT, flag --messages-email-transport. Used by Serve, Seed.
-    # transport:
+    # transport: "dir"
 
     from:
       # Sender From email address.
-      # Required.
       # Env CONFAB_MESSAGES_EMAIL_FROM_ADDRESS, flag --messages-email-from-address. Used by Serve, Seed.
-      # address:
+      # address: "confab@confab.example"
 
       # Sender From display name.
       # Env CONFAB_MESSAGES_EMAIL_FROM_NAME, flag --messages-email-from-name. Used by Serve, Seed.
-      # name:
+      # name: "Confab"
     # Domain for Message-ID headers; uses from.address domain when empty.
     # Env CONFAB_MESSAGES_EMAIL_DOMAIN, flag --messages-email-domain. Used by Serve, Seed.
     # domain:
@@ -1371,7 +1384,7 @@ messages:
   dir:
     # Directory where delivered messages are written.
     # Env CONFAB_MESSAGES_DIR_PATH, flag --messages-dir-path. Used by Serve, Seed.
-    # path:
+    # path: "outbox"
 
   # SMTP email transport
   smtp:
@@ -2049,6 +2062,7 @@ demo:
           "description": "Development file transport directory",
           "properties": {
             "path": {
+              "default": "outbox",
               "description": "Directory where delivered messages are written",
               "type": [
                 "string",
@@ -2073,6 +2087,7 @@ demo:
               "additionalProperties": false,
               "properties": {
                 "address": {
+                  "default": "confab@confab.example",
                   "description": "Sender From email address",
                   "type": [
                     "string",
@@ -2080,6 +2095,7 @@ demo:
                   ]
                 },
                 "name": {
+                  "default": "Confab",
                   "description": "Sender From display name",
                   "type": [
                     "string",
@@ -2090,6 +2106,7 @@ demo:
               "type": "object"
             },
             "transport": {
+              "default": "dir",
               "description": "Email delivery transport",
               "enum": [
                 "smtp",
@@ -2106,6 +2123,14 @@ demo:
           "minimum": 1024,
           "type": [
             "integer",
+            "null"
+          ]
+        },
+        "outbox": {
+          "default": "messages.db",
+          "description": "The outbox's own bbolt file",
+          "type": [
+            "string",
             "null"
           ]
         },
@@ -2726,6 +2751,7 @@ func (g *i18nGroup) I18nDefaultLocale() string { return g.r.cur.Load().I18nDefau
 
 // Messages is the messages group: Message delivery and outbox
 type Messages interface {
+	MessagesOutbox() string
 	MessagesRetryAttempts() int
 	MessagesRetryMaxAge() time.Duration
 	MessagesAttemptTimeout() time.Duration
@@ -2742,6 +2768,9 @@ type messagesGroup struct {
 	*messagesDirGroup
 	*messagesSMTPGroup
 }
+
+// MessagesOutbox returns messages.outbox: The outbox's own bbolt file
+func (g *messagesGroup) MessagesOutbox() string { return g.r.cur.Load().MessagesOutbox }
 
 // MessagesRetryAttempts returns messages.retry.attempts: Maximum delivery attempts per message
 func (g *messagesGroup) MessagesRetryAttempts() int { return g.r.cur.Load().MessagesRetryAttempts }
@@ -2954,43 +2983,43 @@ func (u *Update) ResetI18nDefaultLocale() { u.e.Reset(44) }
 
 // SetMessagesEmailFromName sets messages.email.from.name: Sender From display name
 func (u *Update) SetMessagesEmailFromName(v string) {
-	u.e.Set(52, func(c *values) { c.MessagesEmailFromName = v })
+	u.e.Set(53, func(c *values) { c.MessagesEmailFromName = v })
 }
 
 // ResetMessagesEmailFromName removes messages.email.from.name's stored value.
-func (u *Update) ResetMessagesEmailFromName() { u.e.Reset(52) }
+func (u *Update) ResetMessagesEmailFromName() { u.e.Reset(53) }
 
 // SetCFPClosed sets cfp.closed: Refuse new talks
 func (u *Update) SetCFPClosed(v bool) {
-	u.e.Set(61, func(c *values) { c.CFPClosed = v })
+	u.e.Set(62, func(c *values) { c.CFPClosed = v })
 }
 
 // ResetCFPClosed removes cfp.closed's stored value.
-func (u *Update) ResetCFPClosed() { u.e.Reset(61) }
+func (u *Update) ResetCFPClosed() { u.e.Reset(62) }
 
 // SetCFPMaxTalks sets cfp.max_talks: Talks a speaker may give at one event
 func (u *Update) SetCFPMaxTalks(v int) {
-	u.e.Set(62, func(c *values) { c.CFPMaxTalks = v })
+	u.e.Set(63, func(c *values) { c.CFPMaxTalks = v })
 }
 
 // ResetCFPMaxTalks removes cfp.max_talks's stored value.
-func (u *Update) ResetCFPMaxTalks() { u.e.Reset(62) }
+func (u *Update) ResetCFPMaxTalks() { u.e.Reset(63) }
 
 // SetCFPDefaultLevel sets cfp.default_level: Level a new talk starts at
 func (u *Update) SetCFPDefaultLevel(v models.TalkLevel) {
-	u.e.Set(63, func(c *values) { c.CFPDefaultLevel = v })
+	u.e.Set(64, func(c *values) { c.CFPDefaultLevel = v })
 }
 
 // ResetCFPDefaultLevel removes cfp.default_level's stored value.
-func (u *Update) ResetCFPDefaultLevel() { u.e.Reset(63) }
+func (u *Update) ResetCFPDefaultLevel() { u.e.Reset(64) }
 
 // SetCFPDefaultDuration sets cfp.default_duration: Length a new talk starts at
 func (u *Update) SetCFPDefaultDuration(v time.Duration) {
-	u.e.Set(64, func(c *values) { c.CFPDefaultDuration = v })
+	u.e.Set(65, func(c *values) { c.CFPDefaultDuration = v })
 }
 
 // ResetCFPDefaultDuration removes cfp.default_duration's stored value.
-func (u *Update) ResetCFPDefaultDuration() { u.e.Reset(64) }
+func (u *Update) ResetCFPDefaultDuration() { u.e.Reset(65) }
 
 // Key names a mutable setting, for Change.Has.
 type Key string
@@ -3182,6 +3211,7 @@ type I18nValues struct {
 
 // MessagesValues holds the messages settings, for Test.
 type MessagesValues struct {
+	Outbox         string
 	RetryAttempts  int
 	RetryMaxAge    time.Duration
 	AttemptTimeout time.Duration
@@ -3277,6 +3307,7 @@ func (tv *Values) load(v *values) {
 	tv.Theme.FontMono = v.ThemeFontMono
 	tv.Theme.Radius = v.ThemeRadius
 	tv.I18n.DefaultLocale = v.I18nDefaultLocale
+	tv.Messages.Outbox = v.MessagesOutbox
 	tv.Messages.RetryAttempts = v.MessagesRetryAttempts
 	tv.Messages.RetryMaxAge = v.MessagesRetryMaxAge
 	tv.Messages.AttemptTimeout = v.MessagesAttemptTimeout
@@ -3349,6 +3380,7 @@ func (tv *Values) store(v *values) {
 	v.ThemeFontMono = tv.Theme.FontMono
 	v.ThemeRadius = tv.Theme.Radius
 	v.I18nDefaultLocale = tv.I18n.DefaultLocale
+	v.MessagesOutbox = tv.Messages.Outbox
 	v.MessagesRetryAttempts = tv.Messages.RetryAttempts
 	v.MessagesRetryMaxAge = tv.Messages.RetryMaxAge
 	v.MessagesAttemptTimeout = tv.Messages.AttemptTimeout
@@ -3444,7 +3476,7 @@ type Serve struct {
 // them. The slice is a copy.
 func (c *Serve) Args() []string { return slices.Clone(c.args) }
 
-var keysServe = []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64}
+var keysServe = []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65}
 
 func newServe(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Serve {
 	r := &root{cur: s, w: w}
@@ -3565,7 +3597,6 @@ type Seed struct {
 	*storageGroup
 	*dbGroup
 	*authGroup
-	*i18nGroup
 	*messagesGroup
 	*demoGroup
 	r    *root
@@ -3576,7 +3607,7 @@ type Seed struct {
 // them. The slice is a copy.
 func (c *Seed) Args() []string { return slices.Clone(c.args) }
 
-var keysSeed = []int{0, 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 65, 66, 67}
+var keysSeed = []int{0, 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 66, 67, 68}
 
 func newSeed(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Seed {
 	r := &root{cur: s, w: w}
@@ -3588,7 +3619,6 @@ func newSeed(s *engine.Snapshot[values], w *engine.Writer[values], args []string
 		storageGroup:  &storageGroup{r: r},
 		dbGroup:       &dbGroup{r: r},
 		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}},
-		i18nGroup:     &i18nGroup{r: r},
 		messagesGroup: &messagesGroup{r: r, messagesEmailGroup: &messagesEmailGroup{r: r}, messagesDirGroup: &messagesDirGroup{r: r}, messagesSMTPGroup: &messagesSMTPGroup{r: r}},
 		demoGroup:     &demoGroup{r: r},
 		r:             r,
