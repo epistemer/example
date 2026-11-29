@@ -88,7 +88,11 @@ the neozp board. To reproduce a red nightly, move the modules as it does,
 then run the targets against an empty database:
 
 ```bash
-GOPRIVATE='github.com/epistemer/*' go get $(go list -m -f '{{if not .Main}}{{.Path}}@HEAD{{end}}' all | grep '^github.com/epistemer/')
+export GOPRIVATE='github.com/epistemer/*'
+```
+
+```bash
+go get $(go list -m -f '{{if not .Main}}{{.Path}}@HEAD{{end}}' all | grep '^github.com/epistemer/')
 ```
 
 ```bash
@@ -98,6 +102,8 @@ go mod tidy
 ```bash
 make generate check migrate test
 ```
+
+`git checkout go.mod go.sum` puts the tags back.
 
 What CI needed for the tools:
 
