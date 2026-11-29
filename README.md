@@ -41,8 +41,13 @@ make serve
 ```
 
 Open http://localhost:8080 and sign in as `ada@confab.example` with the
-password in `dev.env`. The emailed code is written to `outbox/` (auth never
-logs codes). Tick "Remember this device" to skip the code next time.
+password in `dev.env`. The emailed code is written to `outbox/` as
+`<id>.eml`, an RFC 5322 message you can open in a mail client: `dev.env`
+selects messages' `dir` transport (`messages.email.transport=dir`,
+`messages.dir.path=outbox`); set `smtp` and the `messages.smtp.*` keys to
+send real mail. Codes never reach the log, and never touch the outbox's
+own bbolt file, `messages.db` next to `confab.db`. Tick "Remember this
+device" to skip the code next time.
 
 The API lives at `/api/v1` (spec: [api/openapi.yaml](api/openapi.yaml)):
 
@@ -57,13 +62,14 @@ curl -s localhost:8080/api/v1/events/gophercon-delta/schedule
 
 | Path | What | Package it shows |
 |---|---|---|
-| `internal/settings/schema` | the configuration: groups, a store, mutable keys, secrets, commands with their own scope | cfgx (+ authschema, themeschema, i18nschema) |
+| `internal/settings/schema` | the configuration: groups, a store, mutable keys, secrets, commands with their own scope | cfgx (+ authschema, themeschema, i18nschema, messagesschema) |
 | `db/schema.sql`, `db/query.sql` | tables, enums and three `_view` relations; comments are the English labels | sqlc + models |
 | `internal/models` | sqlc's code plus models' labels, enum options, listings and column sets | models, i18n |
 | `internal/confab` | the domain: rules between events, speakers and talks; errors people can read | errors |
 | `internal/admin` | the back office: `//h:` routes, forms, tables, actions, pages | handlers, ui, auth |
 | `internal/admin/adminroutes` | generated: typed URL builders, route labels, permissions | handlers, i18n |
 | `api/openapi.yaml`, `internal/api` | the JSON API, its server and generated routes | handlers (openapi), oapi-codegen |
+| `messaging.go` | the outbox (`messages.db`), the email transport and auth's Sender | messages, authmessages |
 | `genx.yaml` | every generator, in one manifest | genx |
 
 `go generate .` runs templ then genx. genx runs sqlc, cfgx, `handlers gen`
@@ -144,6 +150,10 @@ errors from the domain (`Field.Fail`), and the rules `MinLen`, `MaxLen`,
 - **i18n**: generated labels from four producers, an Arabic locale seeded
   once, translations edited in the app, white-label branding
   (`branding.title`).
+- **messages**: auth's emails through `authmessages`, rendered in the
+  reader's locale (an Arabic sign-in code subject is seeded), delivered by
+  a loop that runs beside the server and drains on shutdown; `seed`
+  flushes before it exits.
 - **errors**: domain errors with kinds and arguments (`Key1`, `Key2`),
   `Wrap`, public messages on pages and in the API's `{"code","message"}`.
 - **cfgx**: mutable settings edited on a page and applied at once (theme

@@ -539,3 +539,80 @@ remove.
 *Would help:* `gen` generating the routes package when the only type
 errors are links to the builders it is about to write (F4's original ask).
 
+## messages in Confab (2026-11-29)
+
+Confab's development `Outbox` (one text file per auth message) is replaced
+by messages v0.1.0: `messagesschema.Group(Dir(), SMTP())` in the schema,
+the outbox in its own bbolt file (`messages.db`), `wire.NewEmailTransport`,
+and `authmessages` as auth's Sender (`messaging.go`). Versions: messages,
+messagesschema and authmessages v0.1.0, cfgx v0.3.1.
+
+### F38 — the app can't give messagesschema's keys its own defaults (friction, medium; messagesschema + cfgx) — open
+
+`messages.email.transport` and `messages.email.from.address` are
+`Required()`, and `messages.dir.path` defaults to `""`. Confab wanted
+`dir`, `outbox`, `confab@confab.example` and `Confab` as defaults, but a
+fragment's keys are built inside `Group()` and cfgx's DSL has no way to
+reach one afterwards. So the four values live in `dev.env`, written by
+hand, as auth's required keys already do; `confab.example.yaml` and
+`docs/CONFIG.md` show the keys as required and empty, and
+`go run . serve` without `dev.env` refuses to start.
+
+*Would help:* options on the fragment (`messagesschema.Defaults{Transport:
+..., FromAddress: ..., DirPath: ...}`), or a cfgx way to override a
+fragment key's default (`group.Default("email.transport", "dir")`).
+
+### F39 — messages.New needs a translator, so seed builds one (friction, low; messages) — open
+
+`seed` sends nothing localized, but auth needs a Sender, the Sender needs
+`*messages.Messages`, and `messages.New` takes an `*i18n.Translator`. Seed
+now `Uses(I18n)`, builds a translator on the store and loads it, only to
+satisfy the constructor.
+
+*Would help:* `messages.New` accepting a nil translator (render in the
+keys' English defaults), or taking the translator from the context.
+
+### F40 — no setting names the outbox file (friction, low; messagesschema) — open
+
+The guide says to give the outbox its own bbolt file, and the fragment
+has no key for it. Confab derives `messages.db` from the directory of
+`storage.bolt` in code, so it isn't in `config explain`, the example file
+or `CONFIG.md`.
+
+*Would help:* a `messages.outbox` path key in `messagesschema.Group()`,
+or a documented convention for where the file goes.
+
+### F41 — `from.name` is Mutable, so every command using the group gets the store (friction, low; messagesschema + cfgx) — open
+
+The fragment's `messages.email.from.name` is `Mutable()`, so `Seed`, and
+any one-shot command that sends mail, opens cfgx's store and holds
+bbolt's lock. Seed's `.WithStore()` became redundant (kept, since seed
+uses the store directly); a command that only sends mail would need
+`serve` stopped.
+
+*Would help:* `from.name` not Mutable by default, or an option to choose.
+
+### F42 — authmessages ships English only (friction, low; authmessages + i18n) — open
+
+The eight kinds render `messages.auth.<kind>.{subject,text}` from the
+keys' English defaults. An Arabic reader of Confab got an English sign-in
+email until Confab seeded `messages.auth.sign_in_code.subject` and
+`.text` in `seedArabic`; the other fourteen keys are still English. The
+keys also have no labels file, so the app learns their names by reading
+authmessages' source.
+
+*Would help:* authmessages shipping translations for the locales i18n
+seeds, or a labels/v1 file listing its keys for genx.
+
+### F43 — Run stops with the server's context, before in-flight requests finish (friction, low; messages) — open
+
+Serve runs `m.Run(ctx)` on the context a signal cancels, as the guide
+does. On SIGTERM, Run starts stopping while `srv.Shutdown` still lets
+in-flight requests finish, so a sign-in code a request sends during
+shutdown is queued after the loop has gone, and the secret is lost.
+Giving Run its own context, cancelled after `Shutdown` returns, would
+avoid it, but the guide doesn't say so.
+
+*Would help:* the guide's serve example ordering the two (shut the server
+down, then cancel Run), or `Run` draining what is queued once its context
+ends, up to `attempt_timeout`.
