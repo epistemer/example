@@ -25,7 +25,6 @@
         "storage",
         "db",
         "auth",
-        "i18n",
         "messages",
         "demo"
       ],
@@ -793,6 +792,7 @@
           "goName": "Email",
           "keys": [
             {
+              "default": "dir",
               "desc": "Email delivery transport",
               "enum": [
                 {
@@ -806,7 +806,6 @@
               ],
               "kind": "enum",
               "name": "transport",
-              "required": true,
               "type": {
                 "kind": "string",
                 "name": "EmailTransport",
@@ -815,13 +814,13 @@
               }
             },
             {
+              "default": "confab@confab.example",
               "desc": "Sender From email address",
               "kind": "string",
-              "name": "from.address",
-              "required": true
+              "name": "from.address"
             },
             {
-              "default": "",
+              "default": "Confab",
               "desc": "Sender From display name",
               "kind": "string",
               "mutable": true,
@@ -841,7 +840,7 @@
           "goName": "Dir",
           "keys": [
             {
-              "default": "",
+              "default": "outbox",
               "desc": "Directory where delivered messages are written",
               "kind": "path",
               "name": "path"
@@ -936,6 +935,12 @@
         }
       ],
       "keys": [
+        {
+          "default": "messages.db",
+          "desc": "The outbox's own bbolt file",
+          "kind": "path",
+          "name": "outbox"
+        },
         {
           "checks": [
             {

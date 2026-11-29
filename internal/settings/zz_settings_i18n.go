@@ -70,6 +70,7 @@ var (
 	L10nI18n                      = i18n.Key("settings.i18n", "Translations")
 	L10nI18nDefaultLocale         = i18n.Key("settings.i18n.default_locale", "Locale for visitors without a chosen locale; empty means the source locale")
 	L10nMessages                  = i18n.Key("settings.messages", "Message delivery and outbox")
+	L10nMessagesOutbox            = i18n.Key("settings.messages.outbox", "The outbox's own bbolt file")
 	L10nMessagesRetryAttempts     = i18n.Key("settings.messages.retry.attempts", "Maximum delivery attempts per message")
 	L10nMessagesRetryMaxAge       = i18n.Key("settings.messages.retry.max_age", "Maximum age for retrying a queued message")
 	L10nMessagesAttemptTimeout    = i18n.Key("settings.messages.attempt_timeout", "Per-attempt delivery timeout and claim lease duration")
@@ -173,6 +174,7 @@ var l10n = map[string]i18n.TKer{
 	"i18n":                          L10nI18n,
 	"i18n.default_locale":           L10nI18nDefaultLocale,
 	"messages":                      L10nMessages,
+	"messages.outbox":               L10nMessagesOutbox,
 	"messages.retry.attempts":       L10nMessagesRetryAttempts,
 	"messages.retry.max_age":        L10nMessagesRetryMaxAge,
 	"messages.attempt_timeout":      L10nMessagesAttemptTimeout,

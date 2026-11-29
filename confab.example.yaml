@@ -222,11 +222,14 @@ theme:
 # Translations
 i18n:
   # Locale for visitors without a chosen locale; empty means the source locale.
-  # Env CONFAB_I18N_DEFAULT_LOCALE, flag --i18n-default-locale. Used by Serve, Seed.
+  # Env CONFAB_I18N_DEFAULT_LOCALE, flag --i18n-default-locale. Used by Serve.
   # default_locale:
 
 # Message delivery and outbox
 messages:
+  # The outbox's own bbolt file.
+  # Env CONFAB_MESSAGES_OUTBOX, flag --messages-outbox. Used by Serve, Seed.
+  # outbox: "messages.db"
 
   retry:
     # Maximum delivery attempts per message.
@@ -251,19 +254,17 @@ messages:
   # Outgoing email
   email:
     # Email delivery transport; one of smtp, dir.
-    # Required.
     # Env CONFAB_MESSAGES_EMAIL_TRANSPORT, flag --messages-email-transport. Used by Serve, Seed.
-    # transport:
+    # transport: "dir"
 
     from:
       # Sender From email address.
-      # Required.
       # Env CONFAB_MESSAGES_EMAIL_FROM_ADDRESS, flag --messages-email-from-address. Used by Serve, Seed.
-      # address:
+      # address: "confab@confab.example"
 
       # Sender From display name.
       # Env CONFAB_MESSAGES_EMAIL_FROM_NAME, flag --messages-email-from-name. Used by Serve, Seed.
-      # name:
+      # name: "Confab"
     # Domain for Message-ID headers; uses from.address domain when empty.
     # Env CONFAB_MESSAGES_EMAIL_DOMAIN, flag --messages-email-domain. Used by Serve, Seed.
     # domain:
@@ -272,7 +273,7 @@ messages:
   dir:
     # Directory where delivered messages are written.
     # Env CONFAB_MESSAGES_DIR_PATH, flag --messages-dir-path. Used by Serve, Seed.
-    # path:
+    # path: "outbox"
 
   # SMTP email transport
   smtp:

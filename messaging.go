@@ -2,15 +2,12 @@ package main
 
 import (
 	"log/slog"
-	"path/filepath"
-	"time"
 
 	"github.com/epistemer/auth"
 	"github.com/epistemer/i18n"
 	"github.com/epistemer/messages"
 	"github.com/epistemer/messages/authmessages"
 	"github.com/epistemer/messages/wire"
-	"go.etcd.io/bbolt"
 
 	"github.com/epistemer/example/internal/admin"
 )
@@ -19,17 +16,17 @@ import (
 // email transport's, and where the store file lives.
 type messagingConfig interface {
 	messages.Config
+	messages.OutboxConfig
 	wire.EmailConfig
-	StorageBolt() string
 }
 
-// openMessages opens the outbox, its own bbolt file (messages.db) next to
-// the store, so a Send never runs inside one of the store's transactions,
+// openMessages opens the outbox, its own bbolt file (messages.outbox), so a
+// Send never runs inside one of the store's transactions,
 // and returns the delivery loop with auth's Sender on top of it. Confab has
 // no recovery or invitation routes yet, so Links is empty. close closes the
 // outbox file; call it after Run returns or Flush.
 func openMessages(cfg messagingConfig, tr *i18n.Translator, log *slog.Logger) (m *messages.Messages, sender auth.Sender, close func() error, err error) {
-	db, err := bbolt.Open(filepath.Join(filepath.Dir(cfg.StorageBolt()), "messages.db"), 0o600, &bbolt.Options{Timeout: time.Second})
+	db, err := messages.OpenOutbox(cfg)
 	if err != nil {
 		return nil, nil, nil, err
 	}

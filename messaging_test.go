@@ -26,16 +26,13 @@ func TestSignInCodeReachesOutboxDir(t *testing.T) {
 	tmp := t.TempDir()
 	out := filepath.Join(tmp, "outbox")
 	ctx := context.Background()
-	s, err := settings.LoadSeed(ctx, cfgx.WithArgs(), cfgx.WithEnv(map[string]string{
-		"CONFAB_STORAGE_BOLT":                filepath.Join(tmp, "confab.db"),
-		"CONFAB_DB_URL":                      "postgres://unused",
-		"CONFAB_AUTH_ISSUER":                 "Confab",
-		"CONFAB_AUTH_SECRET":                 "test-only-secret-test-only-secret-0123456789",
-		"CONFAB_DEMO_PASSWORD":               "unused-unused-unused",
-		"CONFAB_MESSAGES_EMAIL_TRANSPORT":    "dir",
-		"CONFAB_MESSAGES_DIR_PATH":           out,
-		"CONFAB_MESSAGES_EMAIL_FROM_ADDRESS": "confab@confab.example",
-		"CONFAB_MESSAGES_EMAIL_FROM_NAME":    "Confab",
+	s, err := settings.LoadServe(ctx, cfgx.WithArgs(), cfgx.WithEnv(map[string]string{
+		"CONFAB_STORAGE_BOLT":      filepath.Join(tmp, "confab.db"),
+		"CONFAB_DB_URL":            "postgres://unused",
+		"CONFAB_AUTH_ISSUER":       "Confab",
+		"CONFAB_AUTH_SECRET":       "test-only-secret-test-only-secret-0123456789",
+		"CONFAB_MESSAGES_DIR_PATH": out,
+		"CONFAB_MESSAGES_OUTBOX":   filepath.Join(tmp, "messages.db"),
 	}))
 	if err != nil {
 		t.Fatal(err)

@@ -547,7 +547,7 @@ the outbox in its own bbolt file (`messages.db`), `wire.NewEmailTransport`,
 and `authmessages` as auth's Sender (`messaging.go`). Versions: messages,
 messagesschema and authmessages v0.1.0, cfgx v0.3.1.
 
-### F38 — the app can't give messagesschema's keys its own defaults (friction, medium; messagesschema + cfgx) — open
+### F38 — the app can't give messagesschema's keys its own defaults (friction, medium; messagesschema + cfgx) — closed 2026-11-29
 
 `messages.email.transport` and `messages.email.from.address` are
 `Required()`, and `messages.dir.path` defaults to `""`. Confab wanted
@@ -562,7 +562,7 @@ hand, as auth's required keys already do; `confab.example.yaml` and
 ..., FromAddress: ..., DirPath: ...}`), or a cfgx way to override a
 fragment key's default (`group.Default("email.transport", "dir")`).
 
-### F39 — messages.New needs a translator, so seed builds one (friction, low; messages) — open
+### F39 — messages.New needs a translator, so seed builds one (friction, low; messages) — closed 2026-11-29
 
 `seed` sends nothing localized, but auth needs a Sender, the Sender needs
 `*messages.Messages`, and `messages.New` takes an `*i18n.Translator`. Seed
@@ -572,7 +572,7 @@ satisfy the constructor.
 *Would help:* `messages.New` accepting a nil translator (render in the
 keys' English defaults), or taking the translator from the context.
 
-### F40 — no setting names the outbox file (friction, low; messagesschema) — open
+### F40 — no setting names the outbox file (friction, low; messagesschema) — closed 2026-11-29
 
 The guide says to give the outbox its own bbolt file, and the fragment
 has no key for it. Confab derives `messages.db` from the directory of
@@ -582,7 +582,7 @@ or `CONFIG.md`.
 *Would help:* a `messages.outbox` path key in `messagesschema.Group()`,
 or a documented convention for where the file goes.
 
-### F41 — `from.name` is Mutable, so every command using the group gets the store (friction, low; messagesschema + cfgx) — open
+### F41 — `from.name` is Mutable, so every command using the group gets the store (friction, low; messagesschema + cfgx) — closed 2026-11-29
 
 The fragment's `messages.email.from.name` is `Mutable()`, so `Seed`, and
 any one-shot command that sends mail, opens cfgx's store and holds
@@ -604,7 +604,7 @@ authmessages' source.
 *Would help:* authmessages shipping translations for the locales i18n
 seeds, or a labels/v1 file listing its keys for genx.
 
-### F43 — Run stops with the server's context, before in-flight requests finish (friction, low; messages) — open
+### F43 — Run stops with the server's context, before in-flight requests finish (friction, low; messages) — closed 2026-11-29
 
 Serve runs `m.Run(ctx)` on the context a signal cancels, as the guide
 does. On SIGTERM, Run starts stopping while `srv.Shutdown` still lets
@@ -616,3 +616,5 @@ avoid it, but the guide doesn't say so.
 *Would help:* the guide's serve example ordering the two (shut the server
 down, then cancel Run), or `Run` draining what is queued once its context
 ends, up to `attempt_timeout`.
+
+Resolution of F38–F43 (2026-11-29): epistemer took the defaults. messages v0.2.0 and messagesschema v0.2.0 (A4) close F38, F39, F40, F41 and F43; Confab moved onto them in the same change and deleted the four mail lines of `dev.env`, the derived `messages.db` path, `seed`'s translator and `serve`'s shared shutdown context. F42 (authmessages ships English only) stays open.

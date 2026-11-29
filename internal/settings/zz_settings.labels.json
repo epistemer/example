@@ -422,6 +422,12 @@
       "var": "L10nMessages"
     },
     {
+      "key": "settings.messages.outbox",
+      "path": "messages.outbox",
+      "text": "The outbox's own bbolt file",
+      "var": "L10nMessagesOutbox"
+    },
+    {
       "key": "settings.messages.retry.attempts",
       "path": "messages.retry.attempts",
       "text": "Maximum delivery attempts per message",
