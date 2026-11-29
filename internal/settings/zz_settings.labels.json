@@ -104,18 +104,6 @@
       "var": "L10nDBURL"
     },
     {
-      "key": "settings.mail",
-      "path": "mail",
-      "text": "Outgoing mail",
-      "var": "L10nMail"
-    },
-    {
-      "key": "settings.mail.outbox",
-      "path": "mail.outbox",
-      "text": "Directory each message is written to, one file per message",
-      "var": "L10nMailOutbox"
-    },
-    {
       "key": "settings.auth",
       "path": "auth",
       "text": "Sign-in and sessions",
@@ -426,6 +414,151 @@
       "path": "i18n.default_locale",
       "text": "Locale for visitors without a chosen locale; empty means the source locale",
       "var": "L10nI18nDefaultLocale"
+    },
+    {
+      "key": "settings.messages",
+      "path": "messages",
+      "text": "Message delivery and outbox",
+      "var": "L10nMessages"
+    },
+    {
+      "key": "settings.messages.retry.attempts",
+      "path": "messages.retry.attempts",
+      "text": "Maximum delivery attempts per message",
+      "var": "L10nMessagesRetryAttempts"
+    },
+    {
+      "key": "settings.messages.retry.max_age",
+      "path": "messages.retry.max_age",
+      "text": "Maximum age for retrying a queued message",
+      "var": "L10nMessagesRetryMaxAge"
+    },
+    {
+      "key": "settings.messages.attempt_timeout",
+      "path": "messages.attempt_timeout",
+      "text": "Per-attempt delivery timeout and claim lease duration",
+      "var": "L10nMessagesAttemptTimeout"
+    },
+    {
+      "key": "settings.messages.retention",
+      "path": "messages.retention",
+      "text": "How long terminal delivery records are kept before pruning",
+      "var": "L10nMessagesRetention"
+    },
+    {
+      "key": "settings.messages.max_size",
+      "path": "messages.max_size",
+      "text": "Maximum rendered message envelope size in bytes",
+      "var": "L10nMessagesMaxSize"
+    },
+    {
+      "key": "settings.messages.email",
+      "path": "messages.email",
+      "text": "Outgoing email",
+      "var": "L10nMessagesEmail"
+    },
+    {
+      "key": "settings.messages.email.transport",
+      "path": "messages.email.transport",
+      "text": "Email delivery transport",
+      "var": "L10nMessagesEmailTransport"
+    },
+    {
+      "key": "settings.messages.email.transport.smtp",
+      "path": "messages.email.transport.smtp",
+      "text": "smtp"
+    },
+    {
+      "key": "settings.messages.email.transport.dir",
+      "path": "messages.email.transport.dir",
+      "text": "dir"
+    },
+    {
+      "key": "settings.messages.email.from.address",
+      "path": "messages.email.from.address",
+      "text": "Sender From email address",
+      "var": "L10nMessagesEmailFromAddress"
+    },
+    {
+      "key": "settings.messages.email.from.name",
+      "path": "messages.email.from.name",
+      "text": "Sender From display name",
+      "var": "L10nMessagesEmailFromName"
+    },
+    {
+      "key": "settings.messages.email.domain",
+      "path": "messages.email.domain",
+      "text": "Domain for Message-ID headers; uses from.address domain when empty",
+      "var": "L10nMessagesEmailDomain"
+    },
+    {
+      "key": "settings.messages.dir",
+      "path": "messages.dir",
+      "text": "Development file transport directory",
+      "var": "L10nMessagesDir"
+    },
+    {
+      "key": "settings.messages.dir.path",
+      "path": "messages.dir.path",
+      "text": "Directory where delivered messages are written",
+      "var": "L10nMessagesDirPath"
+    },
+    {
+      "key": "settings.messages.smtp",
+      "path": "messages.smtp",
+      "text": "SMTP email transport",
+      "var": "L10nMessagesSMTP"
+    },
+    {
+      "key": "settings.messages.smtp.host",
+      "path": "messages.smtp.host",
+      "text": "SMTP server host",
+      "var": "L10nMessagesSMTPHost"
+    },
+    {
+      "key": "settings.messages.smtp.port",
+      "path": "messages.smtp.port",
+      "text": "SMTP server port",
+      "var": "L10nMessagesSMTPPort"
+    },
+    {
+      "key": "settings.messages.smtp.username",
+      "path": "messages.smtp.username",
+      "text": "SMTP authentication username",
+      "var": "L10nMessagesSMTPUsername"
+    },
+    {
+      "key": "settings.messages.smtp.password",
+      "path": "messages.smtp.password",
+      "text": "SMTP authentication password",
+      "var": "L10nMessagesSMTPPassword"
+    },
+    {
+      "key": "settings.messages.smtp.tls",
+      "path": "messages.smtp.tls",
+      "text": "SMTP transport encryption mode",
+      "var": "L10nMessagesSMTPTLS"
+    },
+    {
+      "key": "settings.messages.smtp.tls.starttls",
+      "path": "messages.smtp.tls.starttls",
+      "text": "starttls"
+    },
+    {
+      "key": "settings.messages.smtp.tls.implicit",
+      "path": "messages.smtp.tls.implicit",
+      "text": "implicit"
+    },
+    {
+      "key": "settings.messages.smtp.tls.none",
+      "path": "messages.smtp.tls.none",
+      "text": "none"
+    },
+    {
+      "key": "settings.messages.smtp.timeout",
+      "path": "messages.smtp.timeout",
+      "text": "Per-connection SMTP timeout",
+      "var": "L10nMessagesSMTPTimeout"
     },
     {
       "key": "settings.cfp",

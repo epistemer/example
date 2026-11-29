@@ -2,11 +2,13 @@ package main
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"github.com/epistemer/auth"
 	"github.com/epistemer/auth/access"
 	"github.com/epistemer/errors"
+	"github.com/epistemer/i18n"
 	"github.com/shopspring/decimal"
 	"github.com/sirupsen/logrus"
 
@@ -23,12 +25,29 @@ import (
 // database, while serve isn't running (bbolt has one writer).
 func seed(ctx context.Context, s *settings.Seed, log *logrus.Logger) error {
 	db := s.Store().DB()
+	tr := i18n.New(db, english, s, i18n.WithLogger(slog.Default()))
+	if err := tr.Load(); err != nil {
+		return err
+	}
 	store, err := confab.Open(ctx, s.DBURL().Reveal())
 	if err != nil {
 		return err
 	}
 	defer store.Close()
-	a, err := auth.New(db, s, confab.Directory{S: store}, confab.Outbox{Dir: s.MailOutbox()})
+
+	m, sender, closeOutbox, err := openMessages(s, tr, slog.Default())
+	if err != nil {
+		return err
+	}
+	defer closeOutbox()
+	// seed sends nothing today, but auth may: deliver what is queued
+	// before the outbox closes (Send only queues).
+	defer func() {
+		if err := m.Flush(ctx); err != nil {
+			log.WithError(err).Error("messages flush")
+		}
+	}()
+	a, err := auth.New(db, s, confab.Directory{S: store}, sender)
 	if err != nil {
 		return err
 	}

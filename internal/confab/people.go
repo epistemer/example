@@ -2,10 +2,6 @@ package confab
 
 import (
 	"context"
-	"fmt"
-	"os"
-	"path/filepath"
-	"time"
 
 	"github.com/epistemer/auth"
 	"github.com/epistemer/errors"
@@ -46,18 +42,4 @@ func (d Directory) Address(ctx context.Context, id auth.UserID, ch auth.Channel)
 		return "", err
 	}
 	return s.Email, nil
-}
-
-// Outbox delivers auth's messages as files, one per message, for
-// development: codes never reach the log (auth's rule).
-type Outbox struct{ Dir string }
-
-func (o Outbox) Send(_ context.Context, m auth.Message) error {
-	if err := os.MkdirAll(o.Dir, 0o700); err != nil {
-		return err
-	}
-	body := fmt.Sprintf("To: %s\nKind: %d\nCode: %s\nToken: %s\nExpires: %s\n",
-		m.To, m.Kind, m.Code, m.Token, m.Expires.Format(time.RFC3339))
-	name := filepath.Join(o.Dir, fmt.Sprintf("%s-%d.txt", time.Now().Format("20060102-150405.000000"), m.Kind))
-	return os.WriteFile(name, []byte(body), 0o600)
 }

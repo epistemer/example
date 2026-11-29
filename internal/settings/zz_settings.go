@@ -12,6 +12,8 @@ import (
 	"github.com/epistemer/cfgx/engine"
 	"github.com/epistemer/cfgx/store"
 	"github.com/epistemer/example/internal/models"
+	"github.com/epistemer/messages"
+	"github.com/epistemer/messages/smtp"
 	"github.com/epistemer/ui/theme"
 	"github.com/spf13/cobra"
 )
@@ -29,7 +31,6 @@ type values struct {
 	StorageBolt               string
 	StorageFiles              string
 	DBURL                     cfgx.Secret
-	MailOutbox                string
 	AuthIssuer                string
 	AuthSecret                cfgx.Secret
 	AuthSecretPrevious        cfgx.Secret
@@ -67,6 +68,22 @@ type values struct {
 	ThemeFontMono             string
 	ThemeRadius               string
 	I18nDefaultLocale         string
+	MessagesRetryAttempts     int
+	MessagesRetryMaxAge       time.Duration
+	MessagesAttemptTimeout    time.Duration
+	MessagesRetention         time.Duration
+	MessagesMaxSize           int
+	MessagesEmailTransport    messages.EmailTransport
+	MessagesEmailFromAddress  string
+	MessagesEmailFromName     string
+	MessagesEmailDomain       string
+	MessagesDirPath           string
+	MessagesSMTPHost          string
+	MessagesSMTPPort          int
+	MessagesSMTPUsername      string
+	MessagesSMTPPassword      cfgx.Secret
+	MessagesSMTPTLS           smtp.TLSMode
+	MessagesSMTPTimeout       time.Duration
 	CFPClosed                 bool
 	CFPMaxTalks               int
 	CFPDefaultLevel           models.TalkLevel
@@ -86,6 +103,18 @@ var (
 var (
 	enumTextsLogFormat  = []string{"text", "json"}
 	enumValuesLogFormat = []string{"text", "json"}
+)
+
+// The values of messages.email.transport, and their texts.
+var (
+	enumTextsMessagesEmailTransport  = []string{"smtp", "dir"}
+	enumValuesMessagesEmailTransport = []messages.EmailTransport{"smtp", "dir"}
+)
+
+// The values of messages.smtp.tls, and their texts.
+var (
+	enumTextsMessagesSMTPTLS  = []string{"starttls", "implicit", "none"}
+	enumValuesMessagesSMTPTLS = []smtp.TLSMode{"starttls", "implicit", "none"}
 )
 
 // The values of cfp.default_level, and their texts.
@@ -175,15 +204,6 @@ var keys = [...]engine.Key[values]{
 		Show:   func(v *values) any { return engine.ShowSecret(v.DBURL) },
 		Kind:   "secret",
 		Schema: `{"description":"PostgreSQL connection URL","type":"string"}`,
-	},
-	{
-		Path: "mail.outbox", Env: "CONFAB_MAIL_OUTBOX", Flag: "mail-outbox",
-		Type: "path", Desc: "Directory each message is written to, one file per message", DefaultText: "outbox", Quote: true, Resolve: true,
-		Set:    func(v *values, raw string) error { return engine.ParsePath(raw, &v.MailOutbox) },
-		IsSet:  func(v *values) bool { return v.MailOutbox != "" },
-		Show:   func(v *values) any { return v.MailOutbox },
-		Kind:   "path",
-		Schema: `{"default":"outbox","description":"Directory each message is written to, one file per message","type":"string"}`,
 	},
 	{
 		Path: "auth.issuer", Env: "CONFAB_AUTH_ISSUER", Flag: "auth-issuer",
@@ -758,6 +778,222 @@ var keys = [...]engine.Key[values]{
 		Schema: `{"description":"Locale for visitors without a chosen locale; empty means the source locale","type":"string"}`,
 	},
 	{
+		Path: "messages.retry.attempts", Env: "CONFAB_MESSAGES_RETRY_ATTEMPTS", Flag: "messages-retry-attempts",
+		Type: "int", Desc: "Maximum delivery attempts per message", DefaultText: "5",
+		Set:    func(v *values, raw string) error { return engine.ParseInt(raw, &v.MessagesRetryAttempts) },
+		IsSet:  func(v *values) bool { return v.MessagesRetryAttempts != 0 },
+		Show:   func(v *values) any { return v.MessagesRetryAttempts },
+		Kind:   "int",
+		Schema: `{"default":5,"description":"Maximum delivery attempts per message","maximum":20,"minimum":1,"type":"integer"}`,
+		Check: func(v *values) error {
+			if err := engine.AtLeast(v.MessagesRetryAttempts, 1, "1"); err != nil {
+				return err
+			}
+			if err := engine.AtMost(v.MessagesRetryAttempts, 20, "20"); err != nil {
+				return err
+			}
+			return nil
+		},
+		Default: func(v *values) { v.MessagesRetryAttempts = 5 },
+	},
+	{
+		Path: "messages.retry.max_age", Env: "CONFAB_MESSAGES_RETRY_MAX_AGE", Flag: "messages-retry-max-age",
+		Type: "duration", Desc: "Maximum age for retrying a queued message", DefaultText: "24h0m0s",
+		Set:    func(v *values, raw string) error { return engine.ParseDuration(raw, &v.MessagesRetryMaxAge) },
+		IsSet:  func(v *values) bool { return v.MessagesRetryMaxAge != 0 },
+		Show:   func(v *values) any { return v.MessagesRetryMaxAge.String() },
+		Kind:   "duration",
+		Schema: `{"anyOf":[{"pattern":"^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$","type":"string"},{"const":0}],"default":"24h0m0s","description":"Maximum age for retrying a queued message"}`,
+		Check: func(v *values) error {
+			if err := engine.AtLeast(v.MessagesRetryMaxAge, 1*time.Minute, "1m0s"); err != nil {
+				return err
+			}
+			return nil
+		},
+		Default: func(v *values) { v.MessagesRetryMaxAge = 24 * time.Hour },
+	},
+	{
+		Path: "messages.attempt_timeout", Env: "CONFAB_MESSAGES_ATTEMPT_TIMEOUT", Flag: "messages-attempt-timeout",
+		Type: "duration", Desc: "Per-attempt delivery timeout and claim lease duration", DefaultText: "30s",
+		Set:    func(v *values, raw string) error { return engine.ParseDuration(raw, &v.MessagesAttemptTimeout) },
+		IsSet:  func(v *values) bool { return v.MessagesAttemptTimeout != 0 },
+		Show:   func(v *values) any { return v.MessagesAttemptTimeout.String() },
+		Kind:   "duration",
+		Schema: `{"anyOf":[{"pattern":"^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$","type":"string"},{"const":0}],"default":"30s","description":"Per-attempt delivery timeout and claim lease duration"}`,
+		Check: func(v *values) error {
+			if err := engine.AtLeast(v.MessagesAttemptTimeout, 1*time.Second, "1s"); err != nil {
+				return err
+			}
+			if err := engine.AtMost(v.MessagesAttemptTimeout, 5*time.Minute, "5m0s"); err != nil {
+				return err
+			}
+			return nil
+		},
+		Default: func(v *values) { v.MessagesAttemptTimeout = 30 * time.Second },
+	},
+	{
+		Path: "messages.retention", Env: "CONFAB_MESSAGES_RETENTION", Flag: "messages-retention",
+		Type: "duration", Desc: "How long terminal delivery records are kept before pruning", DefaultText: "168h0m0s",
+		Set:    func(v *values, raw string) error { return engine.ParseDuration(raw, &v.MessagesRetention) },
+		IsSet:  func(v *values) bool { return v.MessagesRetention != 0 },
+		Show:   func(v *values) any { return v.MessagesRetention.String() },
+		Kind:   "duration",
+		Schema: `{"anyOf":[{"pattern":"^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$","type":"string"},{"const":0}],"default":"168h0m0s","description":"How long terminal delivery records are kept before pruning"}`,
+		Check: func(v *values) error {
+			if err := engine.AtLeast(v.MessagesRetention, 1*time.Minute, "1m0s"); err != nil {
+				return err
+			}
+			return nil
+		},
+		Default: func(v *values) { v.MessagesRetention = 168 * time.Hour },
+	},
+	{
+		Path: "messages.max_size", Env: "CONFAB_MESSAGES_MAX_SIZE", Flag: "messages-max-size",
+		Type: "int", Desc: "Maximum rendered message envelope size in bytes", DefaultText: "262144",
+		Set:    func(v *values, raw string) error { return engine.ParseInt(raw, &v.MessagesMaxSize) },
+		IsSet:  func(v *values) bool { return v.MessagesMaxSize != 0 },
+		Show:   func(v *values) any { return v.MessagesMaxSize },
+		Kind:   "int",
+		Schema: `{"default":262144,"description":"Maximum rendered message envelope size in bytes","minimum":1024,"type":"integer"}`,
+		Check: func(v *values) error {
+			if err := engine.AtLeast(v.MessagesMaxSize, 1024, "1024"); err != nil {
+				return err
+			}
+			return nil
+		},
+		Default: func(v *values) { v.MessagesMaxSize = 262144 },
+	},
+	{
+		Path: "messages.email.transport", Env: "CONFAB_MESSAGES_EMAIL_TRANSPORT", Flag: "messages-email-transport",
+		Type: "string", Desc: "Email delivery transport", Enum: enumTextsMessagesEmailTransport, Required: true,
+		Set: func(v *values, raw string) error {
+			return engine.ParseEnum(raw, enumTextsMessagesEmailTransport, enumValuesMessagesEmailTransport, &v.MessagesEmailTransport)
+		},
+		IsSet: func(v *values) bool { return v.MessagesEmailTransport != "" },
+		Show: func(v *values) any {
+			return engine.ShowEnum(v.MessagesEmailTransport, enumTextsMessagesEmailTransport, enumValuesMessagesEmailTransport)
+		},
+		Kind:   "enum",
+		Schema: `{"description":"Email delivery transport","enum":["smtp","dir"]}`,
+	},
+	{
+		Path: "messages.email.from.address", Env: "CONFAB_MESSAGES_EMAIL_FROM_ADDRESS", Flag: "messages-email-from-address",
+		Type: "string", Desc: "Sender From email address", Quote: true, Required: true,
+		Set:    func(v *values, raw string) error { return engine.ParseString(raw, &v.MessagesEmailFromAddress) },
+		IsSet:  func(v *values) bool { return v.MessagesEmailFromAddress != "" },
+		Show:   func(v *values) any { return v.MessagesEmailFromAddress },
+		Kind:   "string",
+		Schema: `{"description":"Sender From email address","type":"string"}`,
+	},
+	{
+		Path: "messages.email.from.name", Env: "CONFAB_MESSAGES_EMAIL_FROM_NAME", Flag: "messages-email-from-name",
+		Type: "string", Desc: "Sender From display name", Mutable: true, DefaultText: "", Quote: true,
+		Set:     func(v *values, raw string) error { return engine.ParseString(raw, &v.MessagesEmailFromName) },
+		IsSet:   func(v *values) bool { return v.MessagesEmailFromName != "" },
+		Show:    func(v *values) any { return v.MessagesEmailFromName },
+		Format:  func(v *values) (string, error) { return v.MessagesEmailFromName, nil },
+		Kind:    "string",
+		Schema:  `{"description":"Sender From display name","type":"string"}`,
+		Default: func(v *values) { v.MessagesEmailFromName = "" },
+	},
+	{
+		Path: "messages.email.domain", Env: "CONFAB_MESSAGES_EMAIL_DOMAIN", Flag: "messages-email-domain",
+		Type: "string", Desc: "Domain for Message-ID headers; uses from.address domain when empty", DefaultText: "", Quote: true,
+		Set:     func(v *values, raw string) error { return engine.ParseString(raw, &v.MessagesEmailDomain) },
+		IsSet:   func(v *values) bool { return v.MessagesEmailDomain != "" },
+		Show:    func(v *values) any { return v.MessagesEmailDomain },
+		Kind:    "string",
+		Schema:  `{"description":"Domain for Message-ID headers; uses from.address domain when empty","type":"string"}`,
+		Default: func(v *values) { v.MessagesEmailDomain = "" },
+	},
+	{
+		Path: "messages.dir.path", Env: "CONFAB_MESSAGES_DIR_PATH", Flag: "messages-dir-path",
+		Type: "path", Desc: "Directory where delivered messages are written", DefaultText: "", Quote: true, Resolve: true,
+		Set:    func(v *values, raw string) error { return engine.ParsePath(raw, &v.MessagesDirPath) },
+		IsSet:  func(v *values) bool { return v.MessagesDirPath != "" },
+		Show:   func(v *values) any { return v.MessagesDirPath },
+		Kind:   "path",
+		Schema: `{"description":"Directory where delivered messages are written","type":"string"}`,
+	},
+	{
+		Path: "messages.smtp.host", Env: "CONFAB_MESSAGES_SMTP_HOST", Flag: "messages-smtp-host",
+		Type: "string", Desc: "SMTP server host", DefaultText: "localhost", Quote: true,
+		Set:     func(v *values, raw string) error { return engine.ParseString(raw, &v.MessagesSMTPHost) },
+		IsSet:   func(v *values) bool { return v.MessagesSMTPHost != "" },
+		Show:    func(v *values) any { return v.MessagesSMTPHost },
+		Kind:    "string",
+		Schema:  `{"default":"localhost","description":"SMTP server host","type":"string"}`,
+		Default: func(v *values) { v.MessagesSMTPHost = "localhost" },
+	},
+	{
+		Path: "messages.smtp.port", Env: "CONFAB_MESSAGES_SMTP_PORT", Flag: "messages-smtp-port",
+		Type: "int", Desc: "SMTP server port", DefaultText: "587",
+		Set:    func(v *values, raw string) error { return engine.ParseInt(raw, &v.MessagesSMTPPort) },
+		IsSet:  func(v *values) bool { return v.MessagesSMTPPort != 0 },
+		Show:   func(v *values) any { return v.MessagesSMTPPort },
+		Kind:   "int",
+		Schema: `{"default":587,"description":"SMTP server port","maximum":65535,"minimum":1,"type":"integer"}`,
+		Check: func(v *values) error {
+			if err := engine.AtLeast(v.MessagesSMTPPort, 1, "1"); err != nil {
+				return err
+			}
+			if err := engine.AtMost(v.MessagesSMTPPort, 65535, "65535"); err != nil {
+				return err
+			}
+			return nil
+		},
+		Default: func(v *values) { v.MessagesSMTPPort = 587 },
+	},
+	{
+		Path: "messages.smtp.username", Env: "CONFAB_MESSAGES_SMTP_USERNAME", Flag: "messages-smtp-username",
+		Type: "string", Desc: "SMTP authentication username", DefaultText: "", Quote: true,
+		Set:     func(v *values, raw string) error { return engine.ParseString(raw, &v.MessagesSMTPUsername) },
+		IsSet:   func(v *values) bool { return v.MessagesSMTPUsername != "" },
+		Show:    func(v *values) any { return v.MessagesSMTPUsername },
+		Kind:    "string",
+		Schema:  `{"description":"SMTP authentication username","type":"string"}`,
+		Default: func(v *values) { v.MessagesSMTPUsername = "" },
+	},
+	{
+		Path: "messages.smtp.password", Env: "CONFAB_MESSAGES_SMTP_PASSWORD", Flag: "",
+		Type: "", Desc: "SMTP authentication password", FileEnv: true, MaxFileSize: 1048576,
+		Set:    func(v *values, raw string) error { return engine.ParseSecret(raw, &v.MessagesSMTPPassword) },
+		IsSet:  func(v *values) bool { return v.MessagesSMTPPassword.IsSet() },
+		Show:   func(v *values) any { return engine.ShowSecret(v.MessagesSMTPPassword) },
+		Kind:   "secret",
+		Schema: `{"description":"SMTP authentication password","type":"string"}`,
+	},
+	{
+		Path: "messages.smtp.tls", Env: "CONFAB_MESSAGES_SMTP_TLS", Flag: "messages-smtp-tls",
+		Type: "string", Desc: "SMTP transport encryption mode", DefaultText: "starttls", Enum: enumTextsMessagesSMTPTLS,
+		Set: func(v *values, raw string) error {
+			return engine.ParseEnum(raw, enumTextsMessagesSMTPTLS, enumValuesMessagesSMTPTLS, &v.MessagesSMTPTLS)
+		},
+		IsSet: func(v *values) bool { return v.MessagesSMTPTLS != "" },
+		Show: func(v *values) any {
+			return engine.ShowEnum(v.MessagesSMTPTLS, enumTextsMessagesSMTPTLS, enumValuesMessagesSMTPTLS)
+		},
+		Kind:    "enum",
+		Schema:  `{"default":"starttls","description":"SMTP transport encryption mode","enum":["starttls","implicit","none"]}`,
+		Default: func(v *values) { v.MessagesSMTPTLS = smtp.TLSMode("starttls") },
+	},
+	{
+		Path: "messages.smtp.timeout", Env: "CONFAB_MESSAGES_SMTP_TIMEOUT", Flag: "messages-smtp-timeout",
+		Type: "duration", Desc: "Per-connection SMTP timeout", DefaultText: "10s",
+		Set:    func(v *values, raw string) error { return engine.ParseDuration(raw, &v.MessagesSMTPTimeout) },
+		IsSet:  func(v *values) bool { return v.MessagesSMTPTimeout != 0 },
+		Show:   func(v *values) any { return v.MessagesSMTPTimeout.String() },
+		Kind:   "duration",
+		Schema: `{"anyOf":[{"pattern":"^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$","type":"string"},{"const":0}],"default":"10s","description":"Per-connection SMTP timeout"}`,
+		Check: func(v *values) error {
+			if err := engine.AtLeast(v.MessagesSMTPTimeout, 1*time.Second, "1s"); err != nil {
+				return err
+			}
+			return nil
+		},
+		Default: func(v *values) { v.MessagesSMTPTimeout = 10 * time.Second },
+	},
+	{
 		Path: "cfp.closed", Env: "CONFAB_CFP_CLOSED", Flag: "cfp-closed",
 		Type: "bool", Desc: "Refuse new talks", Mutable: true, Bool: true,
 		Set:    func(v *values, raw string) error { return engine.ParseBool(raw, &v.CFPClosed) },
@@ -905,12 +1141,6 @@ db:
   # Required. Secret: set it in the environment, not here.
   # Env CONFAB_DB_URL or CONFAB_DB_URL_FILE. Used by Serve, Migrate, Seed.
   # url:
-
-# Outgoing mail
-mail:
-  # Directory each message is written to, one file per message.
-  # Env CONFAB_MAIL_OUTBOX, flag --mail-outbox. Used by Serve, Seed.
-  # outbox: "outbox"
 
 # Sign-in and sessions
 auth:
@@ -1091,8 +1321,84 @@ theme:
 # Translations
 i18n:
   # Locale for visitors without a chosen locale; empty means the source locale.
-  # Env CONFAB_I18N_DEFAULT_LOCALE, flag --i18n-default-locale. Used by Serve.
+  # Env CONFAB_I18N_DEFAULT_LOCALE, flag --i18n-default-locale. Used by Serve, Seed.
   # default_locale:
+
+# Message delivery and outbox
+messages:
+
+  retry:
+    # Maximum delivery attempts per message.
+    # Env CONFAB_MESSAGES_RETRY_ATTEMPTS, flag --messages-retry-attempts. Used by Serve, Seed.
+    # attempts: 5
+
+    # Maximum age for retrying a queued message.
+    # Env CONFAB_MESSAGES_RETRY_MAX_AGE, flag --messages-retry-max-age. Used by Serve, Seed.
+    # max_age: "24h0m0s"
+  # Per-attempt delivery timeout and claim lease duration.
+  # Env CONFAB_MESSAGES_ATTEMPT_TIMEOUT, flag --messages-attempt-timeout. Used by Serve, Seed.
+  # attempt_timeout: "30s"
+
+  # How long terminal delivery records are kept before pruning.
+  # Env CONFAB_MESSAGES_RETENTION, flag --messages-retention. Used by Serve, Seed.
+  # retention: "168h0m0s"
+
+  # Maximum rendered message envelope size in bytes.
+  # Env CONFAB_MESSAGES_MAX_SIZE, flag --messages-max-size. Used by Serve, Seed.
+  # max_size: 262144
+
+  # Outgoing email
+  email:
+    # Email delivery transport; one of smtp, dir.
+    # Required.
+    # Env CONFAB_MESSAGES_EMAIL_TRANSPORT, flag --messages-email-transport. Used by Serve, Seed.
+    # transport:
+
+    from:
+      # Sender From email address.
+      # Required.
+      # Env CONFAB_MESSAGES_EMAIL_FROM_ADDRESS, flag --messages-email-from-address. Used by Serve, Seed.
+      # address:
+
+      # Sender From display name.
+      # Env CONFAB_MESSAGES_EMAIL_FROM_NAME, flag --messages-email-from-name. Used by Serve, Seed.
+      # name:
+    # Domain for Message-ID headers; uses from.address domain when empty.
+    # Env CONFAB_MESSAGES_EMAIL_DOMAIN, flag --messages-email-domain. Used by Serve, Seed.
+    # domain:
+
+  # Development file transport directory
+  dir:
+    # Directory where delivered messages are written.
+    # Env CONFAB_MESSAGES_DIR_PATH, flag --messages-dir-path. Used by Serve, Seed.
+    # path:
+
+  # SMTP email transport
+  smtp:
+    # SMTP server host.
+    # Env CONFAB_MESSAGES_SMTP_HOST, flag --messages-smtp-host. Used by Serve, Seed.
+    # host: "localhost"
+
+    # SMTP server port.
+    # Env CONFAB_MESSAGES_SMTP_PORT, flag --messages-smtp-port. Used by Serve, Seed.
+    # port: 587
+
+    # SMTP authentication username.
+    # Env CONFAB_MESSAGES_SMTP_USERNAME, flag --messages-smtp-username. Used by Serve, Seed.
+    # username:
+
+    # SMTP authentication password.
+    # Secret: set it in the environment, not here.
+    # Env CONFAB_MESSAGES_SMTP_PASSWORD or CONFAB_MESSAGES_SMTP_PASSWORD_FILE. Used by Serve, Seed.
+    # password:
+
+    # SMTP transport encryption mode; one of starttls, implicit, none.
+    # Env CONFAB_MESSAGES_SMTP_TLS, flag --messages-smtp-tls. Used by Serve, Seed.
+    # tls: "starttls"
+
+    # Per-connection SMTP timeout.
+    # Env CONFAB_MESSAGES_SMTP_TIMEOUT, flag --messages-smtp-timeout. Used by Serve, Seed.
+    # timeout: "10s"
 
 # Call for papers
 cfp:
@@ -1718,17 +2024,203 @@ demo:
       },
       "type": "object"
     },
-    "mail": {
+    "messages": {
       "additionalProperties": false,
-      "description": "Outgoing mail",
+      "description": "Message delivery and outbox",
       "properties": {
-        "outbox": {
-          "default": "outbox",
-          "description": "Directory each message is written to, one file per message",
+        "attempt_timeout": {
+          "anyOf": [
+            {
+              "pattern": "^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$",
+              "type": "string"
+            },
+            {
+              "const": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "30s",
+          "description": "Per-attempt delivery timeout and claim lease duration"
+        },
+        "dir": {
+          "additionalProperties": false,
+          "description": "Development file transport directory",
+          "properties": {
+            "path": {
+              "description": "Directory where delivered messages are written",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "email": {
+          "additionalProperties": false,
+          "description": "Outgoing email",
+          "properties": {
+            "domain": {
+              "description": "Domain for Message-ID headers; uses from.address domain when empty",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "from": {
+              "additionalProperties": false,
+              "properties": {
+                "address": {
+                  "description": "Sender From email address",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "description": "Sender From display name",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "transport": {
+              "description": "Email delivery transport",
+              "enum": [
+                "smtp",
+                "dir",
+                null
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "max_size": {
+          "default": 262144,
+          "description": "Maximum rendered message envelope size in bytes",
+          "minimum": 1024,
           "type": [
-            "string",
+            "integer",
             "null"
           ]
+        },
+        "retention": {
+          "anyOf": [
+            {
+              "pattern": "^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$",
+              "type": "string"
+            },
+            {
+              "const": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "168h0m0s",
+          "description": "How long terminal delivery records are kept before pruning"
+        },
+        "retry": {
+          "additionalProperties": false,
+          "properties": {
+            "attempts": {
+              "default": 5,
+              "description": "Maximum delivery attempts per message",
+              "maximum": 20,
+              "minimum": 1,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "max_age": {
+              "anyOf": [
+                {
+                  "pattern": "^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$",
+                  "type": "string"
+                },
+                {
+                  "const": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "24h0m0s",
+              "description": "Maximum age for retrying a queued message"
+            }
+          },
+          "type": "object"
+        },
+        "smtp": {
+          "additionalProperties": false,
+          "description": "SMTP email transport",
+          "properties": {
+            "host": {
+              "default": "localhost",
+              "description": "SMTP server host",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "password": {
+              "description": "SMTP authentication password",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "port": {
+              "default": 587,
+              "description": "SMTP server port",
+              "maximum": 65535,
+              "minimum": 1,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "timeout": {
+              "anyOf": [
+                {
+                  "pattern": "^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$",
+                  "type": "string"
+                },
+                {
+                  "const": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "10s",
+              "description": "Per-connection SMTP timeout"
+            },
+            "tls": {
+              "default": "starttls",
+              "description": "SMTP transport encryption mode",
+              "enum": [
+                "starttls",
+                "implicit",
+                "none",
+                null
+              ]
+            },
+            "username": {
+              "description": "SMTP authentication username",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
         }
       },
       "type": "object"
@@ -1951,16 +2443,6 @@ type dbGroup struct{ r *root }
 
 // DBURL returns db.url: PostgreSQL connection URL
 func (g *dbGroup) DBURL() cfgx.Secret { return g.r.cur.Load().DBURL }
-
-// Mail is the mail group: Outgoing mail
-type Mail interface {
-	MailOutbox() string
-}
-
-type mailGroup struct{ r *root }
-
-// MailOutbox returns mail.outbox: Directory each message is written to, one file per message
-func (g *mailGroup) MailOutbox() string { return g.r.cur.Load().MailOutbox }
 
 // Auth is the auth group: Sign-in and sessions
 type Auth interface {
@@ -2242,6 +2724,116 @@ type i18nGroup struct{ r *root }
 // I18nDefaultLocale returns i18n.default_locale: Locale for visitors without a chosen locale; empty means the source locale
 func (g *i18nGroup) I18nDefaultLocale() string { return g.r.cur.Load().I18nDefaultLocale }
 
+// Messages is the messages group: Message delivery and outbox
+type Messages interface {
+	MessagesRetryAttempts() int
+	MessagesRetryMaxAge() time.Duration
+	MessagesAttemptTimeout() time.Duration
+	MessagesRetention() time.Duration
+	MessagesMaxSize() int
+	MessagesEmail
+	MessagesDir
+	MessagesSMTP
+}
+
+type messagesGroup struct {
+	r *root
+	*messagesEmailGroup
+	*messagesDirGroup
+	*messagesSMTPGroup
+}
+
+// MessagesRetryAttempts returns messages.retry.attempts: Maximum delivery attempts per message
+func (g *messagesGroup) MessagesRetryAttempts() int { return g.r.cur.Load().MessagesRetryAttempts }
+
+// MessagesRetryMaxAge returns messages.retry.max_age: Maximum age for retrying a queued message
+func (g *messagesGroup) MessagesRetryMaxAge() time.Duration {
+	return g.r.cur.Load().MessagesRetryMaxAge
+}
+
+// MessagesAttemptTimeout returns messages.attempt_timeout: Per-attempt delivery timeout and claim lease duration
+func (g *messagesGroup) MessagesAttemptTimeout() time.Duration {
+	return g.r.cur.Load().MessagesAttemptTimeout
+}
+
+// MessagesRetention returns messages.retention: How long terminal delivery records are kept before pruning
+func (g *messagesGroup) MessagesRetention() time.Duration { return g.r.cur.Load().MessagesRetention }
+
+// MessagesMaxSize returns messages.max_size: Maximum rendered message envelope size in bytes
+func (g *messagesGroup) MessagesMaxSize() int { return g.r.cur.Load().MessagesMaxSize }
+
+// MessagesEmail is the messages.email group: Outgoing email
+type MessagesEmail interface {
+	MessagesEmailTransport() messages.EmailTransport
+	MessagesEmailFromAddress() string
+	MessagesEmailFromName() string
+	MessagesEmailDomain() string
+}
+
+type messagesEmailGroup struct{ r *root }
+
+// MessagesEmailTransport returns messages.email.transport: Email delivery transport
+func (g *messagesEmailGroup) MessagesEmailTransport() messages.EmailTransport {
+	return g.r.cur.Load().MessagesEmailTransport
+}
+
+// MessagesEmailFromAddress returns messages.email.from.address: Sender From email address
+func (g *messagesEmailGroup) MessagesEmailFromAddress() string {
+	return g.r.cur.Load().MessagesEmailFromAddress
+}
+
+// MessagesEmailFromName returns messages.email.from.name: Sender From display name
+func (g *messagesEmailGroup) MessagesEmailFromName() string {
+	return g.r.cur.Load().MessagesEmailFromName
+}
+
+// MessagesEmailDomain returns messages.email.domain: Domain for Message-ID headers; uses from.address domain when empty
+func (g *messagesEmailGroup) MessagesEmailDomain() string { return g.r.cur.Load().MessagesEmailDomain }
+
+// MessagesDir is the messages.dir group: Development file transport directory
+type MessagesDir interface {
+	MessagesDirPath() string
+}
+
+type messagesDirGroup struct{ r *root }
+
+// MessagesDirPath returns messages.dir.path: Directory where delivered messages are written
+func (g *messagesDirGroup) MessagesDirPath() string { return g.r.cur.Load().MessagesDirPath }
+
+// MessagesSMTP is the messages.smtp group: SMTP email transport
+type MessagesSMTP interface {
+	MessagesSMTPHost() string
+	MessagesSMTPPort() int
+	MessagesSMTPUsername() string
+	MessagesSMTPPassword() cfgx.Secret
+	MessagesSMTPTLS() smtp.TLSMode
+	MessagesSMTPTimeout() time.Duration
+}
+
+type messagesSMTPGroup struct{ r *root }
+
+// MessagesSMTPHost returns messages.smtp.host: SMTP server host
+func (g *messagesSMTPGroup) MessagesSMTPHost() string { return g.r.cur.Load().MessagesSMTPHost }
+
+// MessagesSMTPPort returns messages.smtp.port: SMTP server port
+func (g *messagesSMTPGroup) MessagesSMTPPort() int { return g.r.cur.Load().MessagesSMTPPort }
+
+// MessagesSMTPUsername returns messages.smtp.username: SMTP authentication username
+func (g *messagesSMTPGroup) MessagesSMTPUsername() string { return g.r.cur.Load().MessagesSMTPUsername }
+
+// MessagesSMTPPassword returns messages.smtp.password: SMTP authentication password
+func (g *messagesSMTPGroup) MessagesSMTPPassword() cfgx.Secret {
+	return g.r.cur.Load().MessagesSMTPPassword
+}
+
+// MessagesSMTPTLS returns messages.smtp.tls: SMTP transport encryption mode
+func (g *messagesSMTPGroup) MessagesSMTPTLS() smtp.TLSMode { return g.r.cur.Load().MessagesSMTPTLS }
+
+// MessagesSMTPTimeout returns messages.smtp.timeout: Per-connection SMTP timeout
+func (g *messagesSMTPGroup) MessagesSMTPTimeout() time.Duration {
+	return g.r.cur.Load().MessagesSMTPTimeout
+}
+
 // CFP is the cfp group: Call for papers
 type CFP interface {
 	CFPClosed() bool
@@ -2290,126 +2882,135 @@ type Update struct{ e *engine.Edits[values] }
 
 // SetThemeBrandColor sets theme.brand_color: Brand colour
 func (u *Update) SetThemeBrandColor(v string) {
-	u.e.Set(37, func(c *values) { c.ThemeBrandColor = v })
+	u.e.Set(36, func(c *values) { c.ThemeBrandColor = v })
 }
 
 // ResetThemeBrandColor removes theme.brand_color's stored value.
-func (u *Update) ResetThemeBrandColor() { u.e.Reset(37) }
+func (u *Update) ResetThemeBrandColor() { u.e.Reset(36) }
 
 // SetThemeDangerColor sets theme.danger_color: Danger colour
 func (u *Update) SetThemeDangerColor(v string) {
-	u.e.Set(38, func(c *values) { c.ThemeDangerColor = v })
+	u.e.Set(37, func(c *values) { c.ThemeDangerColor = v })
 }
 
 // ResetThemeDangerColor removes theme.danger_color's stored value.
-func (u *Update) ResetThemeDangerColor() { u.e.Reset(38) }
+func (u *Update) ResetThemeDangerColor() { u.e.Reset(37) }
 
 // SetThemeWarningColor sets theme.warning_color: Warning colour
 func (u *Update) SetThemeWarningColor(v string) {
-	u.e.Set(39, func(c *values) { c.ThemeWarningColor = v })
+	u.e.Set(38, func(c *values) { c.ThemeWarningColor = v })
 }
 
 // ResetThemeWarningColor removes theme.warning_color's stored value.
-func (u *Update) ResetThemeWarningColor() { u.e.Reset(39) }
+func (u *Update) ResetThemeWarningColor() { u.e.Reset(38) }
 
 // SetThemeSuccessColor sets theme.success_color: Success colour
 func (u *Update) SetThemeSuccessColor(v string) {
-	u.e.Set(40, func(c *values) { c.ThemeSuccessColor = v })
+	u.e.Set(39, func(c *values) { c.ThemeSuccessColor = v })
 }
 
 // ResetThemeSuccessColor removes theme.success_color's stored value.
-func (u *Update) ResetThemeSuccessColor() { u.e.Reset(40) }
+func (u *Update) ResetThemeSuccessColor() { u.e.Reset(39) }
 
 // SetThemeInfoColor sets theme.info_color: Information colour
 func (u *Update) SetThemeInfoColor(v string) {
-	u.e.Set(41, func(c *values) { c.ThemeInfoColor = v })
+	u.e.Set(40, func(c *values) { c.ThemeInfoColor = v })
 }
 
 // ResetThemeInfoColor removes theme.info_color's stored value.
-func (u *Update) ResetThemeInfoColor() { u.e.Reset(41) }
+func (u *Update) ResetThemeInfoColor() { u.e.Reset(40) }
 
 // SetThemeFontSans sets theme.font_sans: Text font
 func (u *Update) SetThemeFontSans(v string) {
-	u.e.Set(42, func(c *values) { c.ThemeFontSans = v })
+	u.e.Set(41, func(c *values) { c.ThemeFontSans = v })
 }
 
 // ResetThemeFontSans removes theme.font_sans's stored value.
-func (u *Update) ResetThemeFontSans() { u.e.Reset(42) }
+func (u *Update) ResetThemeFontSans() { u.e.Reset(41) }
 
 // SetThemeFontMono sets theme.font_mono: Code font
 func (u *Update) SetThemeFontMono(v string) {
-	u.e.Set(43, func(c *values) { c.ThemeFontMono = v })
+	u.e.Set(42, func(c *values) { c.ThemeFontMono = v })
 }
 
 // ResetThemeFontMono removes theme.font_mono's stored value.
-func (u *Update) ResetThemeFontMono() { u.e.Reset(43) }
+func (u *Update) ResetThemeFontMono() { u.e.Reset(42) }
 
 // SetThemeRadius sets theme.radius: Corner radius
 func (u *Update) SetThemeRadius(v string) {
-	u.e.Set(44, func(c *values) { c.ThemeRadius = v })
+	u.e.Set(43, func(c *values) { c.ThemeRadius = v })
 }
 
 // ResetThemeRadius removes theme.radius's stored value.
-func (u *Update) ResetThemeRadius() { u.e.Reset(44) }
+func (u *Update) ResetThemeRadius() { u.e.Reset(43) }
 
 // SetI18nDefaultLocale sets i18n.default_locale: Locale for visitors without a chosen locale; empty means the source locale
 func (u *Update) SetI18nDefaultLocale(v string) {
-	u.e.Set(45, func(c *values) { c.I18nDefaultLocale = v })
+	u.e.Set(44, func(c *values) { c.I18nDefaultLocale = v })
 }
 
 // ResetI18nDefaultLocale removes i18n.default_locale's stored value.
-func (u *Update) ResetI18nDefaultLocale() { u.e.Reset(45) }
+func (u *Update) ResetI18nDefaultLocale() { u.e.Reset(44) }
+
+// SetMessagesEmailFromName sets messages.email.from.name: Sender From display name
+func (u *Update) SetMessagesEmailFromName(v string) {
+	u.e.Set(52, func(c *values) { c.MessagesEmailFromName = v })
+}
+
+// ResetMessagesEmailFromName removes messages.email.from.name's stored value.
+func (u *Update) ResetMessagesEmailFromName() { u.e.Reset(52) }
 
 // SetCFPClosed sets cfp.closed: Refuse new talks
 func (u *Update) SetCFPClosed(v bool) {
-	u.e.Set(46, func(c *values) { c.CFPClosed = v })
+	u.e.Set(61, func(c *values) { c.CFPClosed = v })
 }
 
 // ResetCFPClosed removes cfp.closed's stored value.
-func (u *Update) ResetCFPClosed() { u.e.Reset(46) }
+func (u *Update) ResetCFPClosed() { u.e.Reset(61) }
 
 // SetCFPMaxTalks sets cfp.max_talks: Talks a speaker may give at one event
 func (u *Update) SetCFPMaxTalks(v int) {
-	u.e.Set(47, func(c *values) { c.CFPMaxTalks = v })
+	u.e.Set(62, func(c *values) { c.CFPMaxTalks = v })
 }
 
 // ResetCFPMaxTalks removes cfp.max_talks's stored value.
-func (u *Update) ResetCFPMaxTalks() { u.e.Reset(47) }
+func (u *Update) ResetCFPMaxTalks() { u.e.Reset(62) }
 
 // SetCFPDefaultLevel sets cfp.default_level: Level a new talk starts at
 func (u *Update) SetCFPDefaultLevel(v models.TalkLevel) {
-	u.e.Set(48, func(c *values) { c.CFPDefaultLevel = v })
+	u.e.Set(63, func(c *values) { c.CFPDefaultLevel = v })
 }
 
 // ResetCFPDefaultLevel removes cfp.default_level's stored value.
-func (u *Update) ResetCFPDefaultLevel() { u.e.Reset(48) }
+func (u *Update) ResetCFPDefaultLevel() { u.e.Reset(63) }
 
 // SetCFPDefaultDuration sets cfp.default_duration: Length a new talk starts at
 func (u *Update) SetCFPDefaultDuration(v time.Duration) {
-	u.e.Set(49, func(c *values) { c.CFPDefaultDuration = v })
+	u.e.Set(64, func(c *values) { c.CFPDefaultDuration = v })
 }
 
 // ResetCFPDefaultDuration removes cfp.default_duration's stored value.
-func (u *Update) ResetCFPDefaultDuration() { u.e.Reset(49) }
+func (u *Update) ResetCFPDefaultDuration() { u.e.Reset(64) }
 
 // Key names a mutable setting, for Change.Has.
 type Key string
 
 // The mutable settings.
 const (
-	KeyThemeBrandColor    Key = "theme.brand_color"
-	KeyThemeDangerColor   Key = "theme.danger_color"
-	KeyThemeWarningColor  Key = "theme.warning_color"
-	KeyThemeSuccessColor  Key = "theme.success_color"
-	KeyThemeInfoColor     Key = "theme.info_color"
-	KeyThemeFontSans      Key = "theme.font_sans"
-	KeyThemeFontMono      Key = "theme.font_mono"
-	KeyThemeRadius        Key = "theme.radius"
-	KeyI18nDefaultLocale  Key = "i18n.default_locale"
-	KeyCFPClosed          Key = "cfp.closed"
-	KeyCFPMaxTalks        Key = "cfp.max_talks"
-	KeyCFPDefaultLevel    Key = "cfp.default_level"
-	KeyCFPDefaultDuration Key = "cfp.default_duration"
+	KeyThemeBrandColor       Key = "theme.brand_color"
+	KeyThemeDangerColor      Key = "theme.danger_color"
+	KeyThemeWarningColor     Key = "theme.warning_color"
+	KeyThemeSuccessColor     Key = "theme.success_color"
+	KeyThemeInfoColor        Key = "theme.info_color"
+	KeyThemeFontSans         Key = "theme.font_sans"
+	KeyThemeFontMono         Key = "theme.font_mono"
+	KeyThemeRadius           Key = "theme.radius"
+	KeyI18nDefaultLocale     Key = "i18n.default_locale"
+	KeyMessagesEmailFromName Key = "messages.email.from.name"
+	KeyCFPClosed             Key = "cfp.closed"
+	KeyCFPMaxTalks           Key = "cfp.max_talks"
+	KeyCFPDefaultLevel       Key = "cfp.default_level"
+	KeyCFPDefaultDuration    Key = "cfp.default_duration"
 )
 
 // Change lists the settings whose values a write changed, for OnChange.
@@ -2434,16 +3035,16 @@ func (c Change) Keys() []Key { return append([]Key(nil), c.keys...) }
 // Values holds every setting of the app as plain fields, nested like the
 // groups, for Test.
 type Values struct {
-	Log     LogValues
-	Server  ServerValues
-	Storage StorageValues
-	DB      DBValues
-	Mail    MailValues
-	Auth    AuthValues
-	Theme   ThemeValues
-	I18n    I18nValues
-	CFP     CFPValues
-	Demo    DemoValues
+	Log      LogValues
+	Server   ServerValues
+	Storage  StorageValues
+	DB       DBValues
+	Auth     AuthValues
+	Theme    ThemeValues
+	I18n     I18nValues
+	Messages MessagesValues
+	CFP      CFPValues
+	Demo     DemoValues
 }
 
 // LogValues holds the log settings, for Test.
@@ -2468,11 +3069,6 @@ type StorageValues struct {
 // DBValues holds the db settings, for Test.
 type DBValues struct {
 	URL cfgx.Secret
-}
-
-// MailValues holds the mail settings, for Test.
-type MailValues struct {
-	Outbox string
 }
 
 // AuthValues holds the auth settings, for Test.
@@ -2584,6 +3180,41 @@ type I18nValues struct {
 	DefaultLocale string
 }
 
+// MessagesValues holds the messages settings, for Test.
+type MessagesValues struct {
+	RetryAttempts  int
+	RetryMaxAge    time.Duration
+	AttemptTimeout time.Duration
+	Retention      time.Duration
+	MaxSize        int
+	Email          MessagesEmailValues
+	Dir            MessagesDirValues
+	SMTP           MessagesSMTPValues
+}
+
+// MessagesEmailValues holds the messages.email settings, for Test.
+type MessagesEmailValues struct {
+	Transport   messages.EmailTransport
+	FromAddress string
+	FromName    string
+	Domain      string
+}
+
+// MessagesDirValues holds the messages.dir settings, for Test.
+type MessagesDirValues struct {
+	Path string
+}
+
+// MessagesSMTPValues holds the messages.smtp settings, for Test.
+type MessagesSMTPValues struct {
+	Host     string
+	Port     int
+	Username string
+	Password cfgx.Secret
+	TLS      smtp.TLSMode
+	Timeout  time.Duration
+}
+
 // CFPValues holds the cfp settings, for Test.
 type CFPValues struct {
 	Closed          bool
@@ -2609,7 +3240,6 @@ func (tv *Values) load(v *values) {
 	tv.Storage.Bolt = v.StorageBolt
 	tv.Storage.Files = v.StorageFiles
 	tv.DB.URL = v.DBURL
-	tv.Mail.Outbox = v.MailOutbox
 	tv.Auth.Issuer = v.AuthIssuer
 	tv.Auth.Secret = v.AuthSecret
 	tv.Auth.SecretPrevious = v.AuthSecretPrevious
@@ -2647,6 +3277,22 @@ func (tv *Values) load(v *values) {
 	tv.Theme.FontMono = v.ThemeFontMono
 	tv.Theme.Radius = v.ThemeRadius
 	tv.I18n.DefaultLocale = v.I18nDefaultLocale
+	tv.Messages.RetryAttempts = v.MessagesRetryAttempts
+	tv.Messages.RetryMaxAge = v.MessagesRetryMaxAge
+	tv.Messages.AttemptTimeout = v.MessagesAttemptTimeout
+	tv.Messages.Retention = v.MessagesRetention
+	tv.Messages.MaxSize = v.MessagesMaxSize
+	tv.Messages.Email.Transport = v.MessagesEmailTransport
+	tv.Messages.Email.FromAddress = v.MessagesEmailFromAddress
+	tv.Messages.Email.FromName = v.MessagesEmailFromName
+	tv.Messages.Email.Domain = v.MessagesEmailDomain
+	tv.Messages.Dir.Path = v.MessagesDirPath
+	tv.Messages.SMTP.Host = v.MessagesSMTPHost
+	tv.Messages.SMTP.Port = v.MessagesSMTPPort
+	tv.Messages.SMTP.Username = v.MessagesSMTPUsername
+	tv.Messages.SMTP.Password = v.MessagesSMTPPassword
+	tv.Messages.SMTP.TLS = v.MessagesSMTPTLS
+	tv.Messages.SMTP.Timeout = v.MessagesSMTPTimeout
 	tv.CFP.Closed = v.CFPClosed
 	tv.CFP.MaxTalks = v.CFPMaxTalks
 	tv.CFP.DefaultLevel = v.CFPDefaultLevel
@@ -2666,7 +3312,6 @@ func (tv *Values) store(v *values) {
 	v.StorageBolt = tv.Storage.Bolt
 	v.StorageFiles = tv.Storage.Files
 	v.DBURL = tv.DB.URL
-	v.MailOutbox = tv.Mail.Outbox
 	v.AuthIssuer = tv.Auth.Issuer
 	v.AuthSecret = tv.Auth.Secret
 	v.AuthSecretPrevious = tv.Auth.SecretPrevious
@@ -2704,6 +3349,22 @@ func (tv *Values) store(v *values) {
 	v.ThemeFontMono = tv.Theme.FontMono
 	v.ThemeRadius = tv.Theme.Radius
 	v.I18nDefaultLocale = tv.I18n.DefaultLocale
+	v.MessagesRetryAttempts = tv.Messages.RetryAttempts
+	v.MessagesRetryMaxAge = tv.Messages.RetryMaxAge
+	v.MessagesAttemptTimeout = tv.Messages.AttemptTimeout
+	v.MessagesRetention = tv.Messages.Retention
+	v.MessagesMaxSize = tv.Messages.MaxSize
+	v.MessagesEmailTransport = tv.Messages.Email.Transport
+	v.MessagesEmailFromAddress = tv.Messages.Email.FromAddress
+	v.MessagesEmailFromName = tv.Messages.Email.FromName
+	v.MessagesEmailDomain = tv.Messages.Email.Domain
+	v.MessagesDirPath = tv.Messages.Dir.Path
+	v.MessagesSMTPHost = tv.Messages.SMTP.Host
+	v.MessagesSMTPPort = tv.Messages.SMTP.Port
+	v.MessagesSMTPUsername = tv.Messages.SMTP.Username
+	v.MessagesSMTPPassword = tv.Messages.SMTP.Password
+	v.MessagesSMTPTLS = tv.Messages.SMTP.TLS
+	v.MessagesSMTPTimeout = tv.Messages.SMTP.Timeout
 	v.CFPClosed = tv.CFP.Closed
 	v.CFPMaxTalks = tv.CFP.MaxTalks
 	v.CFPDefaultLevel = tv.CFP.DefaultLevel
@@ -2719,10 +3380,10 @@ type All struct {
 	*serverGroup
 	*storageGroup
 	*dbGroup
-	*mailGroup
 	*authGroup
 	*themeGroup
 	*i18nGroup
+	*messagesGroup
 	*cfpGroup
 	*demoGroup
 }
@@ -2742,16 +3403,16 @@ func Test(edit func(v *Values)) *All {
 	tv.store(v)
 	r := &root{cur: engine.NewSnapshot(v)}
 	return &All{
-		logGroup:     &logGroup{r: r},
-		serverGroup:  &serverGroup{r: r},
-		storageGroup: &storageGroup{r: r},
-		dbGroup:      &dbGroup{r: r},
-		mailGroup:    &mailGroup{r: r},
-		authGroup:    &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}},
-		themeGroup:   &themeGroup{r: r},
-		i18nGroup:    &i18nGroup{r: r},
-		cfpGroup:     &cfpGroup{r: r},
-		demoGroup:    &demoGroup{r: r},
+		logGroup:      &logGroup{r: r},
+		serverGroup:   &serverGroup{r: r},
+		storageGroup:  &storageGroup{r: r},
+		dbGroup:       &dbGroup{r: r},
+		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}},
+		themeGroup:    &themeGroup{r: r},
+		i18nGroup:     &i18nGroup{r: r},
+		messagesGroup: &messagesGroup{r: r, messagesEmailGroup: &messagesEmailGroup{r: r}, messagesDirGroup: &messagesDirGroup{r: r}, messagesSMTPGroup: &messagesSMTPGroup{r: r}},
+		cfpGroup:      &cfpGroup{r: r},
+		demoGroup:     &demoGroup{r: r},
 	}
 }
 
@@ -2770,10 +3431,10 @@ type Serve struct {
 	*serverGroup
 	*storageGroup
 	*dbGroup
-	*mailGroup
 	*authGroup
 	*themeGroup
 	*i18nGroup
+	*messagesGroup
 	*cfpGroup
 	r    *root
 	args []string
@@ -2783,7 +3444,7 @@ type Serve struct {
 // them. The slice is a copy.
 func (c *Serve) Args() []string { return slices.Clone(c.args) }
 
-var keysServe = []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49}
+var keysServe = []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64}
 
 func newServe(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Serve {
 	r := &root{cur: s, w: w}
@@ -2791,17 +3452,17 @@ func newServe(s *engine.Snapshot[values], w *engine.Writer[values], args []strin
 		r.st = store.New(w)
 	}
 	return &Serve{
-		logGroup:     &logGroup{r: r},
-		serverGroup:  &serverGroup{r: r},
-		storageGroup: &storageGroup{r: r},
-		dbGroup:      &dbGroup{r: r},
-		mailGroup:    &mailGroup{r: r},
-		authGroup:    &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}},
-		themeGroup:   &themeGroup{r: r},
-		i18nGroup:    &i18nGroup{r: r},
-		cfpGroup:     &cfpGroup{r: r},
-		r:            r,
-		args:         slices.Clone(args),
+		logGroup:      &logGroup{r: r},
+		serverGroup:   &serverGroup{r: r},
+		storageGroup:  &storageGroup{r: r},
+		dbGroup:       &dbGroup{r: r},
+		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}},
+		themeGroup:    &themeGroup{r: r},
+		i18nGroup:     &i18nGroup{r: r},
+		messagesGroup: &messagesGroup{r: r, messagesEmailGroup: &messagesEmailGroup{r: r}, messagesDirGroup: &messagesDirGroup{r: r}, messagesSMTPGroup: &messagesSMTPGroup{r: r}},
+		cfpGroup:      &cfpGroup{r: r},
+		r:             r,
+		args:          slices.Clone(args),
 	}
 }
 
@@ -2903,8 +3564,9 @@ type Seed struct {
 	*logGroup
 	*storageGroup
 	*dbGroup
-	*mailGroup
 	*authGroup
+	*i18nGroup
+	*messagesGroup
 	*demoGroup
 	r    *root
 	args []string
@@ -2914,7 +3576,7 @@ type Seed struct {
 // them. The slice is a copy.
 func (c *Seed) Args() []string { return slices.Clone(c.args) }
 
-var keysSeed = []int{0, 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 50, 51, 52}
+var keysSeed = []int{0, 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 65, 66, 67}
 
 func newSeed(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Seed {
 	r := &root{cur: s, w: w}
@@ -2922,20 +3584,42 @@ func newSeed(s *engine.Snapshot[values], w *engine.Writer[values], args []string
 		r.st = store.New(w)
 	}
 	return &Seed{
-		logGroup:     &logGroup{r: r},
-		storageGroup: &storageGroup{r: r},
-		dbGroup:      &dbGroup{r: r},
-		mailGroup:    &mailGroup{r: r},
-		authGroup:    &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}},
-		demoGroup:    &demoGroup{r: r},
-		r:            r,
-		args:         slices.Clone(args),
+		logGroup:      &logGroup{r: r},
+		storageGroup:  &storageGroup{r: r},
+		dbGroup:       &dbGroup{r: r},
+		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}},
+		i18nGroup:     &i18nGroup{r: r},
+		messagesGroup: &messagesGroup{r: r, messagesEmailGroup: &messagesEmailGroup{r: r}, messagesDirGroup: &messagesDirGroup{r: r}, messagesSMTPGroup: &messagesSMTPGroup{r: r}},
+		demoGroup:     &demoGroup{r: r},
+		r:             r,
+		args:          slices.Clone(args),
 	}
 }
 
 // Store is the admin API over the Seed command's settings, for a
 // settings dashboard or other generic code.
 func (c *Seed) Store() *store.Store { return c.r.st }
+
+// Update applies the changes fn makes to mutable settings, all together or
+// none: the whole configuration is validated, the changes are stored with
+// their history, and then the getters return the new values. Options such
+// as cfgx.By and cfgx.Reason are kept in the history.
+func (c *Seed) Update(ctx context.Context, fn func(u *Update) error, opts ...cfgx.WriteOption) error {
+	return c.r.w.Write(ctx, func(e *engine.Edits[values]) error { return fn(&Update{e: e}) }, opts...)
+}
+
+// OnChange calls fn after an update changes settings, with the keys whose
+// values changed. Calls run one at a time, in the order the updates were
+// made, after the getters return the new values.
+func (c *Seed) OnChange(fn func(Change)) {
+	c.r.w.OnChange(func(paths []string) {
+		keys := make([]Key, len(paths))
+		for i, p := range paths {
+			keys[i] = Key(p)
+		}
+		fn(Change{keys: keys})
+	})
+}
 
 // Snapshot returns the Seed configuration as it is now, for a
 // consistent read of several settings: its getters never change. It shares

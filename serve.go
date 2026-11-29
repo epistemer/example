@@ -16,6 +16,8 @@ import (
 	"github.com/epistemer/handlers/middleware"
 	"github.com/epistemer/handlers/openapi"
 	"github.com/epistemer/i18n"
+	"github.com/epistemer/messages"
+	"github.com/epistemer/messages/wire"
 	"github.com/epistemer/ui/theme"
 	"github.com/sirupsen/logrus"
 
@@ -30,10 +32,12 @@ import (
 // The libraries read the generated settings through their own getter
 // interfaces: the compiler checks the schema provides them.
 var (
-	_ auth.Config  = (*settings.Serve)(nil)
-	_ theme.Config = (*settings.Serve)(nil)
-	_ i18n.Config  = (*settings.Serve)(nil)
-	_ confab.Rules = (*settings.Serve)(nil)
+	_ auth.Config      = (*settings.Serve)(nil)
+	_ theme.Config     = (*settings.Serve)(nil)
+	_ i18n.Config      = (*settings.Serve)(nil)
+	_ messages.Config  = (*settings.Serve)(nil)
+	_ wire.EmailConfig = (*settings.Serve)(nil)
+	_ confab.Rules     = (*settings.Serve)(nil)
 )
 
 var (
@@ -77,7 +81,14 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 		flashOpts = append(flashOpts, middleware.FlashInsecure())
 	}
 	h := &admin.H{Store: store, Files: files, Access: ac, Theme: th, Tr: tr, Settings: s, Flash: middleware.NewFlash(flashOpts...)}
-	a, err := auth.New(db, s, confab.Directory{S: store}, confab.Outbox{Dir: s.MailOutbox()},
+
+	m, sender, closeOutbox, err := openMessages(s, tr, slog.Default())
+	if err != nil {
+		return err
+	}
+	defer closeOutbox() // after Run has drained: deferred calls run last-in first-out
+
+	a, err := auth.New(db, s, confab.Directory{S: store}, sender,
 		// Staff may sign in with the password alone to read the dashboard;
 		// everything else needs the emailed code too, unless the browser is
 		// a remembered device.
@@ -133,6 +144,11 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	wg.Go(func() {
+		if err := m.Run(ctx); err != nil && ctx.Err() == nil {
+			log.WithError(err).Error("messages run")
+		}
+	})
+	wg.Go(func() {
 		t := time.NewTicker(time.Hour)
 		defer t.Stop()
 		for {
@@ -163,6 +179,8 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	case <-ctx.Done():
 	}
 	log.Info("shutting down")
+	// Stop the HTTP server first so in-flight requests finish queuing
+	// messages before cancel() drains the delivery loop.
 	sctx, done := context.WithTimeout(context.Background(), s.ServerShutdownTimeout())
 	defer done()
 	return srv.Shutdown(sctx)
@@ -179,18 +197,20 @@ func seedArabic(tr *i18n.Translator) error {
 		return err
 	}
 	for k, v := range map[string]string{
-		"branding.title":           "كونفاب",
-		"route.dashboard":          "لوحة التحكم",
-		"route.events":             "الفعاليات",
-		"route.talks":              "المحاضرات",
-		"route.speakers":           "المتحدثون",
-		"route.settings":           "الإعدادات",
-		"route.translations":       "الترجمات",
-		"page.nav.programme":       "البرنامج",
-		"page.nav.admin":           "الإدارة",
-		"page.nav.sign_out":        "تسجيل الخروج",
-		"page.dashboard.welcome":   "مرحبًا بعودتك",
-		"enum.talk_state.accepted": "مقبولة",
+		"branding.title":                     "كونفاب",
+		"messages.auth.sign_in_code.subject": "رمز تسجيل الدخول الخاص بك",
+		"messages.auth.sign_in_code.text":    "رمز تسجيل الدخول الخاص بك هو %s.",
+		"route.dashboard":                    "لوحة التحكم",
+		"route.events":                       "الفعاليات",
+		"route.talks":                        "المحاضرات",
+		"route.speakers":                     "المتحدثون",
+		"route.settings":                     "الإعدادات",
+		"route.translations":                 "الترجمات",
+		"page.nav.programme":                 "البرنامج",
+		"page.nav.admin":                     "الإدارة",
+		"page.nav.sign_out":                  "تسجيل الخروج",
+		"page.dashboard.welcome":             "مرحبًا بعودتك",
+		"enum.talk_state.accepted":           "مقبولة",
 	} {
 		if err := tr.Set(arabic.Code, k, v); err != nil {
 			return err

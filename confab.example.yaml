@@ -43,12 +43,6 @@ db:
   # Env CONFAB_DB_URL or CONFAB_DB_URL_FILE. Used by Serve, Migrate, Seed.
   # url:
 
-# Outgoing mail
-mail:
-  # Directory each message is written to, one file per message.
-  # Env CONFAB_MAIL_OUTBOX, flag --mail-outbox. Used by Serve, Seed.
-  # outbox: "outbox"
-
 # Sign-in and sessions
 auth:
   # Issuer: the name in tokens and authenticator apps.
@@ -228,8 +222,84 @@ theme:
 # Translations
 i18n:
   # Locale for visitors without a chosen locale; empty means the source locale.
-  # Env CONFAB_I18N_DEFAULT_LOCALE, flag --i18n-default-locale. Used by Serve.
+  # Env CONFAB_I18N_DEFAULT_LOCALE, flag --i18n-default-locale. Used by Serve, Seed.
   # default_locale:
+
+# Message delivery and outbox
+messages:
+
+  retry:
+    # Maximum delivery attempts per message.
+    # Env CONFAB_MESSAGES_RETRY_ATTEMPTS, flag --messages-retry-attempts. Used by Serve, Seed.
+    # attempts: 5
+
+    # Maximum age for retrying a queued message.
+    # Env CONFAB_MESSAGES_RETRY_MAX_AGE, flag --messages-retry-max-age. Used by Serve, Seed.
+    # max_age: "24h0m0s"
+  # Per-attempt delivery timeout and claim lease duration.
+  # Env CONFAB_MESSAGES_ATTEMPT_TIMEOUT, flag --messages-attempt-timeout. Used by Serve, Seed.
+  # attempt_timeout: "30s"
+
+  # How long terminal delivery records are kept before pruning.
+  # Env CONFAB_MESSAGES_RETENTION, flag --messages-retention. Used by Serve, Seed.
+  # retention: "168h0m0s"
+
+  # Maximum rendered message envelope size in bytes.
+  # Env CONFAB_MESSAGES_MAX_SIZE, flag --messages-max-size. Used by Serve, Seed.
+  # max_size: 262144
+
+  # Outgoing email
+  email:
+    # Email delivery transport; one of smtp, dir.
+    # Required.
+    # Env CONFAB_MESSAGES_EMAIL_TRANSPORT, flag --messages-email-transport. Used by Serve, Seed.
+    # transport:
+
+    from:
+      # Sender From email address.
+      # Required.
+      # Env CONFAB_MESSAGES_EMAIL_FROM_ADDRESS, flag --messages-email-from-address. Used by Serve, Seed.
+      # address:
+
+      # Sender From display name.
+      # Env CONFAB_MESSAGES_EMAIL_FROM_NAME, flag --messages-email-from-name. Used by Serve, Seed.
+      # name:
+    # Domain for Message-ID headers; uses from.address domain when empty.
+    # Env CONFAB_MESSAGES_EMAIL_DOMAIN, flag --messages-email-domain. Used by Serve, Seed.
+    # domain:
+
+  # Development file transport directory
+  dir:
+    # Directory where delivered messages are written.
+    # Env CONFAB_MESSAGES_DIR_PATH, flag --messages-dir-path. Used by Serve, Seed.
+    # path:
+
+  # SMTP email transport
+  smtp:
+    # SMTP server host.
+    # Env CONFAB_MESSAGES_SMTP_HOST, flag --messages-smtp-host. Used by Serve, Seed.
+    # host: "localhost"
+
+    # SMTP server port.
+    # Env CONFAB_MESSAGES_SMTP_PORT, flag --messages-smtp-port. Used by Serve, Seed.
+    # port: 587
+
+    # SMTP authentication username.
+    # Env CONFAB_MESSAGES_SMTP_USERNAME, flag --messages-smtp-username. Used by Serve, Seed.
+    # username:
+
+    # SMTP authentication password.
+    # Secret: set it in the environment, not here.
+    # Env CONFAB_MESSAGES_SMTP_PASSWORD or CONFAB_MESSAGES_SMTP_PASSWORD_FILE. Used by Serve, Seed.
+    # password:
+
+    # SMTP transport encryption mode; one of starttls, implicit, none.
+    # Env CONFAB_MESSAGES_SMTP_TLS, flag --messages-smtp-tls. Used by Serve, Seed.
+    # tls: "starttls"
+
+    # Per-connection SMTP timeout.
+    # Env CONFAB_MESSAGES_SMTP_TIMEOUT, flag --messages-smtp-timeout. Used by Serve, Seed.
+    # timeout: "10s"
 
 # Call for papers
 cfp:
