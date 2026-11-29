@@ -619,6 +619,8 @@ ends, up to `attempt_timeout`.
 
 Resolution of F38–F43 (2026-11-29): epistemer took the defaults. messages v0.2.0 and messagesschema v0.2.0 (A4) close F38, F39, F40, F41 and F43; Confab moved onto them in the same change and deleted the four mail lines of `dev.env`, the derived `messages.db` path, `seed`'s translator and `serve`'s shared shutdown context. F42 (authmessages ships English only) stays open.
 
+messages v0.3.0 (2026-11-29, messages' ADR 0006): the outbox stores protobuf records instead of JSON, as epistemer's rule for binary serialization asks. Confab moved onto it with no code change. The first start on v0.3.0 upgrades an existing `messages.db` in place and keeps its queued notices. There is no way back to v0.2, so copy the file first if you might need one. This was checked end to end: Confab at v0.2.0 wrote an outbox through `openMessages`, with one notice sent and one left queued. A copy was opened on v0.3.0, and the queued notice was delivered once.
+
 ## CI (2026-11-29)
 
 Confab's CI (`.github/workflows/ci.yml`) and its nightly against every
