@@ -46,6 +46,9 @@ jobs:
     timeout-minutes: 5
     permissions:
       issues: write
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Open, update or close the nightly issue
         env:
