@@ -102,11 +102,12 @@ make generate check migrate test
 What CI needed for the tools:
 
 - **sqlc** is a Go tool in `go.mod`'s `tool` block. On Linux with cgo, its
-  PostgreSQL parser (pg_query_go) compiles libpg_query from C: about 2.5
-  minutes on a cold cache with 4 cores, against 1m50s with `CGO_ENABLED=0`,
-  which uses a wasm parser through wazero instead. CI keeps cgo, which
-  `-race` needs, and setup-go caches the build per `go.sum`. sqlc needs no
-  database: `sqlc.yaml` names none, so `generate` and `diff` read
+  PostgreSQL parser (pg_query_go) compiles libpg_query from C: 2m25s on a
+  cold cache with 4 cores, against 1m50s with `CGO_ENABLED=0`, which uses a
+  wasm parser through wazero instead. CI keeps cgo, which `-race` needs. Its
+  first run spent 113s in `make generate`, building every tool, and 58s in
+  the tests; setup-go caches the builds per `go.sum` for later runs. sqlc
+  needs no database: `sqlc.yaml` names none, so `generate` and `diff` read
   `db/schema.sql`.
 - **templ, genx and the tools genx runs** (cfgx, `handlers gen` and
   `handlers openapi`, sqlc) are Go tools too, so there is nothing to
@@ -118,7 +119,10 @@ What CI needed for the tools:
   (`GOPRIVATE`), because sum.golang.org answered 404 for fresh
   pseudo-versions of `main` (2026-11-29). Every other module, and every
   module in the `go.mod` run, goes through the proxy and the checksum
-  database.
+  database. Its move step also turns off git's auto-maintenance: the
+  runner's git ran it in the background between the two fetches Go makes
+  per repository, and its gc broke the second ("shallow file has changed
+  since we read it").
 
 GitHub turns a public repository's scheduled workflows off after 60 days
 without activity. If that happens, turn the nightly back on from the
