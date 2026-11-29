@@ -40,14 +40,6 @@ Database.
 |-----|-------------|------|---------|-----|------|---------|
 | `db.url` | PostgreSQL connection URL. Required. | secret |  | `CONFAB_DB_URL` or `CONFAB_DB_URL_FILE` |  | Serve, Migrate, Seed |
 
-## `mail`
-
-Outgoing mail.
-
-| Key | Description | Type | Default | Env | Flag | Used by |
-|-----|-------------|------|---------|-----|------|---------|
-| `mail.outbox` | Directory each message is written to, one file per message. | path | `outbox` | `CONFAB_MAIL_OUTBOX` | `--mail-outbox` | Serve, Seed |
-
 ## `auth`
 
 Sign-in and sessions.
@@ -188,7 +180,51 @@ Translations.
 
 | Key | Description | Type | Default | Env | Flag | Used by |
 |-----|-------------|------|---------|-----|------|---------|
-| `i18n.default_locale` | Locale for visitors without a chosen locale; empty means the source locale. | string |  | `CONFAB_I18N_DEFAULT_LOCALE` | `--i18n-default-locale` | Serve |
+| `i18n.default_locale` | Locale for visitors without a chosen locale; empty means the source locale. | string |  | `CONFAB_I18N_DEFAULT_LOCALE` | `--i18n-default-locale` | Serve, Seed |
+
+## `messages`
+
+Message delivery and outbox.
+
+| Key | Description | Type | Default | Env | Flag | Used by |
+|-----|-------------|------|---------|-----|------|---------|
+| `messages.retry.attempts` | Maximum delivery attempts per message. | int | `5` | `CONFAB_MESSAGES_RETRY_ATTEMPTS` | `--messages-retry-attempts` | Serve, Seed |
+| `messages.retry.max_age` | Maximum age for retrying a queued message. | duration | `24h0m0s` | `CONFAB_MESSAGES_RETRY_MAX_AGE` | `--messages-retry-max-age` | Serve, Seed |
+| `messages.attempt_timeout` | Per-attempt delivery timeout and claim lease duration. | duration | `30s` | `CONFAB_MESSAGES_ATTEMPT_TIMEOUT` | `--messages-attempt-timeout` | Serve, Seed |
+| `messages.retention` | How long terminal delivery records are kept before pruning. | duration | `168h0m0s` | `CONFAB_MESSAGES_RETENTION` | `--messages-retention` | Serve, Seed |
+| `messages.max_size` | Maximum rendered message envelope size in bytes. | int | `262144` | `CONFAB_MESSAGES_MAX_SIZE` | `--messages-max-size` | Serve, Seed |
+
+## `messages.email`
+
+Outgoing email.
+
+| Key | Description | Type | Default | Env | Flag | Used by |
+|-----|-------------|------|---------|-----|------|---------|
+| `messages.email.transport` | Email delivery transport. Required. | one of `smtp`, `dir` |  | `CONFAB_MESSAGES_EMAIL_TRANSPORT` | `--messages-email-transport` | Serve, Seed |
+| `messages.email.from.address` | Sender From email address. Required. | string |  | `CONFAB_MESSAGES_EMAIL_FROM_ADDRESS` | `--messages-email-from-address` | Serve, Seed |
+| `messages.email.from.name` | Sender From display name. | string |  | `CONFAB_MESSAGES_EMAIL_FROM_NAME` | `--messages-email-from-name` | Serve, Seed |
+| `messages.email.domain` | Domain for Message-ID headers; uses from.address domain when empty. | string |  | `CONFAB_MESSAGES_EMAIL_DOMAIN` | `--messages-email-domain` | Serve, Seed |
+
+## `messages.dir`
+
+Development file transport directory.
+
+| Key | Description | Type | Default | Env | Flag | Used by |
+|-----|-------------|------|---------|-----|------|---------|
+| `messages.dir.path` | Directory where delivered messages are written. | path |  | `CONFAB_MESSAGES_DIR_PATH` | `--messages-dir-path` | Serve, Seed |
+
+## `messages.smtp`
+
+SMTP email transport.
+
+| Key | Description | Type | Default | Env | Flag | Used by |
+|-----|-------------|------|---------|-----|------|---------|
+| `messages.smtp.host` | SMTP server host. | string | `localhost` | `CONFAB_MESSAGES_SMTP_HOST` | `--messages-smtp-host` | Serve, Seed |
+| `messages.smtp.port` | SMTP server port. | int | `587` | `CONFAB_MESSAGES_SMTP_PORT` | `--messages-smtp-port` | Serve, Seed |
+| `messages.smtp.username` | SMTP authentication username. | string |  | `CONFAB_MESSAGES_SMTP_USERNAME` | `--messages-smtp-username` | Serve, Seed |
+| `messages.smtp.password` | SMTP authentication password. | secret |  | `CONFAB_MESSAGES_SMTP_PASSWORD` or `CONFAB_MESSAGES_SMTP_PASSWORD_FILE` |  | Serve, Seed |
+| `messages.smtp.tls` | SMTP transport encryption mode. | one of `starttls`, `implicit`, `none` | `starttls` | `CONFAB_MESSAGES_SMTP_TLS` | `--messages-smtp-tls` | Serve, Seed |
+| `messages.smtp.timeout` | Per-connection SMTP timeout. | duration | `10s` | `CONFAB_MESSAGES_SMTP_TIMEOUT` | `--messages-smtp-timeout` | Serve, Seed |
 
 ## `cfp`
 

@@ -9,6 +9,7 @@ import (
 	"github.com/epistemer/auth/authschema"
 	"github.com/epistemer/cfgx/dsl"
 	"github.com/epistemer/i18n/i18nschema"
+	"github.com/epistemer/messages/messagesschema"
 	"github.com/epistemer/ui/theme/themeschema"
 
 	"github.com/epistemer/example/internal/models"
@@ -36,16 +37,14 @@ var DB = dsl.Group("db", "Database",
 	dsl.Secret("url", "PostgreSQL connection URL").Required(),
 ).GoName("DB")
 
-var Mail = dsl.Group("mail", "Outgoing mail",
-	dsl.Path("outbox", "Directory each message is written to, one file per message").Default("outbox"),
-)
-
 // The library groups: each pins its own names, so the generated settings
-// satisfy auth.Config, theme.Config and i18n.Config.
+// satisfy auth.Config, theme.Config, i18n.Config, messages.Config and
+// wire.EmailConfig.
 var (
-	Auth  = authschema.Group()
-	Theme = themeschema.Group()
-	I18n  = i18nschema.Group()
+	Auth     = authschema.Group()
+	Theme    = themeschema.Group()
+	I18n     = i18nschema.Group()
+	Messages = messagesschema.Group(messagesschema.Dir(), messagesschema.SMTP())
 )
 
 // CFP is the call for papers: settings an organiser changes in the running
@@ -67,14 +66,14 @@ var Demo = dsl.Group("demo", "Demo data",
 )
 
 var App = dsl.App("confab", "Confab, a conference organiser's back office",
-	Log, Server, Storage, DB, Mail, Auth, Theme, I18n, CFP, Demo).
+	Log, Server, Storage, DB, Auth, Theme, I18n, Messages, CFP, Demo).
 	ConfigFile("confab", ".").
 	Global(Log).
 	Store(bolt).
 	Labels()
 
 var (
-	Serve   = dsl.Command("Serve").Uses(Server, Storage, DB, Mail, Auth, Theme, I18n, CFP)
+	Serve   = dsl.Command("Serve").Uses(Server, Storage, DB, Auth, Theme, I18n, Messages, CFP)
 	Migrate = dsl.Command("Migrate").Uses(DB)
-	Seed    = dsl.Command("Seed").Uses(Storage, DB, Mail, Auth, Demo).WithStore()
+	Seed    = dsl.Command("Seed").Uses(Storage, DB, Auth, I18n, Messages, Demo).WithStore()
 )

@@ -589,17 +589,203 @@
       },
       "type": "object"
     },
-    "mail": {
+    "messages": {
       "additionalProperties": false,
-      "description": "Outgoing mail",
+      "description": "Message delivery and outbox",
       "properties": {
-        "outbox": {
-          "default": "outbox",
-          "description": "Directory each message is written to, one file per message",
+        "attempt_timeout": {
+          "anyOf": [
+            {
+              "pattern": "^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$",
+              "type": "string"
+            },
+            {
+              "const": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "30s",
+          "description": "Per-attempt delivery timeout and claim lease duration"
+        },
+        "dir": {
+          "additionalProperties": false,
+          "description": "Development file transport directory",
+          "properties": {
+            "path": {
+              "description": "Directory where delivered messages are written",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "email": {
+          "additionalProperties": false,
+          "description": "Outgoing email",
+          "properties": {
+            "domain": {
+              "description": "Domain for Message-ID headers; uses from.address domain when empty",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "from": {
+              "additionalProperties": false,
+              "properties": {
+                "address": {
+                  "description": "Sender From email address",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "description": "Sender From display name",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "transport": {
+              "description": "Email delivery transport",
+              "enum": [
+                "smtp",
+                "dir",
+                null
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "max_size": {
+          "default": 262144,
+          "description": "Maximum rendered message envelope size in bytes",
+          "minimum": 1024,
           "type": [
-            "string",
+            "integer",
             "null"
           ]
+        },
+        "retention": {
+          "anyOf": [
+            {
+              "pattern": "^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$",
+              "type": "string"
+            },
+            {
+              "const": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "168h0m0s",
+          "description": "How long terminal delivery records are kept before pruning"
+        },
+        "retry": {
+          "additionalProperties": false,
+          "properties": {
+            "attempts": {
+              "default": 5,
+              "description": "Maximum delivery attempts per message",
+              "maximum": 20,
+              "minimum": 1,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "max_age": {
+              "anyOf": [
+                {
+                  "pattern": "^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$",
+                  "type": "string"
+                },
+                {
+                  "const": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "24h0m0s",
+              "description": "Maximum age for retrying a queued message"
+            }
+          },
+          "type": "object"
+        },
+        "smtp": {
+          "additionalProperties": false,
+          "description": "SMTP email transport",
+          "properties": {
+            "host": {
+              "default": "localhost",
+              "description": "SMTP server host",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "password": {
+              "description": "SMTP authentication password",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "port": {
+              "default": 587,
+              "description": "SMTP server port",
+              "maximum": 65535,
+              "minimum": 1,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "timeout": {
+              "anyOf": [
+                {
+                  "pattern": "^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$",
+                  "type": "string"
+                },
+                {
+                  "const": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "10s",
+              "description": "Per-connection SMTP timeout"
+            },
+            "tls": {
+              "default": "starttls",
+              "description": "SMTP transport encryption mode",
+              "enum": [
+                "starttls",
+                "implicit",
+                "none",
+                null
+              ]
+            },
+            "username": {
+              "description": "SMTP authentication username",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
         }
       },
       "type": "object"

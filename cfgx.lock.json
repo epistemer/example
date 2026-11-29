@@ -6,10 +6,10 @@
         "server",
         "storage",
         "db",
-        "mail",
         "auth",
         "theme",
         "i18n",
+        "messages",
         "cfp"
       ]
     },
@@ -24,8 +24,9 @@
       "uses": [
         "storage",
         "db",
-        "mail",
         "auth",
+        "i18n",
+        "messages",
         "demo"
       ],
       "withStore": true
@@ -145,18 +146,6 @@
         }
       ],
       "name": "db"
-    },
-    {
-      "desc": "Outgoing mail",
-      "keys": [
-        {
-          "default": "outbox",
-          "desc": "Directory each message is written to, one file per message",
-          "kind": "path",
-          "name": "outbox"
-        }
-      ],
-      "name": "mail"
     },
     {
       "desc": "Sign-in and sessions",
@@ -794,6 +783,243 @@
         }
       ],
       "name": "i18n"
+    },
+    {
+      "desc": "Message delivery and outbox",
+      "goName": "Messages",
+      "groups": [
+        {
+          "desc": "Outgoing email",
+          "goName": "Email",
+          "keys": [
+            {
+              "desc": "Email delivery transport",
+              "enum": [
+                {
+                  "lit": "\"smtp\"",
+                  "text": "smtp"
+                },
+                {
+                  "lit": "\"dir\"",
+                  "text": "dir"
+                }
+              ],
+              "kind": "enum",
+              "name": "transport",
+              "required": true,
+              "type": {
+                "kind": "string",
+                "name": "EmailTransport",
+                "path": "github.com/epistemer/messages",
+                "pkg": "messages"
+              }
+            },
+            {
+              "desc": "Sender From email address",
+              "kind": "string",
+              "name": "from.address",
+              "required": true
+            },
+            {
+              "default": "",
+              "desc": "Sender From display name",
+              "kind": "string",
+              "mutable": true,
+              "name": "from.name"
+            },
+            {
+              "default": "",
+              "desc": "Domain for Message-ID headers; uses from.address domain when empty",
+              "kind": "string",
+              "name": "domain"
+            }
+          ],
+          "name": "email"
+        },
+        {
+          "desc": "Development file transport directory",
+          "goName": "Dir",
+          "keys": [
+            {
+              "default": "",
+              "desc": "Directory where delivered messages are written",
+              "kind": "path",
+              "name": "path"
+            }
+          ],
+          "name": "dir"
+        },
+        {
+          "desc": "SMTP email transport",
+          "goName": "SMTP",
+          "keys": [
+            {
+              "default": "localhost",
+              "desc": "SMTP server host",
+              "kind": "string",
+              "name": "host"
+            },
+            {
+              "checks": [
+                {
+                  "args": [
+                    "1"
+                  ],
+                  "kind": "min"
+                },
+                {
+                  "args": [
+                    "65535"
+                  ],
+                  "kind": "max"
+                }
+              ],
+              "default": "587",
+              "desc": "SMTP server port",
+              "kind": "int",
+              "name": "port"
+            },
+            {
+              "default": "",
+              "desc": "SMTP authentication username",
+              "kind": "string",
+              "name": "username"
+            },
+            {
+              "desc": "SMTP authentication password",
+              "kind": "secret",
+              "name": "password"
+            },
+            {
+              "default": "starttls",
+              "desc": "SMTP transport encryption mode",
+              "enum": [
+                {
+                  "lit": "\"starttls\"",
+                  "text": "starttls"
+                },
+                {
+                  "lit": "\"implicit\"",
+                  "text": "implicit"
+                },
+                {
+                  "lit": "\"none\"",
+                  "text": "none"
+                }
+              ],
+              "goName": "TLS",
+              "kind": "enum",
+              "name": "tls",
+              "type": {
+                "kind": "string",
+                "name": "TLSMode",
+                "path": "github.com/epistemer/messages/smtp",
+                "pkg": "smtp"
+              }
+            },
+            {
+              "checks": [
+                {
+                  "args": [
+                    "1s"
+                  ],
+                  "kind": "min"
+                }
+              ],
+              "default": "10s",
+              "desc": "Per-connection SMTP timeout",
+              "kind": "duration",
+              "name": "timeout"
+            }
+          ],
+          "name": "smtp"
+        }
+      ],
+      "keys": [
+        {
+          "checks": [
+            {
+              "args": [
+                "1"
+              ],
+              "kind": "min"
+            },
+            {
+              "args": [
+                "20"
+              ],
+              "kind": "max"
+            }
+          ],
+          "default": "5",
+          "desc": "Maximum delivery attempts per message",
+          "kind": "int",
+          "name": "retry.attempts"
+        },
+        {
+          "checks": [
+            {
+              "args": [
+                "1m0s"
+              ],
+              "kind": "min"
+            }
+          ],
+          "default": "24h0m0s",
+          "desc": "Maximum age for retrying a queued message",
+          "kind": "duration",
+          "name": "retry.max_age"
+        },
+        {
+          "checks": [
+            {
+              "args": [
+                "1s"
+              ],
+              "kind": "min"
+            },
+            {
+              "args": [
+                "5m0s"
+              ],
+              "kind": "max"
+            }
+          ],
+          "default": "30s",
+          "desc": "Per-attempt delivery timeout and claim lease duration",
+          "kind": "duration",
+          "name": "attempt_timeout"
+        },
+        {
+          "checks": [
+            {
+              "args": [
+                "1m0s"
+              ],
+              "kind": "min"
+            }
+          ],
+          "default": "168h0m0s",
+          "desc": "How long terminal delivery records are kept before pruning",
+          "kind": "duration",
+          "name": "retention"
+        },
+        {
+          "checks": [
+            {
+              "args": [
+                "1024"
+              ],
+              "kind": "min"
+            }
+          ],
+          "default": "262144",
+          "desc": "Maximum rendered message envelope size in bytes",
+          "kind": "int",
+          "name": "max_size"
+        }
+      ],
+      "name": "messages"
     },
     {
       "desc": "Call for papers",

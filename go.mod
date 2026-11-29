@@ -23,6 +23,9 @@ require (
 	github.com/epistemer/handlers/openapi v0.5.0
 	github.com/epistemer/i18n v0.4.0
 	github.com/epistemer/i18n/i18nschema v0.1.0
+	github.com/epistemer/messages v0.1.0
+	github.com/epistemer/messages/authmessages v0.1.0
+	github.com/epistemer/messages/messagesschema v0.1.0
 	github.com/epistemer/models v0.5.1
 	github.com/epistemer/ui v0.8.0
 	github.com/epistemer/ui/palette v0.8.0
@@ -33,6 +36,7 @@ require (
 	github.com/shopspring/decimal v1.6.0
 	github.com/sirupsen/logrus v1.10.2
 	github.com/spf13/cobra v1.10.2
+	go.etcd.io/bbolt v1.5.0
 )
 
 require (
@@ -87,7 +91,6 @@ require (
 	github.com/vmware-labs/yaml-jsonpath v0.3.2 // indirect
 	github.com/wasilibs/go-pgquery v0.0.0-20250409022910-10ac41983c07 // indirect
 	github.com/wasilibs/wazero-helpers v0.0.0-20240620070341-3dff1577cd52 // indirect
-	go.etcd.io/bbolt v1.5.0 // indirect
 	go.uber.org/atomic v1.11.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap v1.27.0 // indirect
