@@ -444,7 +444,7 @@ gone (neozp roadmap I1).
 | F3 | closed | cfgx v0.3.0 takes an enum's labels from its Go type (A16); the dead `settings.cfp.default_level.*` keys are gone |
 | F4 | closed, low | handlers v0.4.0's error names the missing builder; the order is handler, `handlers gen`, then the link. `scripts/stub` deleted |
 | F5 | closed | models v0.5.0 reads `*T` and overridden types; sqlc's config now uses pointers and overrides, as zp's does. `internal/pg` deleted |
-| F6 | **open** | the combobox now upgrades when htmx arrives late (ui v0.5.0); serving htmx waits for the discussion of forking htmx (U2). The vendored copy stays |
+| F6 | closed | ui v0.7.0 serves htmz from `theme.Head` and the combobox waits for it; Confab deleted its vendored htmx and its `htmx-config` meta (ui v0.8.0, 2026-11-29) |
 | F7 | closed | `NavItem` asks the actions gate (ui A9); `navItem` only marks the current page |
 | F8 | closed | `option.Static`; `dataLabel` deleted |
 | F9 | closed | `PostCode` passes unknown countries (ui A9); the recover deleted |
@@ -471,6 +471,7 @@ gone (neozp roadmap I1).
 | F30 | closed | the hidden version field has no label |
 | F31 | closed | documented in genx |
 | F32 | dropped, then met again | see F33 |
+| F36 | closed | epistemer decided the default (2026-11-29): `palette.Page`'s shell takes the request (ui A12, v0.8.0); `pageRequest` deleted |
 
 ### F33 — a change to sqlc's options breaks the pipeline in two places (friction, medium; genx + models + handlers + cfgx)
 
@@ -513,7 +514,7 @@ the public error. For an unknown key it declares i18n's key again with
 *Would help:* `Translator.Locale` returning the public error, or i18n
 exporting constructors for its public errors.
 
-### F36 — `palette.Page` gives the shell no request (friction, low; ui)
+### F36 — `palette.Page` gives the shell no request (friction, low; ui) — closed 2026-11-29, ui A12 (v0.8.0)
 
 `palette.Page(func(title i18n.Ter, body templ.Component) templ.Component)`
 wraps the palette's answers without htmx in the app's shell. Confab's shell
