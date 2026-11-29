@@ -23,7 +23,7 @@ require (
 	github.com/epistemer/handlers/openapi v0.5.0
 	github.com/epistemer/i18n v0.4.0
 	github.com/epistemer/i18n/i18nschema v0.1.0
-	github.com/epistemer/messages v0.2.0
+	github.com/epistemer/messages v0.3.0
 	github.com/epistemer/messages/authmessages v0.1.0
 	github.com/epistemer/messages/messagesschema v0.2.0
 	github.com/epistemer/models v0.5.1
