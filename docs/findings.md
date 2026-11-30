@@ -235,6 +235,11 @@ ServeMux answers 405. handlers has no method override.
 *Here:* delete, publish and state changes keep DELETE/PATCH/PUT (to use
 every `//h:method`), so they need script.
 
+*Closed* (2026-11-30, neozp D11): epistemer dropped H6. ui's contract
+(v0.9.0, A13) now says a DELETE, PATCH or PUT action needs script, and an
+action that must work without it takes a POST route. The contradiction is
+gone; Confab's choice stands.
+
 ### F19 — enum values' English labels are their SQL values (friction, low; models)
 
 Badges and selects read "draft", "published", "workshop": lower-case SQL
@@ -456,7 +461,7 @@ gone (neozp roadmap I1).
 | F15 | closed | `models.RegisterTypes`; the hand-written `LoadTypes` deleted |
 | F16 | closed | `Register` and `Mount` recover; `Recover` and `ErrPanic` deleted |
 | F17 | closed | documented: 422 whenever htmx may be involved |
-| F18 | **open** | deferred to the discussion of forking htmx (H6) |
+| F18 | closed | neozp D11 (2026-11-30): no `_method`; ui v0.9.0's contract says a non-POST action needs script. Confab keeps DELETE and PATCH, so those actions need script |
 | F19 | closed | enum values read as words ("Submitted"), neozp D7 |
 | F20 | closed | Lucide generated; edit, delete, calendar and external-link actions carry icons |
 | F21 | closed | permissions carry their text (`//h:perm events.manage Manage events`) |
