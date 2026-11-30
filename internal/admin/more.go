@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -506,10 +507,38 @@ func (h *H) Locale(w http.ResponseWriter, r *http.Request) error {
 	if err := h.Tr.SetCookie(w, r.FormValue("code")); err != nil {
 		return err
 	}
-	back := r.Header.Get("Referer")
-	if back == "" || !strings.HasPrefix(back, "/") && !strings.Contains(back, r.Host) {
+	back, ok := localReferer(r)
+	if !ok {
 		back = adminroutes.Dashboard().URL()
 	}
 	http.Redirect(w, r, back, http.StatusSeeOther)
 	return nil
+}
+
+// localReferer returns the path and query of the request's Referer when it
+// names a page of this site, and false otherwise. Only a relative reference
+// or one whose host is the request's own is accepted, so a Referer from
+// another site can't turn /locale into an open redirect.
+func localReferer(r *http.Request) (string, bool) {
+	ref := r.Header.Get("Referer")
+	if ref == "" {
+		return "", false
+	}
+	u, err := url.Parse(ref)
+	if err != nil || u.Opaque != "" || u.User != nil {
+		return "", false
+	}
+	if u.Scheme != "" || u.Host != "" {
+		if u.Scheme != "http" && u.Scheme != "https" || !strings.EqualFold(u.Host, r.Host) {
+			return "", false
+		}
+	}
+	p := u.EscapedPath()
+	if !strings.HasPrefix(p, "/") || strings.HasPrefix(p, "//") || strings.Contains(u.Path, `\`) {
+		return "", false
+	}
+	if u.RawQuery != "" {
+		p += "?" + u.RawQuery
+	}
+	return p, true
 }

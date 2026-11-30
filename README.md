@@ -1,7 +1,7 @@
 # Confab — the neozp example app
 
-Confab is a conference organiser's back office built on all eight neozp
-packages: events with venues and ticket tiers, speakers with photos, talks
+Confab is a conference organiser's back office built on every released
+neozp package: events with venues and ticket tiers, speakers with photos, talks
 with slides, a review workflow, a JSON API for partners, settings that
 change in the running app, and translations edited in the app (English and
 Arabic, right to left).
