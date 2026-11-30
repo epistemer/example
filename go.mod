@@ -27,8 +27,8 @@ require (
 	github.com/epistemer/messages/authmessages v0.1.0
 	github.com/epistemer/messages/messagesschema v0.2.0
 	github.com/epistemer/models v0.5.1
-	github.com/epistemer/ui v0.8.0
-	github.com/epistemer/ui/palette v0.8.0
+	github.com/epistemer/ui v0.9.0
+	github.com/epistemer/ui/palette v0.9.0
 	github.com/epistemer/ui/theme/themeschema v0.2.0
 	github.com/getkin/kin-openapi v0.153.0
 	github.com/jackc/pgx/v5 v5.13.0

@@ -69,10 +69,10 @@ github.com/epistemer/messages/messagesschema v0.2.0 h1:V1YFqoQEt+isk1YUjULpQZTF7
 github.com/epistemer/messages/messagesschema v0.2.0/go.mod h1:fAjkd+Bjya62oGYOx+t+qOwHOIWZu1eemftObDjov1U=
 github.com/epistemer/models v0.5.1 h1:AqIct5foWw/DiByxkgJEVVLqTvuJBTCYzS3YyDx1Ef4=
 github.com/epistemer/models v0.5.1/go.mod h1:lmR4QjFtnikg3B94EIEuDr7RFchCIuHBTc2ko/CV0iY=
-github.com/epistemer/ui v0.8.0 h1:HjP1SN3++/X/cpD/gxboqhK7GrnyEyEON/IIhz1VOAc=
-github.com/epistemer/ui v0.8.0/go.mod h1:7IpEvz2g3tXVMAJkrMGDhA47noLxPfnP2hj7CxMpFhQ=
-github.com/epistemer/ui/palette v0.8.0 h1:iSWGklhCLU4LQwK16nnyvrx+w3J/DiPfaVrIi/uvVNc=
-github.com/epistemer/ui/palette v0.8.0/go.mod h1:CKF4zVpeFgBrhVeCofQ8D3UGCLPyTvKpAhygmkupzzM=
+github.com/epistemer/ui v0.9.0 h1:Z8xnrKAIBcctHqOC+TaKqW+InSLcoFYPF2lpHhAq2Ho=
+github.com/epistemer/ui v0.9.0/go.mod h1:7IpEvz2g3tXVMAJkrMGDhA47noLxPfnP2hj7CxMpFhQ=
+github.com/epistemer/ui/palette v0.9.0 h1:39TlDDcmINAXQeBe99K4FzWD2GHRVldayWm4fgFeGMg=
+github.com/epistemer/ui/palette v0.9.0/go.mod h1:CKF4zVpeFgBrhVeCofQ8D3UGCLPyTvKpAhygmkupzzM=
 github.com/epistemer/ui/theme/themeschema v0.2.0 h1:y0yEhKvig3Olqav/OQleirysTJElpccEGB0GLTMmNUU=
 github.com/epistemer/ui/theme/themeschema v0.2.0/go.mod h1:4xNyuRLC4yD4uqUtv8HgH/GgE8ESbLGV8zaEHGhRwD8=
 github.com/fatih/color v1.19.0 h1:Zp3PiM21/9Ld6FzSKyL5c/BULoe/ONr9KlbYVOfG8+w=
