@@ -1,5 +1,6 @@
 package: api
-output: ../internal/api/zz_apigen.go
+# Relative to internal/api, where its go:generate directive runs oapi-codegen.
+output: zz_apigen.go
 generate:
   std-http-server: true
   strict-server: true

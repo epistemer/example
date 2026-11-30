@@ -618,3 +618,38 @@ down, then cancel Run), or `Run` draining what is queued once its context
 ends, up to `attempt_timeout`.
 
 Resolution of F38–F43 (2026-11-29): epistemer took the defaults. messages v0.2.0 and messagesschema v0.2.0 (A4) close F38, F39, F40, F41 and F43; Confab moved onto them in the same change and deleted the four mail lines of `dev.env`, the derived `messages.db` path, `seed`'s translator and `serve`'s shared shutdown context. F42 (authmessages ships English only) stays open.
+
+messages v0.3.0 (2026-11-29, messages' ADR 0006): the outbox stores protobuf records instead of JSON, as epistemer's rule for binary serialization asks. Confab moved onto it with no code change. The first start on v0.3.0 upgrades an existing `messages.db` in place and keeps its queued notices. There is no way back to v0.2, so copy the file first if you might need one. This was checked end to end: Confab at v0.2.0 wrote an outbox through `openMessages`, with one notice sent and one left queued. A copy was opened on v0.3.0, and the queued notice was delivered once.
+
+## CI (2026-11-29)
+
+Confab's CI (`.github/workflows/ci.yml`) and its nightly against every
+neozp package's default branch (`nightly.yml`), neozp roadmap I2. Versions:
+those of `go.mod`, Go 1.27.4. Running its steps the first time found F44.
+
+### F44 — oapi-codegen's output sits outside genx, so nothing saw it go stale (friction, low; genx + handlers) — closed 2026-11-29
+
+The API has two generators over one spec. `handlers openapi`, a genx
+producer, writes `apiroutes`. oapi-codegen writes the server's types and
+the embedded spec, `internal/api/zz_apigen.go`, from a `go:generate`
+directive in `internal/api`. `go generate .` and `make generate` ran only
+main.go's directives (templ, then genx), so when 581314c (2026-11-25)
+changed an `x-permission` in `api/openapi.yaml`, apiroutes was regenerated
+and `zz_apigen.go` wasn't: its embedded spec kept the old value for four
+days. `genx check`, `make check` and `TestGenerated` all passed, as F31
+says for templ: genx can't see a file it doesn't write. The stale value
+was only an extension, which request validation ignores; the permission
+enforced comes from apiroutes.
+
+Running the directive then wrote `internal/internal/api/zz_apigen.go`:
+oapi-codegen reads `output` relative to where it runs, not to its config
+file, and `api/oapi-codegen.yaml` said `../internal/api/zz_apigen.go`.
+
+*Fixed in the same change:* `output: zz_apigen.go`, the file regenerated,
+`make generate` runs `go generate ./...`, and CI checks the tree is clean
+after it, untracked files included.
+
+*Would help:* the handlers skill's OpenAPI recipe saying that oapi-codegen's
+output is outside genx, so `genx check` doesn't cover it; or genx checking a
+producer without a `check` command by running it on a scratch copy and
+comparing.

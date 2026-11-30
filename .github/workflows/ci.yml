@@ -1,0 +1,163 @@
+# Confab's CI (neozp roadmap I2): what `make generate`, `make check` and
+# `make test` run, against the neozp versions go.mod requires (the tags), on
+# every push to main and every pull request.
+#
+# nightly.yml calls this workflow with neozp: main, which first moves every
+# neozp module to its repository's default branch. README.md, "How CI runs",
+# says what each step needs.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+    inputs:
+      neozp:
+        description: >-
+          The neozp versions to build: go.mod (the versions it requires) or
+          main (every github.com/epistemer module at its default branch).
+        type: string
+        default: go.mod
+
+permissions:
+  contents: read
+
+# A called workflow's github.workflow is the caller's name, so the group
+# names the input too: a nightly run never cancels, or waits for, a push's.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.neozp || 'go.mod' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Confab on neozp ${{ inputs.neozp || 'go.mod' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        # bash -eo pipefail, where a bare run: gets bash -e.
+        shell: bash
+    env:
+      NEOZP: ${{ inputs.neozp || 'go.mod' }}
+      # main only: fetch github.com/epistemer modules straight from GitHub,
+      # skipping the proxy and sum.golang.org, which answered 404 for fresh
+      # pseudo-versions of main (2026-11-29). Every other module is still
+      # verified, and the go.mod run verifies all of them.
+      GOPRIVATE: ${{ inputs.neozp == 'main' && 'github.com/epistemer/*' || '' }}
+      # Go fetches each repository's refs, then unshallows it. The runner's
+      # git starts its auto-maintenance in the background after the first
+      # fetch, and its gc rewrote .git/shallow under the second ("shallow
+      # file has changed since we read it", genx, handlers and i18n,
+      # 2026-11-29). The runner is thrown away, so git maintains nothing.
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: maintenance.auto
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: gc.auto
+      GIT_CONFIG_VALUE_1: '0'
+    services:
+      postgres:
+        # compose.yaml's database on dev.env's port, so the Makefile's
+        # targets run here as they do locally.
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: confab
+          POSTGRES_PASSWORD: confab
+          POSTGRES_DB: confab
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U confab -d confab"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      # Caches the module and build caches, so sqlc's cgo build and the
+      # other go.mod tools build once per go.sum (113s of make generate on
+      # the first, cold run).
+      - name: Set up Go
+        id: go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # @HEAD is each repository's default branch: main, and master for
+      # htmz, which keeps htmx's branch name for upstream merges. The list
+      # is every github.com/epistemer module in the build list, so a package
+      # Confab starts using joins the nightly without an edit here.
+      - name: Move every neozp module to its default branch
+        id: move
+        if: inputs.neozp == 'main'
+        run: |
+          git version
+          export LC_ALL=C
+          # Plain assignments, so a failed go list, or a list without a
+          # neozp module, stops the step instead of building go.mod's
+          # versions and calling it the nightly.
+          list=$(go list -m -f '{{if not .Main}}{{.Path}} {{.Version}}{{end}}' all)
+          before=$(grep '^github.com/epistemer/' <<<"$list")
+          go get $(awk '{print $1 "@HEAD"}' <<<"$before")
+          go mod tidy
+          list=$(go list -m -f '{{if not .Main}}{{.Path}} {{.Version}}{{end}}' all)
+          after=$(grep '^github.com/epistemer/' <<<"$list")
+          # The next steps compare the tree with the index, so only go.mod
+          # and go.sum may differ from the commit.
+          git add go.mod go.sum
+          {
+            echo "### neozp at each repository's default branch"
+            echo
+            echo "| Module | go.mod | Built |"
+            echo "|---|---|---|"
+            join -a 1 -a 2 -e '-' -o 0,1.2,2.2 <(echo "$before") <(echo "$after") |
+              awk '{printf "| %s | %s | %s |\n", $1, $2, $3}'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # From here on, a red step doesn't stop the next ones (only a failed
+      # setup or move does), so a nightly shows a generator's new output
+      # and a broken build or test apart.
+      #
+      # make generate is go generate ./..., not `go generate .`: internal/api's
+      # oapi-codegen directive is outside genx, and nothing else regenerates
+      # it (F44).
+      - name: Generate (make generate)
+        if: ${{ !cancelled() && steps.go.outcome == 'success' && steps.move.outcome != 'failure' }}
+        run: make generate
+
+      - name: Check the generated files are committed
+        if: ${{ !cancelled() && steps.go.outcome == 'success' && steps.move.outcome != 'failure' }}
+        run: |
+          if [ "$NEOZP" = main ]; then
+            hint="the generators at neozp's default branches write different files: the next releases change Confab's generated code"
+          else
+            hint="run make generate and commit the result"
+          fi
+          status=0
+          if ! git diff --quiet; then
+            echo "::error::go generate changed committed files; $hint."
+            git --no-pager diff --stat
+            git --no-pager diff | head -n 400 || true
+            status=1
+          fi
+          untracked=$(git ls-files --others --exclude-standard)
+          if [ -n "$untracked" ]; then
+            echo "::error::go generate wrote files that aren't committed; $hint."
+            echo "$untracked"
+            status=1
+          fi
+          exit "$status"
+
+      - name: Check (genx check, handlers vet, go vet)
+        if: ${{ !cancelled() && steps.go.outcome == 'success' && steps.move.outcome != 'failure' }}
+        run: make check
+
+      - name: Apply the schema (make migrate)
+        if: ${{ !cancelled() && steps.go.outcome == 'success' && steps.move.outcome != 'failure' }}
+        run: make migrate
+
+      - name: Test against Postgres (make test)
+        if: ${{ !cancelled() && steps.go.outcome == 'success' && steps.move.outcome != 'failure' }}
+        run: make test TESTFLAGS='-race -count=1'
