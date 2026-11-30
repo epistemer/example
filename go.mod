@@ -13,7 +13,7 @@ tool (
 
 require (
 	github.com/a-h/templ v0.3.1118
-	github.com/epistemer/auth v0.3.0
+	github.com/epistemer/auth v0.4.0
 	github.com/epistemer/auth/authschema v0.3.0
 	github.com/epistemer/cfgx v0.3.1
 	github.com/epistemer/errors v0.2.0
