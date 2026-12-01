@@ -62,7 +62,7 @@ type H struct {
 // a mistake in a declaration stops the start, not a request.
 func (h *H) Check() error {
 	h.talksTable()
-	for _, err := range []error{h.talks.Check(), EventsTable.Check(), SpeakersTable.Check(), TranslationsTable.Check()} {
+	for _, err := range []error{h.talks.Check(), EventsTable.Check(), SpeakersTable.Check(), TranslationsTable.Check(), ActivityTable.Check(), KeysTable.Check()} {
 		if err != nil {
 			return err
 		}

@@ -39,6 +39,7 @@ func statusBadge[R any](get func(R) option.SelectOption) func(R) templ.Component
 var tones = map[string]elements.Tone{
 	"draft": elements.Neutral, "published": elements.Success, "archived": elements.Warning,
 	"submitted": elements.Info, "accepted": elements.Brand, "rejected": elements.Danger, "scheduled": elements.Success,
+	"active": elements.Success, "revoked": elements.Danger,
 }
 
 templ enumBadge(o option.SelectOption) {

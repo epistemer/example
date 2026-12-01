@@ -8,10 +8,11 @@ import (
 )
 
 var (
+	PermSettingsManage     = access.Permission("settings.manage", "Change settings")
+	PermApiKeysManage      = access.Permission("api_keys.manage", "Manage API keys")
 	PermEventsManage       = access.Permission("events.manage", "Manage events")
 	PermStaff              = access.Permission("staff", "Use the back office", auth.Unverified)
 	PermTranslationsManage = access.Permission("translations.manage", "Edit translations")
-	PermSettingsManage     = access.Permission("settings.manage", "Change settings")
 	PermStaffManage        = access.Permission("staff.manage", "Invite staff")
 	PermSpeakersManage     = access.Permission("speakers.manage", "Manage speakers")
 	PermTalksManage        = access.Permission("talks.manage", "Manage talks")

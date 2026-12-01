@@ -5,6 +5,11 @@ package adminroutes
 import "github.com/epistemer/i18n"
 
 var (
+	L10nActivity                = i18n.Key("route.activity", "Activity")
+	L10nApiKeys                 = i18n.Key("route.api_keys", "API keys")
+	L10nApiKeysCreate           = i18n.Key("route.api_keys.create", "Create an API key")
+	L10nApiKeysRevoke           = i18n.Key("route.api_keys.revoke", "Revoke an API key")
+	L10nApiKeysRevokeId         = i18n.Key("route_param.api_keys.revoke.id", "Key number")
 	L10nEvents                  = i18n.Key("route.events", "Events")
 	L10nEventsNew               = i18n.Key("route.events.new", "New event")
 	L10nEventsCreate            = i18n.Key("route.events.create", "Create an event")
@@ -118,6 +123,11 @@ var (
 
 // l10n holds every label that has a path.
 var l10n = map[string]i18n.TKer{
+	"route.activity":                        L10nActivity,
+	"route.api_keys":                        L10nApiKeys,
+	"route.api_keys.create":                 L10nApiKeysCreate,
+	"route.api_keys.revoke":                 L10nApiKeysRevoke,
+	"route_param.api_keys.revoke.id":        L10nApiKeysRevokeId,
 	"route.events":                          L10nEvents,
 	"route.events.new":                      L10nEventsNew,
 	"route.events.create":                   L10nEventsCreate,

@@ -1,0 +1,35 @@
+<header class="ui-page-header">
+  <h1 class="ui-page-title">
+    API keys
+  </h1>
+</header>
+<form action="/admin/api-keys" method="post" novalidate="">
+  <div class="ui-field">
+    <label class="ui-field-label" for="field--t-1">
+      Name
+      <span aria-hidden="true" class="ui-field-required">
+        *
+      </span>
+    </label>
+    <input class="ui-input" dir="auto" id="field--t-1" maxlength="80" name="name" required="" type="text">
+  </div>
+  <div class="ui-field">
+    <label class="ui-field-label" for="field--t-2">
+      Permissions
+    </label>
+    <p class="ui-field-help" id="field--t-2-help">
+      What the key may do on the JSON API. Never more than you may do yourself.
+    </p>
+    <select aria-describedby="field--t-2-help" class="ui-input" id="field--t-2" multiple="" name="scopes">
+      <option value="api.talks.read">
+        api.talks.read
+      </option>
+      <option value="talks.review">
+        talks.review
+      </option>
+    </select>
+  </div>
+  <button class="ui-button" type="submit">
+    Create a key
+  </button>
+</form>

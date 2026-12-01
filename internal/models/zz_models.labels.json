@@ -756,6 +756,228 @@
       "path": "table.talk_view.created_at",
       "text": "Created At",
       "var": "L10nTalkView_CreatedAt"
+    },
+    {
+      "key": "table.activity",
+      "path": "table.activity",
+      "text": "Activity",
+      "var": "L10nActivity"
+    },
+    {
+      "key": "table.activity.Activity_Id",
+      "path": "table.activity.id",
+      "text": "Id",
+      "var": "L10nActivity_Id"
+    },
+    {
+      "key": "table.activity.Activity_At",
+      "path": "table.activity.at",
+      "text": "At",
+      "var": "L10nActivity_At"
+    },
+    {
+      "key": "table.activity.Activity_Source",
+      "path": "table.activity.source",
+      "text": "Source",
+      "var": "L10nActivity_Source"
+    },
+    {
+      "key": "table.activity.Activity_Kind",
+      "path": "table.activity.kind",
+      "text": "Kind",
+      "var": "L10nActivity_Kind"
+    },
+    {
+      "key": "table.activity.Activity_Subject",
+      "path": "table.activity.subject",
+      "text": "Subject",
+      "var": "L10nActivity_Subject"
+    },
+    {
+      "key": "table.activity.Activity_Method",
+      "path": "table.activity.method",
+      "text": "Method",
+      "var": "L10nActivity_Method"
+    },
+    {
+      "key": "table.activity.Activity_Reason",
+      "path": "table.activity.reason",
+      "text": "Reason",
+      "var": "L10nActivity_Reason"
+    },
+    {
+      "key": "table.activity.Activity_Addr",
+      "path": "table.activity.addr",
+      "text": "Addr",
+      "var": "L10nActivity_Addr"
+    },
+    {
+      "key": "table.activity_view",
+      "path": "table.activity_view",
+      "text": "Activity",
+      "var": "L10nActivityView"
+    },
+    {
+      "key": "table.activity_view.ActivityView_Id",
+      "path": "table.activity_view.id",
+      "text": "Id",
+      "var": "L10nActivityView_Id"
+    },
+    {
+      "key": "table.activity_view.ActivityView_At",
+      "path": "table.activity_view.at",
+      "text": "When",
+      "var": "L10nActivityView_At"
+    },
+    {
+      "key": "table.activity_view.ActivityView_Source",
+      "path": "table.activity_view.source",
+      "text": "Source",
+      "var": "L10nActivityView_Source"
+    },
+    {
+      "key": "table.activity_view.ActivityView_Kind",
+      "path": "table.activity_view.kind",
+      "text": "Kind",
+      "var": "L10nActivityView_Kind"
+    },
+    {
+      "key": "table.activity_view.ActivityView_Subject",
+      "path": "table.activity_view.subject",
+      "text": "User or message",
+      "var": "L10nActivityView_Subject"
+    },
+    {
+      "key": "table.activity_view.ActivityView_Method",
+      "path": "table.activity_view.method",
+      "text": "Method",
+      "var": "L10nActivityView_Method"
+    },
+    {
+      "key": "table.activity_view.ActivityView_Reason",
+      "path": "table.activity_view.reason",
+      "text": "Reason",
+      "var": "L10nActivityView_Reason"
+    },
+    {
+      "key": "table.activity_view.ActivityView_Addr",
+      "path": "table.activity_view.addr",
+      "text": "Address",
+      "var": "L10nActivityView_Addr"
+    },
+    {
+      "key": "table.api_key",
+      "path": "table.api_key",
+      "text": "API key",
+      "var": "L10nApiKey"
+    },
+    {
+      "key": "table.api_key.ApiKey_Id",
+      "path": "table.api_key.id",
+      "text": "Id",
+      "var": "L10nApiKey_Id"
+    },
+    {
+      "key": "table.api_key.ApiKey_Prefix",
+      "path": "table.api_key.prefix",
+      "text": "Prefix",
+      "var": "L10nApiKey_Prefix"
+    },
+    {
+      "key": "table.api_key.ApiKey_SecretHash",
+      "path": "table.api_key.secret_hash",
+      "text": "Secret Hash",
+      "var": "L10nApiKey_SecretHash"
+    },
+    {
+      "key": "table.api_key.ApiKey_Name",
+      "path": "table.api_key.name",
+      "text": "Name",
+      "var": "L10nApiKey_Name"
+    },
+    {
+      "key": "table.api_key.ApiKey_Owner",
+      "path": "table.api_key.owner",
+      "text": "Owner",
+      "var": "L10nApiKey_Owner"
+    },
+    {
+      "key": "table.api_key.ApiKey_Scopes",
+      "path": "table.api_key.scopes",
+      "text": "Scopes",
+      "var": "L10nApiKey_Scopes"
+    },
+    {
+      "key": "table.api_key.ApiKey_CreatedAt",
+      "path": "table.api_key.created_at",
+      "text": "Created At",
+      "var": "L10nApiKey_CreatedAt"
+    },
+    {
+      "key": "table.api_key.ApiKey_LastUsedAt",
+      "path": "table.api_key.last_used_at",
+      "text": "Last Used At",
+      "var": "L10nApiKey_LastUsedAt"
+    },
+    {
+      "key": "table.api_key.ApiKey_RevokedAt",
+      "path": "table.api_key.revoked_at",
+      "text": "Revoked At",
+      "var": "L10nApiKey_RevokedAt"
+    },
+    {
+      "key": "table.api_key_view",
+      "path": "table.api_key_view",
+      "text": "API keys",
+      "var": "L10nApiKeyView"
+    },
+    {
+      "key": "table.api_key_view.ApiKeyView_Id",
+      "path": "table.api_key_view.id",
+      "text": "Id",
+      "var": "L10nApiKeyView_Id"
+    },
+    {
+      "key": "table.api_key_view.ApiKeyView_Name",
+      "path": "table.api_key_view.name",
+      "text": "Name",
+      "var": "L10nApiKeyView_Name"
+    },
+    {
+      "key": "table.api_key_view.ApiKeyView_Prefix",
+      "path": "table.api_key_view.prefix",
+      "text": "Key",
+      "var": "L10nApiKeyView_Prefix"
+    },
+    {
+      "key": "table.api_key_view.ApiKeyView_Owner",
+      "path": "table.api_key_view.owner",
+      "text": "Created by",
+      "var": "L10nApiKeyView_Owner"
+    },
+    {
+      "key": "table.api_key_view.ApiKeyView_Scopes",
+      "path": "table.api_key_view.scopes",
+      "text": "Scopes",
+      "var": "L10nApiKeyView_Scopes"
+    },
+    {
+      "key": "table.api_key_view.ApiKeyView_Status",
+      "path": "table.api_key_view.status",
+      "text": "Status",
+      "var": "L10nApiKeyView_Status"
+    },
+    {
+      "key": "table.api_key_view.ApiKeyView_CreatedAt",
+      "path": "table.api_key_view.created_at",
+      "text": "Created At",
+      "var": "L10nApiKeyView_CreatedAt"
+    },
+    {
+      "key": "table.api_key_view.ApiKeyView_LastUsedAt",
+      "path": "table.api_key_view.last_used_at",
+      "text": "Last Used At",
+      "var": "L10nApiKeyView_LastUsedAt"
     }
   ],
   "package": {

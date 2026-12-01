@@ -8,6 +8,7 @@ import (
 	"github.com/epistemer/ui/layout"
 
 	"github.com/epistemer/example/internal/admin/adminroutes"
+	"github.com/epistemer/example/internal/api"
 	"github.com/epistemer/example/internal/ids"
 )
 
@@ -109,4 +110,28 @@ templ translationBody(locale ids.Locale, e i18n.Entry, f *TranslationForm) {
 			{ L10nSave.T(ctx) }
 		}
 	</form>
+}
+
+templ activityPage(table templ.Component) {
+	@layout.PageHeader(adminroutes.L10nActivity)
+	@table
+}
+
+templ keysPageBody(f *KeyForm, key string, table templ.Component) {
+	@layout.PageHeader(adminroutes.L10nApiKeys)
+	if key != "" {
+		@elements.Alert().Tone(elements.Success) {
+			{ L10nKeyCreated.T(ctx) }
+			<code id="new-api-key" class="confab-key">{ key }</code>
+			{ L10nKeyHeader.T(ctx, api.KeyHeader) }
+		}
+	}
+	<form method="post" action={ templ.SafeURL(adminroutes.ApiKeysCreate().URL()) } novalidate>
+		@formErrors(f.Form)
+		@fields(f.Form)
+		@elements.Button().Submit() {
+			{ L10nKeyCreate.T(ctx) }
+		}
+	</form>
+	@table
 }

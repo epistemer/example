@@ -43,7 +43,7 @@ func seed(ctx context.Context, s *settings.Seed, log *logrus.Logger) error {
 			log.WithError(err).Error("messages flush")
 		}
 	}()
-	a, err := auth.New(db, s, confab.Directory{S: store}, sender)
+	a, err := auth.New(db, s, confab.Directory{S: store}, sender, auth.WithRecorder(confab.AuthActivity{S: store}))
 	if err != nil {
 		return err
 	}
