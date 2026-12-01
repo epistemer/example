@@ -24,6 +24,7 @@ type Querier interface {
 	GetEventBySlug(ctx context.Context, slug string) (Event, error)
 	// Speakers
 	GetSpeaker(ctx context.Context, id int64) (Speaker, error)
+	GetSpeakerByEmail(ctx context.Context, lower string) (Speaker, error)
 	// Talks
 	GetTalk(ctx context.Context, id int64) (Talk, error)
 	GetTalkFileByKey(ctx context.Context, key string) (TalkFile, error)

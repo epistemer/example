@@ -236,6 +236,78 @@
       "var": "L10nLocale"
     },
     {
+      "key": "route.staff.invite",
+      "path": "route.staff.invite",
+      "text": "Invite staff",
+      "var": "L10nStaffInvite"
+    },
+    {
+      "key": "route.staff.invite_send",
+      "path": "route.staff.invite_send",
+      "text": "Send a staff invitation",
+      "var": "L10nStaffInviteSend"
+    },
+    {
+      "key": "route.speakers.invite",
+      "path": "route.speakers.invite",
+      "text": "Invite a speaker to the portal",
+      "var": "L10nSpeakersInvite"
+    },
+    {
+      "key": "route_param.speakers.invite.id",
+      "path": "route_param.speakers.invite.id",
+      "text": "Speaker number",
+      "var": "L10nSpeakersInviteId"
+    },
+    {
+      "key": "route.accept",
+      "path": "route.accept",
+      "text": "Accept an invitation",
+      "var": "L10nAccept"
+    },
+    {
+      "key": "route.accept.start",
+      "path": "route.accept.start",
+      "text": "Accept an invitation (the button)",
+      "var": "L10nAcceptStart"
+    },
+    {
+      "key": "route.password",
+      "path": "route.password",
+      "text": "Choose a password",
+      "var": "L10nNewPassword"
+    },
+    {
+      "key": "route.password.set",
+      "path": "route.password.set",
+      "text": "Set the password",
+      "var": "L10nNewPasswordSet"
+    },
+    {
+      "key": "route.recover",
+      "path": "route.recover",
+      "text": "Recover an account",
+      "var": "L10nRecover"
+    },
+    {
+      "key": "route.recover.send",
+      "path": "route.recover.send",
+      "text": "Send a recovery link",
+      "var": "L10nRecoverSend"
+    },
+    {
+      "key": "route.recover.link",
+      "path": "route.recover.link",
+      "text": "Follow a recovery link",
+      "var": "L10nRecoverLink"
+    },
+    {
+      "key": "route.recover.follow",
+      "path": "route.recover.follow",
+      "text": "Follow a recovery link (the button)",
+      "var": "L10nRecoverFollow"
+    },
+    {
       "key": "route.speakers.profile",
       "path": "route.speakers.profile",
       "text": "A speaker's profile",

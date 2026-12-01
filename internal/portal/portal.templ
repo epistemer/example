@@ -1,0 +1,110 @@
+package portal
+
+import (
+	"net/http"
+
+	"github.com/epistemer/errors"
+	"github.com/epistemer/i18n"
+	"github.com/epistemer/ui/components"
+	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/forms"
+	"github.com/epistemer/ui/inputs"
+	"github.com/epistemer/ui/layout"
+
+	"github.com/epistemer/example/internal/admin"
+	"github.com/epistemer/example/internal/admin/adminroutes"
+	"github.com/epistemer/example/internal/ids"
+	"github.com/epistemer/example/internal/models"
+	"github.com/epistemer/example/internal/portal/portalroutes"
+)
+
+templ shell(r *http.Request, title i18n.Ter, body templ.Component) {
+	@layout.Document(title).Head(admin.CurrentTheme.Value(ctx).Head(), css()).ColorScheme(layout.ColorSchemeOf(r)).BodyAttrs(templ.Attributes{"hx-boost": "true"}) {
+		@layout.App() {
+			@layout.AppBrand {
+				{ L10nBrand.T(ctx) }
+			}
+			@layout.AppNav {
+				@layout.NavItem(portalroutes.My()).Current(r.URL.Path == portalroutes.My().URL()) {
+					{ L10nMyTalks.T(ctx) }
+				}
+			}
+			@layout.AppBar {
+				@layout.ColorSchemeMenu(layout.ColorSchemeOf(r))
+				<form method="post" action={ templ.SafeURL(adminroutes.SignOut().URL()) }>
+					@elements.Button().Variant(elements.Ghost).Submit() {
+						{ L10nSignOut.T(ctx) }
+					}
+				</form>
+			}
+			@layout.AppMain {
+				@body
+			}
+		}
+	}
+}
+
+templ css() {
+	<link rel="stylesheet" href={ admin.CSSHref }/>
+}
+
+templ myPage(talks []models.TalkView) {
+	@layout.PageHeader(L10nMyTalks)
+	if len(talks) == 0 {
+		<p>{ L10nNoTalks.T(ctx) }</p>
+	}
+	for _, t := range talks {
+		@elements.Card() {
+			@elements.CardHeader {
+				<a class="ui-link" href={ templ.SafeURL(portalroutes.MyTalk(ids.TalkID(t.ID)).URL()) }>{ t.Title }</a>
+			}
+			@elements.CardBody {
+				<p>{ t.EventName }</p>
+				@elements.Badge() {
+					{ t.State.Label().T(ctx) }
+				}
+			}
+		}
+	}
+}
+
+templ talkPage(f *TalkForm, id ids.TalkID, state models.TalkState) {
+	@layout.PageHeader(L10nMyTalks).Breadcrumbs(layout.Crumb{Href: portalroutes.My(), Text: L10nMyTalks}, layout.Crumb{Text: i18n.Static(f.Title.Value())})
+	if state != models.TalkStateSubmitted {
+		@elements.Alert().Tone(elements.Info) {
+			{ L10nLocked.T(ctx) }
+		}
+	}
+	<form method="post" action={ templ.SafeURL(portalroutes.MyTalkSave(id).URL()) } novalidate>
+		{{ c := f.Form.Control() }}
+		if c.Err() != nil {
+			@elements.Alert().Tone(elements.Danger) {
+				{ errors.T(ctx, c.Err()) }
+			}
+		}
+		@fields(f.Form)
+		@elements.Button().Submit() {
+			{ L10nSave.T(ctx) }
+		}
+	</form>
+}
+
+templ fields(f *forms.Form) {
+	for c := range f.Controls() {
+		@inputs.Field(c)
+	}
+}
+
+templ errorBody(status int, err error) {
+	@layout.PageHeader(L10nErrorTitle).Description(i18n.Static(L10nErrorState.T(ctx, status)))
+	@elements.Alert().Tone(elements.Danger) {
+		{ errors.T(ctx, err) }
+	}
+	@elements.Button().Href(portalroutes.My()) {
+		{ L10nBack.T(ctx) }
+	}
+}
+
+templ errorToast(err error) {
+	@components.ToastSwap(components.Toast(errors.Public(err)).Tone(elements.Danger))
+}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"github.com/epistemer/messages/authmessages"
 	"io"
 	"log/slog"
 	"mime"
@@ -47,7 +48,7 @@ func TestSignInCodeReachesOutboxDir(t *testing.T) {
 	if err := seedArabic(tr); err != nil {
 		t.Fatal(err)
 	}
-	m, sender, closeOutbox, err := openMessages(s, tr, quiet)
+	m, sender, closeOutbox, err := openMessages(s, authmessages.Links{}, tr, quiet)
 	if err != nil {
 		t.Fatal(err)
 	}

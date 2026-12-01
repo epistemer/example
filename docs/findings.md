@@ -701,3 +701,85 @@ a request and a theme a story doesn't have. No new package finding.
   (or catalogtest's option) giving each variant a context, so an app can
   provide its translator, locale and gate. An API addition: ui's call.
 
+## I3, part A: people (2026-12-01)
+
+Confab's second population, invitations and recovery, on auth v0.4.0,
+handlers v0.5.1 and messages v0.3.0. What was built:
+
+- **Speakers sign in.** One auth, one `Directory` over two tables: staff
+  (ids `u-…`) and speakers (`s-<number>`, `confab.SpeakerOf`). A speaker's
+  policy is the emailed code every time (or a remembered device); staff keep
+  theirs. A speaker has an account the moment they have a row, and no
+  password until an invitation gives one.
+- **The portal** (`internal/portal`, routes under `/portal`, its own routes
+  package): a speaker lists their talks and edits their own while a talk is
+  still submitted. One permission, `portal.talks`, opens it, and the group
+  "Speakers" holds it; the store scopes it (`SpeakerTalk`, `EditOwnTalk`): a
+  talk of another speaker is an `ErrNotFound`, to read and to save.
+- **Invitations.** `/admin/staff/invite` invites a person into a group,
+  and the speakers table has an action that joins a speaker to the portal's
+  group and invites them. The mailed link is `/admin/accept?token=…`: its GET
+  renders a button and writes nothing, its POST calls `Accept`, and a page
+  to choose the password finishes (`NewPassword`).
+- **Recovery.** `/admin/recover` takes an address and answers the same for a
+  known and an unknown one (and sends no mail for the unknown); the link's
+  GET renders a button, its POST calls `Follow`.
+- Tests: `e2e/people_test.go` (invitation of a reviewer who can read talks
+  and not change settings, a speaker who edits her own talk and meets 404 on
+  everyone else's and 403 on the admin, recovery with a refused weak
+  password and the old password stopping), and a store test of the scope.
+
+### F47 — auth has no permission on one resource, so the portal's scope is the app's (friction, medium; auth) — open
+
+I3's premise ("resource scope has a real app asking for it") holds: a
+speaker may edit talk 3 and not talk 4. auth's permissions are on kinds of
+things (`ac.Can(p)`), so `portal.talks` opens the portal and the only thing
+between a speaker and everyone's talks is the store's `SpeakerTalk`: a check
+the app must remember on every route that takes a talk. It's one function
+here; in a bigger app it is the check that gets forgotten. A Decision on
+the board: the default keeps ownership in the app's database and gives auth
+only the evaluation.
+
+*Would help:* `ac.CanOn(p, auth.Resource{Kind: "talk", ID: "3"})` in
+`Require`, asking an app-supplied `Owner` for who owns it.
+
+### F48 — a second routes package repeats the first's plumbing (friction, low; handlers, ui) — open
+
+The portal needed its own error page, middleware (the actions gate, the label
+cache, the theme and flash values), render helpers, and a shell. The shell
+differs, but the other four are the admin's code again, and the admin had to
+export pieces for it (`admin.CurrentTheme`, `Minutes`, `Topics`,
+`CSSHref`, in `shared.go`). Nothing here is a bug, and one more surface
+would copy it a third time.
+
+*Would help:* a recipe in the handlers skill for an app's second surface
+(what to share, what is per surface), or `handlers/middleware` taking the
+request's gate and error page as one value. The recipe is within handlers'
+terms; the helper would be an API.
+
+### F49 — a mailed link's token is read from the query by hand (friction, low; handlers) — closed 2026-12-01
+
+`//h:param` binds path parameters, and a link's `?token=` is a query value:
+the handler reads `r.URL.Query().Get("token")` and the GET page holds it in
+a hidden field. vet, the labels and the palette know nothing of it, which is
+right for a secret (the palette must not offer it). Kept as it is, with the
+rule that the GET writes nothing (neozp D10); not worth a directive.
+
+### F50 — `Invite` answers success when the send failed (friction, low; auth) — open
+
+`Auth.Invite` returns the token and no error when `Sender.Send` fails: it
+records `message.not_sent` and leaves the delivery to an app that "delivers
+it another way" (documented). So `StaffInviteSend` flashes "An invitation was
+sent" after a send that wasn't (with no link builder, for one). The event
+is the signal; Confab has no reader for it until part C's `Recorder` page.
+
+*Would help:* nothing in auth's API (the contract is on purpose); Confab
+reads the event, in part C. Recorded so that part has its reason.
+
+### F51 — one sign-in page for two populations (observation; closed)
+
+A speaker signs in at `/admin/sign-in` (the page is public, and the cookie
+is the same for the whole host), and the sign-in sends them to the portal.
+`/admin` refuses them with its 403 page, in the admin's shell. Both facts
+are right and a little odd for a person who is not staff.
+

@@ -1,0 +1,256 @@
+package e2e
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/chromedp/chromedp"
+)
+
+// neozp roadmap I3, first part: two populations (staff and speakers) sign in
+// through one auth; invitations and recovery arrive as mail whose links
+// open a page that writes nothing, and a POST button that does the work
+// (neozp D10).
+
+const strongPassword = "correct horse battery staple 4719"
+
+// choose selects the option of a select by its text.
+func choose(t *testing.T, ctx context.Context, sel, text string) {
+	t.Helper()
+	js := `(() => { const s = document.querySelector(` + jsString(sel) + `); if (!s) return false;
+		const o = [...s.options].find(o => o.text.trim() === ` + jsString(text) + `); if (!o) return false;
+		s.value = o.value; s.dispatchEvent(new Event('change', {bubbles: true})); return true; })()`
+	if ok, err := chromedp.Run(ctx, chromedp.Evaluate[bool](js)); err != nil || !ok {
+		t.Fatalf("choose %q in %s: found=%v err=%v", text, sel, ok, err)
+	}
+}
+
+// openLink follows an emailed link as a person does: the page it opens
+// holds a button, and the button's POST does the work.
+func openLink(t *testing.T, ctx context.Context, url, formAction string) {
+	t.Helper()
+	if err := chromedp.Do(ctx,
+		chromedp.Navigate(url),
+		chromedp.WaitVisible(`form[action="`+formAction+`"] button[type=submit]`),
+	); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// choosePassword is the page both an accepted invitation and a followed
+// recovery link end on.
+func choosePassword(t *testing.T, ctx context.Context, password string) {
+	t.Helper()
+	if err := chromedp.Do(ctx,
+		chromedp.WaitVisible(`form[action="/admin/password"] input[name=password]`),
+		chromedp.SendKeys(`form[action="/admin/password"] input[name=password]`, password),
+		chromedp.Click(`form[action="/admin/password"] button[type=submit]`),
+		chromedp.WaitVisible(`input[name=email]`),
+	); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctx, `location.pathname === '/admin/sign-in'`)
+	// The flash that came with the redirect shows on the sign-in page.
+	waitFor(t, ctx, `document.body.innerText.includes('The password is set. Sign in with it.')`)
+}
+
+func TestStaffInvitation(t *testing.T) {
+	a := start(t)
+	admin := browser(t)
+	signIn(t, admin, a)
+
+	since := time.Now()
+	if err := chromedp.Do(admin, chromedp.Navigate(a.URL+"/admin/staff/invite"), chromedp.WaitVisible(`input[name=email]`)); err != nil {
+		t.Fatal(err)
+	}
+	set(t, admin, `input[name=email]`, "grace@example.org")
+	set(t, admin, `input[name=name]`, "Grace Hopper")
+	choose(t, admin, `select[name=group]`, "Reviewers")
+	if err := chromedp.Do(admin, chromedp.Click(`form[action="/admin/staff/invite"] button[type=submit]`)); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, admin, `document.body.innerText.includes('An invitation was sent to grace@example.org.')`)
+	// Inviting the same address twice is refused.
+	if err := chromedp.Do(admin, chromedp.Navigate(a.URL+"/admin/staff/invite"), chromedp.WaitVisible(`input[name=email]`)); err != nil {
+		t.Fatal(err)
+	}
+	set(t, admin, `input[name=email]`, "grace@example.org")
+	set(t, admin, `input[name=name]`, "Grace Again")
+	choose(t, admin, `select[name=group]`, "Reviewers")
+	if err := chromedp.Do(admin, chromedp.Click(`form[action="/admin/staff/invite"] button[type=submit]`)); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, admin, `document.body.innerText.includes('already has an account')`)
+
+	// Grace opens the link in her own browser. Fetching it writes nothing:
+	// a scanner that does can't use up the invitation.
+	grace := browser(t)
+	l := linkIn(t, mail(t, a, "You have been invited", since))
+	for range 2 { // the GET twice changes nothing
+		openLink(t, grace, l, "/admin/accept")
+	}
+	if err := chromedp.Do(grace, chromedp.Click(`form[action="/admin/accept"] button[type=submit]`)); err != nil {
+		t.Fatal(err)
+	}
+	choosePassword(t, grace, strongPassword)
+	signInAs(t, grace, a, "grace@example.org", strongPassword)
+	waitFor(t, grace, `document.title === 'Dashboard'`)
+
+	// A reviewer reads talks and can't change settings.
+	if err := chromedp.Do(grace, chromedp.Navigate(a.URL+"/admin/talks"), chromedp.WaitVisible(`a.ui-link[href^="/admin/talks/"]`)); err != nil {
+		t.Fatal(err)
+	}
+	if err := chromedp.Do(grace, chromedp.Navigate(a.URL+"/admin/settings"), chromedp.WaitVisible(`.ui-alert`)); err != nil {
+		t.Fatal(err)
+	}
+	if s := text(t, grace); !strings.Contains(s, "Error 403") {
+		t.Fatalf("a reviewer reached the settings:\n%s", s)
+	}
+	// The invitation is spent: the same link answers an error.
+	late := browser(t)
+	openLink(t, late, l, "/admin/accept")
+	if err := chromedp.Do(late, chromedp.Click(`form[action="/admin/accept"] button[type=submit]`), chromedp.WaitVisible(`.ui-alert`)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSpeakerPortal(t *testing.T) {
+	a := start(t)
+	admin := browser(t)
+	signIn(t, admin, a)
+
+	// The organiser invites Mei (speaker 3, whose talk is still submitted).
+	since := time.Now()
+	if err := chromedp.Do(admin, chromedp.Navigate(a.URL+"/admin/speakers"), chromedp.WaitVisible(`#speakers-row-3-actions`)); err != nil {
+		t.Fatal(err)
+	}
+	rowAction(t, admin, "speakers-row-3", "Invite to the portal")
+	waitFor(t, admin, `document.body.innerText.includes('The speaker was invited to the portal.')`)
+
+	mei := browser(t)
+	l := linkIn(t, mail(t, a, "You have been invited", since))
+	openLink(t, mei, l, "/admin/accept")
+	if err := chromedp.Do(mei, chromedp.Click(`form[action="/admin/accept"] button[type=submit]`)); err != nil {
+		t.Fatal(err)
+	}
+	choosePassword(t, mei, strongPassword)
+	signInAs(t, mei, a, "mei@example.org", strongPassword)
+	// Her home is the portal, and it lists her talks only.
+	waitFor(t, mei, `location.pathname === '/portal/'`)
+	s := text(t, mei)
+	if !strings.Contains(s, "Right to left, by design") || strings.Contains(s, "On call without tears") {
+		t.Fatalf("the portal's list:\n%s", s)
+	}
+
+	// She edits her own talk.
+	if err := chromedp.Do(mei, chromedp.Click(`a.ui-link[href="/portal/talks/3"]`), chromedp.WaitVisible(`input[name=title]`)); err != nil {
+		t.Fatal(err)
+	}
+	set(t, mei, `input[name=title]`, "Right to left, by design (revised)")
+	if err := chromedp.Do(mei, chromedp.Click(`main form button[type=submit]`)); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, mei, `document.body.innerText.includes('Your talk was saved.')`)
+	if v, err := chromedp.Run(mei, chromedp.Value(`input[name=title]`)); err != nil || v != "Right to left, by design (revised)" {
+		t.Fatalf("the title after saving: %q %v", v, err)
+	}
+
+	// Another speaker's talk answers as a talk that doesn't exist, to read
+	// and to save; the admin and the API refuse her.
+	for _, p := range []string{"/portal/talks/4", "/portal/talks/1", "/portal/talks/999"} {
+		if err := chromedp.Do(mei, chromedp.Navigate(a.URL+p), chromedp.WaitVisible(`.ui-alert`)); err != nil {
+			t.Fatal(err)
+		}
+		if got := text(t, mei); !strings.Contains(got, "Error 404") {
+			t.Fatalf("%s: not a 404:\n%s", p, got)
+		}
+	}
+	if status := post(t, mei, "/portal/talks/4", "title=Hijacked+title&abstract="+strings.Repeat("x", 60)+"&level=beginner&topics=go&duration=30"); status != 404 {
+		t.Fatalf("saving another speaker's talk answered %d, not 404", status)
+	}
+	for _, p := range []string{"/admin/talks", "/admin/", "/admin/staff/invite"} {
+		if err := chromedp.Do(mei, chromedp.Navigate(a.URL+p), chromedp.WaitVisible(`.ui-alert`)); err != nil {
+			t.Fatal(err)
+		}
+		if got := text(t, mei); !strings.Contains(got, "Error 403") {
+			t.Fatalf("%s: a speaker isn't refused:\n%s", p, got)
+		}
+	}
+}
+
+// post sends a form from the page, with its cookies, and returns the status.
+func post(t *testing.T, ctx context.Context, path, body string) int {
+	t.Helper()
+	js := `fetch(` + jsString(path) + `, {method: 'POST', credentials: 'same-origin', redirect: 'manual',
+		headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: ` + jsString(body) + `}).then(r => r.status)`
+	n, err := chromedp.Run(ctx, chromedp.Evaluate[int](js, chromedp.EvalAwaitPromise))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+func TestRecovery(t *testing.T) {
+	a := start(t)
+	b := browser(t)
+
+	// An unknown address gets the answer a known one does, and no mail.
+	since := time.Now()
+	recoverFor := func(email string) {
+		if err := chromedp.Do(b, chromedp.Navigate(a.URL+"/admin/sign-in"), chromedp.WaitVisible(`input[name=email]`)); err != nil {
+			t.Fatal(err)
+		}
+		if err := chromedp.Do(b, chromedp.Click(`a[href="/admin/recover"]`), chromedp.WaitVisible(`form[action="/admin/recover"] input[name=email]`)); err != nil {
+			t.Fatal(err)
+		}
+		if err := chromedp.Do(b,
+			chromedp.SendKeys(`form[action="/admin/recover"] input[name=email]`, email),
+			chromedp.Click(`form[action="/admin/recover"] button[type=submit]`),
+		); err != nil {
+			t.Fatal(err)
+		}
+		waitFor(t, b, `document.body.innerText.includes('If that address has an account')`)
+	}
+	recoverFor("nobody@example.org")
+	if !noMail(a, since) {
+		t.Fatal("an unknown address was sent mail")
+	}
+
+	// Ada recovers: the link's page writes nothing, its button sets a new
+	// password, and the old password stops working.
+	since = time.Now()
+	recoverFor(a.Email)
+	l := linkIn(t, mail(t, a, "Reset your password", since))
+	openLink(t, b, l, "/admin/recover/link")
+	if err := chromedp.Do(b, chromedp.Click(`form[action="/admin/recover/link"] button[type=submit]`)); err != nil {
+		t.Fatal(err)
+	}
+	// A password the checker refuses leaves the flow as it was.
+	if err := chromedp.Do(b,
+		chromedp.WaitVisible(`form[action="/admin/password"] input[name=password]`),
+		chromedp.SendKeys(`form[action="/admin/password"] input[name=password]`, "password"),
+		chromedp.Click(`form[action="/admin/password"] button[type=submit]`),
+		chromedp.WaitVisible(`.ui-field-error, .ui-alert`),
+	); err != nil {
+		t.Fatal(err)
+	}
+	choosePassword(t, b, strongPassword)
+
+	c := browser(t)
+	signInAs(t, c, a, a.Email, strongPassword)
+	waitFor(t, c, `document.title === 'Dashboard'`)
+	// The old password is refused.
+	d := browser(t)
+	if err := chromedp.Do(d,
+		chromedp.Navigate(a.URL+"/admin/sign-in"),
+		chromedp.WaitVisible(`input[name=email]`),
+		chromedp.SendKeys(`input[name=email]`, a.Email),
+		chromedp.SendKeys(`input[name=password]`, a.Password),
+		chromedp.Click(`form[action="/admin/sign-in"] button[type=submit]`),
+		chromedp.WaitVisible(`.ui-alert`),
+	); err != nil {
+		t.Fatal(err)
+	}
+}

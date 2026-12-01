@@ -1,0 +1,73 @@
+package admin
+
+import (
+	"net/http"
+
+	"github.com/epistemer/i18n"
+	"github.com/epistemer/ui"
+	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/inputs"
+	"github.com/epistemer/ui/layout"
+
+	"github.com/epistemer/example/internal/admin/adminroutes"
+)
+
+templ invitePage(f *InviteForm) {
+	@layout.PageHeader(adminroutes.L10nStaffInvite)
+	<form method="post" action={ templ.SafeURL(adminroutes.StaffInviteSend().URL()) } novalidate>
+		@formErrors(f.Form)
+		@fields(f.Form)
+		@elements.Button().Submit() {
+			{ L10nPeopleInvite.T(ctx) }
+		}
+	</form>
+}
+
+// tokenForm is the page a mailed link opens: it writes nothing, and holds
+// the token in a form whose POST does the work.
+templ tokenForm(to ui.Link, token string, text i18n.Ter, button i18n.Ter) {
+	<p>{ text.T(ctx) }</p>
+	<form method="post" action={ templ.SafeURL(to.URL()) }>
+		<input type="hidden" name="token" value={ token }/>
+		@elements.Button().Submit() {
+			{ button.T(ctx) }
+		}
+	</form>
+}
+
+templ passwordPage(r *http.Request, f *PasswordForm) {
+	@authPage(r, adminroutes.L10nNewPassword, passwordForm(f))
+}
+
+templ passwordForm(f *PasswordForm) {
+	<form method="post" action={ templ.SafeURL(adminroutes.NewPasswordSet().URL()) } novalidate>
+		@formErrors(f.Form)
+		for c := range f.Controls() {
+			@inputs.Field(c)
+		}
+		@elements.Button().Submit() {
+			{ L10nPeopleSetBtn.T(ctx) }
+		}
+	</form>
+}
+
+templ recoverPage(r *http.Request, f *RecoverForm, sent bool) {
+	@authPage(r, adminroutes.L10nRecover, recoverBody(f, sent))
+}
+
+templ recoverBody(f *RecoverForm, sent bool) {
+	if sent {
+		@elements.Alert().Tone(elements.Success) {
+			{ L10nPeopleSent.T(ctx) }
+		}
+	}
+	<form method="post" action={ templ.SafeURL(adminroutes.RecoverSend().URL()) } novalidate>
+		@formErrors(f.Form)
+		for c := range f.Controls() {
+			@inputs.Field(c)
+		}
+		@elements.Button().Submit() {
+			{ L10nPeopleSendLink.T(ctx) }
+		}
+	</form>
+}

@@ -168,3 +168,68 @@ func (s *Store) AddSlides(ctx context.Context, talk ids.TalkID, f File) error {
 		TalkID: int64(talk), Key: f.Key, Name: f.Name, ContentType: f.ContentType, Size: f.Size,
 	})
 }
+
+// ErrTalkLocked is a speaker editing a talk the programme committee has
+// already decided on.
+var ErrTalkLocked = errors.Key("errors.confab.talk_locked", "the committee has decided on this talk: ask the organisers to change it", errors.Conflict)
+
+// SpeakerTalk returns a speaker's own talk. A talk of someone else answers
+// ErrNotFound, as a talk that doesn't exist does, so a speaker learns
+// nothing about the others' ids. This is the resource scope the portal
+// stands on: auth has permissions on kinds of things, not on one talk
+// (findings F47).
+func (s *Store) SpeakerTalk(ctx context.Context, sp ids.SpeakerID, id ids.TalkID) (models.Talk, error) {
+	t, err := s.Talk(ctx, id)
+	if err != nil {
+		return models.Talk{}, err
+	}
+	if t.SpeakerID != int64(sp) {
+		return models.Talk{}, ErrNotFound
+	}
+	return t, nil
+}
+
+// SpeakerTalks lists a speaker's own talks, newest first.
+func (s *Store) SpeakerTalks(ctx context.Context, sp ids.SpeakerID) ([]models.TalkView, error) {
+	rows, _, err := s.ListTalkView(ctx, listing.Query{
+		Filters: []listing.Filter{{Column: models.TalkViewColumns.SpeakerID.Name, Op: listing.Eq, Value: int64(sp)}},
+		Sort:    []listing.Sort{{Column: models.TalkViewColumns.CreatedAt.Name, Desc: true}, {Column: models.TalkViewColumns.ID.Name}},
+		Limit:   100,
+	})
+	return rows, err
+}
+
+// OwnTalkEdit is what a speaker may change of their own talk.
+type OwnTalkEdit struct {
+	Title, Abstract string
+	Level           models.TalkLevel
+	Topics          []models.TalkTopic
+	Duration        time.Duration
+}
+
+// EditOwnTalk saves a speaker's changes to their own talk while it is
+// still submitted. The event, format, time, seats and slides stay as they
+// were.
+func (s *Store) EditOwnTalk(ctx context.Context, rules Rules, sp ids.SpeakerID, id ids.TalkID, e OwnTalkEdit) error {
+	t, err := s.SpeakerTalk(ctx, sp, id)
+	if err != nil {
+		return err
+	}
+	if t.State != models.TalkStateSubmitted {
+		return ErrTalkLocked
+	}
+	files, err := s.ListTalkFiles(ctx, int64(id))
+	if err != nil {
+		return err
+	}
+	kept := make([]string, len(files))
+	for i, f := range files {
+		kept[i] = f.Key
+	}
+	_, _, err = s.SaveTalk(ctx, rules, id, TalkInput{
+		Event: ids.EventID(t.EventID), Speaker: sp,
+		Title: e.Title, Abstract: e.Abstract, Level: e.Level, Format: t.Format, Topics: e.Topics,
+		StartsAt: t.StartsAt, Duration: e.Duration, Seats: t.Seats, Recorded: t.Recorded,
+	}, kept, nil)
+	return err
+}

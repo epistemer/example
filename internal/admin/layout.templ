@@ -65,6 +65,7 @@ templ shell(h *H, r *http.Request, title i18n.Ter, body templ.Component) {
 					@navItem(r, adminroutes.Speakers(), adminroutes.L10nSpeakers)
 				}
 				@layout.NavSection(L10nAdmin) {
+					@navItem(r, adminroutes.StaffInvite(), adminroutes.L10nStaffInvite)
 					@navItem(r, adminroutes.SettingsEdit(), adminroutes.L10nSettingsEdit)
 					@navItem(r, adminroutes.Translations(ids.Locale(h.Tr.Default().Code)), adminroutes.L10nTranslations)
 				}

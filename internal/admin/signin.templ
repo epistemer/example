@@ -46,6 +46,7 @@ templ signInForm(f *SignInForm) {
 		@elements.Button().Submit() {
 			{ L10nSignInBtn.T(ctx) }
 		}
+		<p><a class="ui-link" href={ templ.SafeURL(adminroutes.Recover().URL()) }>{ L10nPeopleForgot.T(ctx) }</a></p>
 	</form>
 }
 

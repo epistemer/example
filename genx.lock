@@ -13,4 +13,8 @@ internal/models/zz_models_enums.go github.com/epistemer/models:enums
 internal/models/zz_models_i18n.go github.com/epistemer/i18n:labels
 internal/models/zz_models_pgx.go github.com/epistemer/models:pgx
 internal/models/zz_models_views.go github.com/epistemer/models:views
+internal/portal/portalroutes/zz_portalroutes.labels.json github.com/epistemer/handlers:labels
+internal/portal/portalroutes/zz_portalroutes_i18n.go github.com/epistemer/i18n:labels
+internal/portal/portalroutes/zz_portalroutes_permissions.go github.com/epistemer/handlers:permissions
+internal/portal/portalroutes/zz_portalroutes_routes.go github.com/epistemer/handlers:routes
 internal/settings/zz_settings_i18n.go github.com/epistemer/i18n:labels

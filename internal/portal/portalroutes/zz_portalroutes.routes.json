@@ -1,0 +1,84 @@
+{
+  "domain": "routes/v1",
+  "producer": "handlers",
+  "source": "internal/portal",
+  "package": {
+    "name": "portalroutes",
+    "dir": "internal/portal/portalroutes"
+  },
+  "surface": "html",
+  "prefix": "/portal",
+  "routes": [
+    {
+      "key": "my",
+      "method": "GET",
+      "pattern": "/",
+      "name": "My",
+      "var": "L10nMy",
+      "text": "My talks",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [],
+      "permission": "portal.talks"
+    },
+    {
+      "key": "my.talk",
+      "method": "GET",
+      "pattern": "/talks/{id}",
+      "name": "MyTalk",
+      "var": "L10nMyTalk",
+      "text": "Edit my talk",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [
+        {
+          "name": "id",
+          "go": "id",
+          "var": "L10nMyTalkId",
+          "type": "ids.TalkID",
+          "import": "github.com/epistemer/example/internal/ids",
+          "parse": "int64",
+          "kind": "segment",
+          "label": "Talk number",
+          "alias": "ids"
+        }
+      ],
+      "permission": "portal.talks"
+    },
+    {
+      "key": "my.talk_save",
+      "method": "POST",
+      "pattern": "/talks/{id}",
+      "name": "MyTalkSave",
+      "var": "L10nMyTalkSave",
+      "text": "Save my talk",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [
+        {
+          "name": "id",
+          "go": "id",
+          "var": "L10nMyTalkSaveId",
+          "type": "ids.TalkID",
+          "import": "github.com/epistemer/example/internal/ids",
+          "parse": "int64",
+          "kind": "segment",
+          "label": "Talk number",
+          "alias": "ids"
+        }
+      ],
+      "permission": "portal.talks"
+    }
+  ],
+  "permissions": [
+    {
+      "key": "portal.talks",
+      "var": "PermPortalTalks",
+      "text": "Edit your own talks",
+      "level": "verified"
+    }
+  ]
+}

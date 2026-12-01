@@ -325,6 +325,28 @@ func (q *Queries) GetSpeaker(ctx context.Context, id int64) (Speaker, error) {
 	return i, err
 }
 
+const getSpeakerByEmail = `-- name: GetSpeakerByEmail :one
+SELECT id, name, email, phone, country, website, bio, photo_key, photo_name, created_at FROM speaker WHERE lower(email) = lower($1)
+`
+
+func (q *Queries) GetSpeakerByEmail(ctx context.Context, lower string) (Speaker, error) {
+	row := q.db.QueryRow(ctx, getSpeakerByEmail, lower)
+	var i Speaker
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Email,
+		&i.Phone,
+		&i.Country,
+		&i.Website,
+		&i.Bio,
+		&i.PhotoKey,
+		&i.PhotoName,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getTalk = `-- name: GetTalk :one
 
 SELECT id, event_id, speaker_id, title, abstract, level, format, state, topics, starts_at, duration_minutes, seats, recorded, created_at, updated_at FROM talk WHERE id = $1
