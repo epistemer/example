@@ -6,6 +6,8 @@ import (
 	"errors"
 	"io"
 	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
 	"net/textproto"
 	"strings"
 	"testing"
@@ -41,6 +43,46 @@ func TestS3RoundTrip(t *testing.T) {
 	}
 	if err := c.Delete(ctx, "p-0123"); err != nil {
 		t.Fatalf("deleting a missing key: %v", err)
+	}
+}
+
+// Keys with the characters net/url leaves alone and S3 encodes still sign, a
+// key that would leave the bucket is refused before it is signed, and a
+// redirect isn't followed.
+func TestS3KeysAndRedirects(t *testing.T) {
+	srv := s3fake.New("AKIDEXAMPLE", "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY", "eu-west-1")
+	defer srv.Close()
+	c := client(srv)
+	ctx := context.Background()
+	for _, key := range []string{"photos/speaker@example.org.jpg", "a+b=c;d,e:f$g&h.png", "sp ace/ünï.png", "~tilde_-.x"} {
+		if err := c.Put(ctx, key, "image/png", []byte("x")); err != nil {
+			t.Errorf("put %q: %v", key, err)
+			continue
+		}
+		if b, _, err := c.Get(ctx, key); err != nil || string(b) != "x" {
+			t.Errorf("get %q: %q %v", key, b, err)
+		}
+	}
+	for _, bad := range []string{"", "/abs", "../other/obj", "a/../b", "a/./b"} {
+		if err := c.Put(ctx, bad, "", []byte("x")); err == nil {
+			t.Errorf("put %q was signed", bad)
+		}
+	}
+	if err := (&confab.S3{Endpoint: srv.URL, Bucket: "a/b", Region: srv.Region}).Put(ctx, "k", "", []byte("x")); err == nil {
+		t.Error("a bucket with a slash was signed")
+	}
+	if err := c.Put(ctx, "big", "", make([]byte, 32<<20+1)); err == nil {
+		t.Error("an object past the limit was sent")
+	}
+	// A server that answers a redirect: not followed, not a success.
+	redirect := httptest.NewServer(http.RedirectHandler("/elsewhere", http.StatusTemporaryRedirect))
+	defer redirect.Close()
+	r := &confab.S3{Endpoint: redirect.URL, Bucket: "photos", Region: "eu-west-1", AccessKey: "a", SecretKey: "s"}
+	if err := r.Put(ctx, "k", "", []byte("x")); err == nil {
+		t.Error("a redirected PUT counted as stored")
+	}
+	if err := r.Delete(ctx, "k"); err == nil {
+		t.Error("a redirected DELETE counted as done")
 	}
 }
 

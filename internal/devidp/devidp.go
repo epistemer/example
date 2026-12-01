@@ -27,9 +27,13 @@ type IdP struct {
 	ClientSecret string
 	key          *rsa.PrivateKey
 	mu           sync.Mutex
-	codes        map[string][2]string // code -> challenge, nonce
+	codes        map[string]grant // code -> what /authorize saw
 	sub, email   string
 }
+
+// grant is what /authorize decided, held until /token spends it: the identity
+// is the one asked for then, not whoever SignInAs set since.
+type grant struct{ challenge, nonce, sub, email string }
 
 // New makes a provider for one client. The first identity is sub and email.
 func New(issuer, clientID, clientSecret, sub, email string) (*IdP, error) {
@@ -38,7 +42,7 @@ func New(issuer, clientID, clientSecret, sub, email string) (*IdP, error) {
 		return nil, err
 	}
 	return &IdP{Issuer: issuer, ClientID: clientID, ClientSecret: clientSecret, key: key,
-		codes: map[string][2]string{}, sub: sub, email: email}, nil
+		codes: map[string]grant{}, sub: sub, email: email}, nil
 }
 
 // SignInAs changes who the next sign-ins are.
@@ -67,14 +71,22 @@ func (p *IdP) Handler() http.Handler {
 
 func (p *IdP) authorize(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
+	redirect, err := url.Parse(q.Get("redirect_uri"))
+	if q.Get("client_id") != p.ClientID || err != nil || redirect.Host == "" || redirect.Scheme != "http" && redirect.Scheme != "https" {
+		http.Error(w, "invalid_request", http.StatusBadRequest) // never redirect to a stranger's address
+		return
+	}
 	b := make([]byte, 16)
 	rand.Read(b)
 	code := base64.RawURLEncoding.EncodeToString(b)
 	p.mu.Lock()
-	p.codes[code] = [2]string{q.Get("code_challenge"), q.Get("nonce")}
+	p.codes[code] = grant{q.Get("code_challenge"), q.Get("nonce"), p.sub, p.email}
 	p.mu.Unlock()
-	back := q.Get("redirect_uri") + "?" + url.Values{"code": {code}, "state": {q.Get("state")}}.Encode()
-	http.Redirect(w, r, back, http.StatusFound)
+	v := redirect.Query()
+	v.Set("code", code)
+	v.Set("state", q.Get("state"))
+	redirect.RawQuery = v.Encode()
+	http.Redirect(w, r, redirect.String(), http.StatusFound)
 }
 
 func (p *IdP) token(w http.ResponseWriter, r *http.Request) {
@@ -83,18 +95,17 @@ func (p *IdP) token(w http.ResponseWriter, r *http.Request) {
 	p.mu.Lock()
 	g, ok := p.codes[r.Form.Get("code")]
 	delete(p.codes, r.Form.Get("code"))
-	sub, email := p.sub, p.email
 	p.mu.Unlock()
 	sum := sha256.Sum256([]byte(r.Form.Get("code_verifier")))
 	w.Header().Set("Content-Type", "application/json")
-	if !ok || id != p.ClientID || secret != p.ClientSecret || base64.RawURLEncoding.EncodeToString(sum[:]) != g[0] {
+	if !ok || id != p.ClientID || secret != p.ClientSecret || base64.RawURLEncoding.EncodeToString(sum[:]) != g.challenge {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]string{"error": "invalid_grant"})
 		return
 	}
 	now := time.Now()
 	payload, _ := json.Marshal(map[string]any{
-		"iss": p.Issuer, "aud": p.ClientID, "sub": sub, "nonce": g[1], "email": email, "email_verified": true,
+		"iss": p.Issuer, "aud": p.ClientID, "sub": g.sub, "nonce": g.nonce, "email": g.email, "email_verified": true,
 		"iat": now.Unix(), "exp": now.Add(5 * time.Minute).Unix(),
 	})
 	signer, _ := jose.NewSigner(jose.SigningKey{Algorithm: jose.RS256, Key: jose.JSONWebKey{Key: p.key, KeyID: "k"}}, nil)

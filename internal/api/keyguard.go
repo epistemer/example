@@ -7,9 +7,11 @@ import (
 
 	"github.com/epistemer/auth"
 	"github.com/epistemer/auth/access"
+	"github.com/epistemer/errors"
 	"github.com/epistemer/handlers"
 
 	"github.com/epistemer/example/internal/confab"
+	"github.com/epistemer/example/internal/models"
 )
 
 // KeyHeader carries a partner API key. It is not Authorization: that
@@ -41,14 +43,38 @@ func (g *KeyGuard) perm(key string) *access.Perm {
 	return g.perms[key]
 }
 
-func (g *KeyGuard) Check(r *http.Request, rt handlers.Route) error {
+// verify answers the key a request presented: nil, nil without one;
+// ErrNoSession for one that is wrong, revoked or whose owner is gone or
+// disabled; any other error as it is (an outage is a 500, not a 401 that
+// tells a partner to give up).
+func (g *KeyGuard) verify(r *http.Request) (*models.ApiKey, error) {
 	key := r.Header.Get(KeyHeader)
 	if key == "" {
-		return g.Guard.Check(r, rt)
+		return nil, nil
 	}
 	k, err := g.Store.VerifyAPIKey(r.Context(), key)
+	if errors.Is(err, confab.ErrKeyInvalid) {
+		return nil, auth.ErrNoSession // 401 for a wrong key, as for no session
+	}
 	if err != nil {
-		return auth.ErrNoSession // 401 for a wrong key, as for no session
+		return nil, err
+	}
+	// A key works while its owner does: a suspended or removed account's
+	// keys stop, even if its group memberships remain.
+	owner, err := (confab.Directory{S: g.Store}).Get(r.Context(), auth.UserID(k.Owner))
+	if errors.Is(err, auth.ErrNoUser) || err == nil && owner.Disabled {
+		return nil, auth.ErrNoSession
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &k, nil
+}
+
+// allows says whether an authenticated key may use a route.
+func (g *KeyGuard) allows(r *http.Request, k models.ApiKey, rt handlers.Route) error {
+	if rt.Auth == handlers.Public {
+		return nil
 	}
 	if rt.Auth != handlers.Permission || !slices.Contains(k.Scopes, rt.Permission) {
 		return auth.ErrForbidden
@@ -61,14 +87,29 @@ func (g *KeyGuard) Check(r *http.Request, rt handlers.Route) error {
 	return g.Access.Check(r.Context(), auth.UserID(k.Owner), p)
 }
 
+func (g *KeyGuard) Check(r *http.Request, rt handlers.Route) error {
+	k, err := g.verify(r)
+	if err != nil {
+		return err
+	}
+	if k == nil {
+		return g.Guard.Check(r, rt)
+	}
+	if err := g.allows(r, *k, rt); err != nil {
+		return err
+	}
+	g.Store.UsedAPIKey(r.Context(), *k)
+	return nil
+}
+
+// Admit authenticates the key once and answers per route.
 func (g *KeyGuard) Admit(r *http.Request) (func(handlers.Route) bool, error) {
-	if r.Header.Get(KeyHeader) == "" {
+	k, err := g.verify(r)
+	if err != nil {
+		return nil, err
+	}
+	if k == nil {
 		return g.Guard.Admit(r)
 	}
-	return func(rt handlers.Route) bool {
-		if rt.Auth == handlers.Public {
-			return true
-		}
-		return g.Check(r, rt) == nil
-	}, nil
+	return func(rt handlers.Route) bool { return g.allows(r, *k, rt) == nil }, nil
 }

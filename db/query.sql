@@ -97,6 +97,13 @@ UPDATE talk SET event_id = $2, speaker_id = $3, title = $4, abstract = $5, level
     recorded = $12, updated_at = now()
 WHERE id = $1;
 
+-- A speaker's own edit: what they may change, and only while the talk is
+-- still theirs to change. Not the whole row, so a concurrent organiser's
+-- change to the time, the seats or the slides isn't written over.
+-- name: UpdateOwnTalk :execrows
+UPDATE talk SET title = $3, abstract = $4, level = $5, topics = $6, duration_minutes = $7, updated_at = now()
+WHERE id = $1 AND speaker_id = $2 AND state = 'submitted';
+
 -- name: SetTalkState :exec
 UPDATE talk SET state = $2, updated_at = now() WHERE id = $1;
 

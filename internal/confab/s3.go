@@ -41,8 +41,15 @@ func (e *S3Error) Error() string {
 	return fmt.Sprintf("s3: %d %s", e.Status, strings.TrimSpace(e.Body))
 }
 
+// maxS3Object bounds what Put sends and Get reads: the client holds a whole
+// object in memory.
+const maxS3Object = 32 << 20
+
 // Put stores body under key.
 func (c *S3) Put(ctx context.Context, key, contentType string, body []byte) error {
+	if len(body) > maxS3Object {
+		return fmt.Errorf("s3: object %q is larger than %d bytes", key, maxS3Object)
+	}
 	req, err := c.request(ctx, http.MethodPut, key, body)
 	if err != nil {
 		return err
@@ -76,9 +83,13 @@ func (c *S3) Get(ctx context.Context, key string) ([]byte, time.Time, error) {
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
 		return nil, time.Time{}, &S3Error{resp.StatusCode, string(b)}
 	}
-	b, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
+	b, err := io.ReadAll(io.LimitReader(resp.Body, maxS3Object+1))
 	if err != nil {
 		return nil, time.Time{}, err
+	}
+	if len(b) > maxS3Object {
+		// Not a truncated image with a nil error.
+		return nil, time.Time{}, fmt.Errorf("s3: object %q is larger than %d bytes", key, maxS3Object)
 	}
 	mod, _ := http.ParseTime(resp.Header.Get("Last-Modified"))
 	return b, mod, nil
@@ -114,7 +125,15 @@ func (c *S3) request(ctx context.Context, method, key string, body []byte) (*htt
 	if err != nil {
 		return nil, fmt.Errorf("s3 endpoint: %w", err)
 	}
+	if err := validS3Key(c.Bucket, key); err != nil {
+		return nil, err
+	}
+	// The path goes on the wire, and into the canonical request, in AWS's
+	// own encoding: every byte but A-Z a-z 0-9 - . _ ~ is %XX, "/" apart.
+	// net/url leaves @ + : = $ & , ; alone, which a server's canonical
+	// request doesn't.
 	u.Path = "/" + c.Bucket + "/" + key
+	u.RawPath = "/" + s3Escape(c.Bucket) + "/" + s3Escape(key)
 	var r io.Reader
 	if body != nil {
 		r = bytes.NewReader(body)
@@ -126,9 +145,49 @@ func (c *S3) do(req *http.Request, body []byte) (*http.Response, error) {
 	c.sign(req, body)
 	cl := c.Client
 	if cl == nil {
-		cl = &http.Client{Timeout: 30 * time.Second}
+		// A redirect isn't followed: Go would turn a PUT or DELETE into a GET
+		// and report the answer to that as a success.
+		cl = &http.Client{
+			Timeout:       30 * time.Second,
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		}
 	}
 	return cl.Do(req)
+}
+
+// validS3Key refuses what would leave the bucket or name nothing: an empty
+// key, a leading slash, a "." or ".." segment, a bucket with a slash.
+func validS3Key(bucket, key string) error {
+	if bucket == "" || strings.Contains(bucket, "/") {
+		return fmt.Errorf("s3: bucket %q isn't a bucket name", bucket)
+	}
+	if key == "" || strings.HasPrefix(key, "/") {
+		return fmt.Errorf("s3: key %q is empty or starts with a slash", key)
+	}
+	for _, seg := range strings.Split(key, "/") {
+		if seg == "." || seg == ".." {
+			return fmt.Errorf("s3: key %q has a %q segment", key, seg)
+		}
+	}
+	return nil
+}
+
+// s3Escape is AWS's UriEncode of a path: "/" stays.
+func s3Escape(s string) string {
+	const hexUpper = "0123456789ABCDEF"
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case c >= 'A' && c <= 'Z', c >= 'a' && c <= 'z', c >= '0' && c <= '9', c == '-', c == '.', c == '_', c == '~', c == '/':
+			b.WriteByte(c)
+		default:
+			b.WriteByte('%')
+			b.WriteByte(hexUpper[c>>4])
+			b.WriteByte(hexUpper[c&15])
+		}
+	}
+	return b.String()
 }
 
 // sign adds Signature Version 4 headers: the canonical request is the method,

@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/epistemer/errors"
 	"github.com/epistemer/i18n"
 	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/forms"
@@ -128,6 +129,17 @@ func (h *H) MyTalkSave(w http.ResponseWriter, r *http.Request, id ids.TalkID) er
 		return h.page(w, r, http.StatusUnprocessableEntity, i18n.Static(t.Title), talkPage(f, id, t.State))
 	}
 	if err := h.Store.EditOwnTalk(ctx, h.Rules, sp, id, f.Edit()); err != nil {
+		switch {
+		case errors.Is(err, confab.ErrNotFound), errors.Is(err, confab.ErrNotSaved):
+			// Gone since the read, or a store failure: a 404 or a 500, not a
+			// form error.
+			return err
+		case errors.Is(err, confab.ErrTalkLocked):
+			t.State = models.TalkStateAccepted // locked: show the page as a locked one
+			if cur, e := h.Store.SpeakerTalk(ctx, sp, id); e == nil {
+				t = cur
+			}
+		}
 		f.Form.Fail(err)
 		return h.page(w, r, http.StatusUnprocessableEntity, i18n.Static(t.Title), talkPage(f, id, t.State))
 	}

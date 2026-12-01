@@ -185,3 +185,34 @@ func TestUnscheduleWithdrawsAQueuedJob(t *testing.T) {
 		t.Fatalf("after unscheduling: %v", err)
 	}
 }
+
+// A handler that panics fails that job and nothing else, and a job whose
+// lease ends with its attempts spent isn't claimed again.
+func TestJobPanicIsAFailureAndSpentAttemptsEnd(t *testing.T) {
+	s := open(t)
+	ctx := context.Background()
+	name := jobName(t)
+	clk := &clock{t: t0}
+	r := &confab.JobRunner{Store: s, Now: clk.Now, Lease: time.Minute, Handlers: map[string]confab.JobHandler{
+		name: func(context.Context, confab.Job) error { panic("bug") },
+	}}
+	if _, err := s.Schedule(ctx, name, "k", t0); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := r.RunDue(ctx); err != nil || n != 1 {
+		t.Fatalf("a panicking job: ran %d, %v", n, err)
+	}
+	j, err := s.JobOf(ctx, name, "k")
+	if err != nil || j.State != "queued" || j.LastError == "" {
+		t.Fatalf("after a panic: %+v, %v", j, err)
+	}
+	// Five attempts end in failed, and a 'running' job whose lease ended on
+	// its last attempt is failed too, not claimed a sixth time.
+	for i := 0; i < 10; i++ {
+		clk.Add(24 * time.Hour)
+		_, _ = r.RunDue(ctx)
+	}
+	if j, _ := s.JobOf(ctx, name, "k"); j.State != "failed" || j.Attempts != 5 {
+		t.Fatalf("after its attempts: %+v", j)
+	}
+}

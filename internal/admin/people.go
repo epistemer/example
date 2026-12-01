@@ -1,8 +1,10 @@
 package admin
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"log/slog"
 	"net/http"
 	"slices"
 
@@ -48,6 +50,7 @@ var (
 	L10nPeopleInviteSp   = i18n.Key("page.people.invite_speaker", "Invite to the portal")
 	L10nPeopleInviteSpQ  = i18n.Key("page.people.invite_speaker_done", "The speaker was invited to the portal.")
 	ErrPeopleHasAccount  = errors.Key("errors.confab.has_account", "this address already has an account", errors.Conflict)
+	ErrPeopleGroup       = errors.Key("errors.confab.invite_group", "you can't invite into that group", errors.Forbidden)
 )
 
 // InviteForm asks who joins the staff and which group they join.
@@ -91,17 +94,43 @@ func NewPasswordForm() *PasswordForm {
 	return f
 }
 
-// groupOptions are the groups staff can be invited into: not the speakers'
-// group, which only the portal invitation joins.
+// groupOptions are the groups the signed-in staff member can invite into.
 func (h *H) groupOptions(r *http.Request) ([]option.SelectOption, error) {
-	gs, err := h.Access.Groups(r.Context())
+	sess, ok := auth.From(r.Context())
+	if !ok {
+		return nil, auth.ErrNoSession
+	}
+	return h.groupOptionsFor(r.Context(), sess.User)
+}
+
+// groupOptionsFor lists the groups caller may invite staff into: never the
+// speakers' group, which only the portal invitation joins, and never a group
+// that holds a permission the caller lacks. Root holds every permission, so
+// only a member of root may invite into it. Without this check, anyone who
+// may invite staff could invite themselves a second account in root.
+func (h *H) groupOptionsFor(ctx context.Context, caller auth.UserID) ([]option.SelectOption, error) {
+	gs, err := h.Access.Groups(ctx)
 	if err != nil {
 		return nil, err
 	}
+	mine, err := h.Access.GroupsOf(ctx, caller)
+	if err != nil {
+		return nil, err
+	}
+	inRoot := slices.ContainsFunc(mine, func(g access.Group) bool { return g.ID == access.Root })
 	var out []option.SelectOption
 	for _, g := range gs {
-		if g.Name == confab.SpeakersGroup {
+		if g.Name == confab.SpeakersGroup || g.ID == access.Root && !inRoot {
 			continue
+		}
+		if !inRoot {
+			perms, err := h.Access.Granted(ctx, g.ID)
+			if err != nil {
+				return nil, err
+			}
+			if slices.ContainsFunc(perms, func(p *access.Perm) bool { return h.Access.Check(ctx, caller, p) != nil }) {
+				continue
+			}
 		}
 		out = append(out, option.Static(string(g.ID), g.Name))
 	}
@@ -135,6 +164,11 @@ func (h *H) StaffInviteSend(w http.ResponseWriter, r *http.Request) error {
 	}
 	f := NewInviteForm(opts)
 	if !f.Submit(ctx, r) {
+		return h.page(w, r, http.StatusUnprocessableEntity, adminroutes.L10nStaffInvite, invitePage(f))
+	}
+	// The options bind the form, but only this check binds a posted body.
+	if !slices.ContainsFunc(opts, func(o option.SelectOption) bool { return o.Value() == f.Group.Value() }) {
+		f.Group.Fail(ErrPeopleGroup)
 		return h.page(w, r, http.StatusUnprocessableEntity, adminroutes.L10nStaffInvite, invitePage(f))
 	}
 	email := f.Email.Value()
@@ -175,14 +209,24 @@ var InviteSpeaker = actions.New(L10nPeopleInviteSp).Icon(icons.Send())
 //h:desc Invite a speaker to the portal
 func (h *H) SpeakersInvite(w http.ResponseWriter, r *http.Request, id ids.SpeakerID) error {
 	ctx := r.Context()
-	if _, err := h.Store.Speaker(ctx, id); err != nil {
+	sp, err := h.Store.Speaker(ctx, id)
+	if err != nil {
+		return err
+	}
+	// One login resolves to one account, and staff come first: a speaker
+	// whose address a staff account holds would be shadowed behind it and
+	// locked out of the portal.
+	user := confab.SpeakerUserID(id)
+	switch u, err := (confab.Directory{S: h.Store}).Find(ctx, sp.Email); {
+	case err == nil && u.ID != user:
+		return ErrPeopleHasAccount
+	case err != nil && !errors.Is(err, auth.ErrNoUser):
 		return err
 	}
 	g, err := h.speakersGroup(r)
 	if err != nil {
 		return err
 	}
-	user := confab.SpeakerUserID(id)
 	if err := h.Access.Join(ctx, user, g); err != nil {
 		return err
 	}
@@ -306,6 +350,11 @@ func (h *H) RecoverSend(w http.ResponseWriter, r *http.Request) error {
 	}
 	if errors.Is(err, auth.ErrTooManyAttempts) {
 		return err
+	}
+	if err != nil && !errors.Is(err, auth.ErrNoUser) {
+		// The answer stays the same (it must not tell a known address from
+		// an unknown one), but an outage must not vanish.
+		slog.ErrorContext(ctx, "admin: recovery link", "err", err)
 	}
 	return render(w, r, http.StatusOK, recoverPage(r, NewRecoverForm(), true))
 }

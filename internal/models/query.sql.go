@@ -892,6 +892,40 @@ func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) (int64
 	return result.RowsAffected(), nil
 }
 
+const updateOwnTalk = `-- name: UpdateOwnTalk :execrows
+UPDATE talk SET title = $3, abstract = $4, level = $5, topics = $6, duration_minutes = $7, updated_at = now()
+WHERE id = $1 AND speaker_id = $2 AND state = 'submitted'
+`
+
+type UpdateOwnTalkParams struct {
+	ID              int64
+	SpeakerID       int64
+	Title           string
+	Abstract        string
+	Level           TalkLevel
+	Topics          []TalkTopic
+	DurationMinutes int32
+}
+
+// A speaker's own edit: what they may change, and only while the talk is
+// still theirs to change. Not the whole row, so a concurrent organiser's
+// change to the time, the seats or the slides isn't written over.
+func (q *Queries) UpdateOwnTalk(ctx context.Context, arg UpdateOwnTalkParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateOwnTalk,
+		arg.ID,
+		arg.SpeakerID,
+		arg.Title,
+		arg.Abstract,
+		arg.Level,
+		arg.Topics,
+		arg.DurationMinutes,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updateSpeaker = `-- name: UpdateSpeaker :exec
 UPDATE speaker SET name = $2, email = $3, phone = $4, country = $5, website = $6,
     bio = $7, photo_key = $8, photo_name = $9

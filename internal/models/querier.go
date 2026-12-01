@@ -51,6 +51,10 @@ type Querier interface {
 	SetTalksState(ctx context.Context, arg SetTalksStateParams) (int64, error)
 	TouchAPIKey(ctx context.Context, arg TouchAPIKeyParams) error
 	UpdateEvent(ctx context.Context, arg UpdateEventParams) (int64, error)
+	// A speaker's own edit: what they may change, and only while the talk is
+	// still theirs to change. Not the whole row, so a concurrent organiser's
+	// change to the time, the seats or the slides isn't written over.
+	UpdateOwnTalk(ctx context.Context, arg UpdateOwnTalkParams) (int64, error)
 	UpdateSpeaker(ctx context.Context, arg UpdateSpeakerParams) error
 	UpdateTalk(ctx context.Context, arg UpdateTalkParams) error
 	UpsertUser(ctx context.Context, arg UpsertUserParams) error

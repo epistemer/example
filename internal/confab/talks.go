@@ -227,18 +227,28 @@ func (s *Store) EditOwnTalk(ctx context.Context, rules Rules, sp ids.SpeakerID, 
 	if t.State != models.TalkStateSubmitted {
 		return ErrTalkLocked
 	}
-	files, err := s.ListTalkFiles(ctx, int64(id))
-	if err != nil {
+	if err := s.CheckTalk(ctx, rules, id, TalkInput{
+		Event: ids.EventID(t.EventID), Speaker: sp, Title: e.Title, Abstract: e.Abstract, Level: e.Level,
+		Format: t.Format, Topics: e.Topics, StartsAt: t.StartsAt, Duration: e.Duration, Seats: t.Seats, Recorded: t.Recorded,
+	}); err != nil {
 		return err
 	}
-	kept := make([]string, len(files))
-	for i, f := range files {
-		kept[i] = f.Key
+	// One statement that changes only what the speaker may, and only while
+	// the talk is still theirs, so an organiser accepting or scheduling it
+	// between the read above and this write isn't written over.
+	n, err := s.UpdateOwnTalk(ctx, models.UpdateOwnTalkParams{
+		ID: int64(id), SpeakerID: int64(sp), Title: e.Title, Abstract: e.Abstract, Level: e.Level,
+		Topics: e.Topics, DurationMinutes: int32(e.Duration / time.Minute),
+	})
+	if err != nil {
+		return ErrNotSaved.Wrap(err)
 	}
-	_, _, err = s.SaveTalk(ctx, rules, id, TalkInput{
-		Event: ids.EventID(t.EventID), Speaker: sp,
-		Title: e.Title, Abstract: e.Abstract, Level: e.Level, Format: t.Format, Topics: e.Topics,
-		StartsAt: t.StartsAt, Duration: e.Duration, Seats: t.Seats, Recorded: t.Recorded,
-	}, kept, nil)
-	return err
+	if n == 0 {
+		// Gone, or no longer submitted: ask again to say which.
+		if _, err := s.SpeakerTalk(ctx, sp, id); err != nil {
+			return err
+		}
+		return ErrTalkLocked
+	}
+	return nil
 }

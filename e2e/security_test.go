@@ -343,3 +343,22 @@ func TestStepUp(t *testing.T) {
 	deleteWithConfirm()
 	waitFor(t, ctx, `document.body.innerText.includes('The event was deleted.')`)
 }
+
+// Adding a second factor needs a fresh proof as removing one does: a new
+// factor could answer a step-up. A stale session is sent to the step-up
+// instead of being shown an authenticator's secret.
+func TestAddingAFactorNeedsAFreshProof(t *testing.T) {
+	a := start(t)
+	ctx := browser(t)
+	signIn(t, ctx, a)
+	time.Sleep(5 * time.Second) // the step-up window is four seconds here
+	if err := chromedp.Do(ctx, chromedp.Navigate(a.URL+"/admin/account/security"),
+		chromedp.WaitVisible(`form[action="/admin/account/totp"] button[type=submit]`),
+		chromedp.Click(`form[action="/admin/account/totp"] button[type=submit]`)); err != nil {
+		t.Fatal(err)
+	}
+	atPath(t, ctx, "/admin/account/step-up")
+	if s := text(t, ctx); strings.Contains(s, "Scan") {
+		t.Errorf("a stale session was shown the authenticator's secret:\n%s", s)
+	}
+}

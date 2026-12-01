@@ -298,6 +298,11 @@ func (h *H) SignInOIDCCallback(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if flow.Purpose == auth.PurposeEnroll {
+		// The enrolment's cookie alone isn't the account's holder: someone
+		// signed in on this browser must still be there to take the link.
+		if _, ok := auth.From(ctx); !ok {
+			return auth.ErrNoSession
+		}
 		res, err := h.Auth.Finish(ctx, f.Token)
 		if err != nil {
 			return err
@@ -347,6 +352,13 @@ func (h *H) AccountSecurity(w http.ResponseWriter, r *http.Request) error {
 func (h *H) AccountPasskeyStart(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	sess, _ := auth.From(ctx)
+	// A new factor can answer a step-up, so adding one needs a fresh proof
+	// as much as removing one does. The page's script follows "stale".
+	if err := h.Auth.Check(ctx, h.fresh()); errors.Is(err, auth.ErrStale) {
+		return reply(w, map[string]any{"stale": true, "next": stepUpURL(adminroutes.AccountSecurity().URL())})
+	} else if err != nil {
+		return err
+	}
 	f, err := h.Auth.Enroll(ctx, sess, auth.MethodPasskey)
 	if err != nil {
 		return err
@@ -406,6 +418,9 @@ func NewTOTPForm() *TOTPForm {
 func (h *H) AccountTOTPStart(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	sess, _ := auth.From(ctx)
+	if stale, err := h.requireFresh(w, r, adminroutes.AccountSecurity().URL()); stale || err != nil {
+		return err
+	}
 	f, err := h.Auth.Enroll(ctx, sess, auth.MethodTOTP)
 	if err != nil {
 		return err
@@ -415,6 +430,7 @@ func (h *H) AccountTOTPStart(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	f.Write(w)
+	noStore(w) // the page holds the authenticator's secret
 	return h.page(w, r, http.StatusOK, L10nAddTOTP, totpPage(ch.TOTP, NewTOTPForm()))
 }
 
@@ -444,6 +460,7 @@ func (h *H) AccountTOTPFinish(w http.ResponseWriter, r *http.Request) error {
 	}
 	res.Write(w)
 	if len(res.RecoveryCodes) > 0 {
+		noStore(w) // shown once
 		return h.page(w, r, http.StatusOK, L10nRecovery, recoveryPage(res.RecoveryCodes))
 	}
 	return h.back(w, r, L10nFactorAdded)
@@ -456,6 +473,7 @@ func (h *H) totpAgain(w http.ResponseWriter, r *http.Request, token string, f *T
 	if err != nil {
 		return err
 	}
+	noStore(w)
 	return h.page(w, r, status, L10nAddTOTP, totpPage(ch.TOTP, f))
 }
 
@@ -485,6 +503,9 @@ func (h *H) AccountFactorRemove(w http.ResponseWriter, r *http.Request, id strin
 func (h *H) AccountOIDCLink(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	sess, _ := auth.From(ctx)
+	if stale, err := h.requireFresh(w, r, adminroutes.AccountSecurity().URL()); stale || err != nil {
+		return err
+	}
 	f, err := h.Auth.Enroll(ctx, sess, h.method())
 	if err != nil {
 		return err
@@ -537,7 +558,12 @@ func (h *H) requireFresh(w http.ResponseWriter, r *http.Request, fallback string
 	if u, perr := url.Parse(r.Header.Get("HX-Current-URL")); perr == nil && localPath(u.Path) {
 		back = u.RequestURI()
 	}
-	return true, middleware.Redirect(w, r, ui.URL(adminroutes.StepUp().URL()+"?next="+url.QueryEscape(back)))
+	return true, middleware.Redirect(w, r, ui.URL(stepUpURL(back)))
+}
+
+// stepUpURL is the step-up page that returns to back.
+func stepUpURL(back string) string {
+	return adminroutes.StepUp().URL() + "?next=" + url.QueryEscape(back)
 }
 
 //h:key step_up

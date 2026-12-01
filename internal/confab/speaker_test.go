@@ -75,6 +75,25 @@ func TestSpeakerScope(t *testing.T) {
 	if a, _ := s.Talk(ctx, adas); a.Title != "A better title" || a.DurationMinutes != 45 {
 		t.Fatalf("the edit: %+v", a)
 	}
+	// An edit writes what a speaker may change and nothing else: the time an
+	// organiser set and the slides an organiser added stay.
+	at := time.Date(2030, 1, 1, 10, 0, 0, 0, time.UTC)
+	if _, _, err := s.SaveTalk(ctx, openRules{}, adas, confab.TalkInput{
+		Event: ev, Speaker: ada, Title: "A better title", Abstract: edit.Abstract, Level: edit.Level, Format: models.TalkFormatTalk,
+		Topics: edit.Topics, StartsAt: &at, Duration: edit.Duration,
+	}, nil, []confab.File{{Key: "deck-" + stamp, Name: "deck.pdf", ContentType: "application/pdf", Size: 10}}); err != nil {
+		t.Fatal(err)
+	}
+	edit.Title = "Another title"
+	if err := s.EditOwnTalk(ctx, openRules{}, ada, adas, edit); err != nil {
+		t.Fatalf("editing after the organiser's change: %v", err)
+	}
+	if a, _ := s.Talk(ctx, adas); a.Title != "Another title" || a.StartsAt == nil || !a.StartsAt.Equal(at) {
+		t.Fatalf("the edit overwrote the organiser's time: %+v", a)
+	}
+	if fs, _ := s.ListTalkFiles(ctx, int64(adas)); len(fs) != 1 {
+		t.Fatalf("the edit changed the slides: %d files", len(fs))
+	}
 	// Once the committee has decided, the speaker asks the organisers.
 	if _, err := s.SetState(ctx, []int64{int64(adas)}, models.TalkStateAccepted); err != nil {
 		t.Fatal(err)

@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strconv"
@@ -111,24 +112,32 @@ func keyActions(ctx context.Context, k models.ApiKeyView) []actions.Item {
 }
 
 func (h *H) keysPage(w http.ResponseWriter, r *http.Request, status int, f *KeyForm, key string) error {
+	if key != "" {
+		// The only response that ever holds a key: no cache keeps it, and
+		// nothing below may drop it, since the key is gone for good once
+		// this page is: not the table's fragment, not a failed listing.
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+	}
 	st := KeysTable.Bind(r)
 	v := st.Rejected()
 	if st.Valid() {
 		rows, total, err := h.Store.ListApiKeyView(r.Context(), st)
-		if err != nil {
+		switch {
+		case err != nil && key == "":
 			return err
+		case err != nil:
+			slog.ErrorContext(r.Context(), "admin: listing API keys after creating one", "err", err)
+			v = st.Page(nil, 0)
+		default:
+			v = st.Page(rows, total)
 		}
-		v = st.Page(rows, total)
 	}
-	if status == http.StatusOK {
+	if status == http.StatusOK && key == "" {
 		status = st.Answer(w, r)
 	}
-	if tables.Targeted(r, KeysTable) {
+	if key == "" && tables.Targeted(r, KeysTable) {
 		return render(w, r, status, KeysView.Page(v))
-	}
-	if key != "" {
-		// The only response that ever holds a key: no cache keeps it.
-		w.Header().Set("Cache-Control", "no-store")
 	}
 	return h.page(w, r, status, adminroutes.L10nApiKeys, keysPageBody(f, key, KeysView.Page(v)))
 }

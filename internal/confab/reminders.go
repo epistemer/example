@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/epistemer/errors"
 	"github.com/epistemer/i18n"
 	"github.com/epistemer/messages"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/epistemer/example/internal/ids"
 	"github.com/epistemer/example/internal/models"
@@ -63,17 +65,24 @@ var TalkReminder = messages.Declare(messages.Spec[TalkReminderData]{
 var CFPClosing = messages.Declare(messages.Spec[CFPClosingData]{
 	Key:      "confab.cfp_closing",
 	Channels: messages.Email,
-	Subject:  func(ctx context.Context, d CFPClosingData) string { return L10nCFPClosingSubject.T(ctx, day(d.Closes)) },
+	Subject: func(ctx context.Context, d CFPClosingData) string {
+		return L10nCFPClosingSubject.T(ctx, moment(d.Closes))
+	},
 	Text: func(ctx context.Context, d CFPClosingData) string {
-		return L10nCFPClosingText.T(ctx, d.Speaker, day(d.Closes), d.Talks)
+		return L10nCFPClosingText.T(ctx, d.Speaker, moment(d.Closes), d.Talks)
 	},
 	HTML: func(ctx context.Context, d CFPClosingData) messages.Renderer {
-		return messages.EmailLayout(L10nBrand, L10nCFPClosingSubject.T(ctx, day(d.Closes)),
-			L10nCFPClosingText.T(ctx, d.Speaker, day(d.Closes), d.Talks), "")
+		return messages.EmailLayout(L10nBrand, L10nCFPClosingSubject.T(ctx, moment(d.Closes)),
+			L10nCFPClosingText.T(ctx, d.Speaker, moment(d.Closes), d.Talks), "")
 	},
 })
 
 func day(t time.Time) string { return t.UTC().Format("2006-01-02") }
+
+// moment is a time to the minute and the zone (UTC): the call for papers
+// closes at an instant, and a bare date would put it on the wrong day for
+// whoever isn't in UTC.
+func moment(t time.Time) string { return t.UTC().Format("2006-01-02 15:04 UTC") }
 
 const (
 	kindTalk = "talk_reminder"
@@ -133,23 +142,37 @@ func (s *Store) remind(ctx context.Context, talk int64) error {
 	if err != nil {
 		return fmt.Errorf("remind of talk %d: %w", talk, err)
 	}
-	_, err = s.pool.Exec(ctx, `INSERT INTO reminder (kind, ref, message_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, kindTalk, talk, string(id))
-	return err
+	tag, err := s.pool.Exec(ctx, `INSERT INTO reminder (kind, ref, message_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, kindTalk, talk, string(id))
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		// A concurrent sync queued one first (a double click on Accept): ours
+		// is the duplicate, and nothing else would ever cancel it.
+		_ = s.mail.Cancel(ctx, id)
+	}
+	return nil
 }
 
 // withdraw cancels a reminder that hasn't gone out and forgets it. A
-// message already sent or claimed can't be cancelled: that is no error.
+// message already sent or claimed can't be cancelled: that is no error, and
+// the record goes. Any other failure keeps the record, so the next sync
+// cancels it: a rejected talk must not get "we look forward to it".
 func (s *Store) withdraw(ctx context.Context, kind string, ref int64) error {
 	var id string
-	err := s.pool.QueryRow(ctx, `DELETE FROM reminder WHERE kind = $1 AND ref = $2 RETURNING message_id`, kind, ref).Scan(&id)
-	if err != nil {
+	err := s.pool.QueryRow(ctx, `SELECT message_id FROM reminder WHERE kind = $1 AND ref = $2`, kind, ref).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil // none
 	}
-	if err := s.mail.Cancel(ctx, messages.ID(id)); err != nil {
-		// Already sent, claimed or cancelled: nothing more to do.
-		return nil
+	if err != nil {
+		return err
 	}
-	return nil
+	if err := s.mail.Cancel(ctx, messages.ID(id)); err != nil &&
+		!errors.Is(err, messages.ErrNotQueued) && !errors.Is(err, messages.ErrNotFound) {
+		return err
+	}
+	_, err = s.pool.Exec(ctx, `DELETE FROM reminder WHERE kind = $1 AND ref = $2 AND message_id = $3`, kind, ref, id)
+	return err
 }
 
 // RemindCFPClosing mails every speaker with a talk still waiting for a
@@ -187,11 +210,15 @@ func (s *Store) RemindCFPClosing(ctx context.Context, closes time.Time) (int, er
 		return 0, err
 	}
 	n := 0
+	var failed []error
 	for _, w := range todo {
 		id, err := s.mail.Send(ctx, messages.Recipient{Channel: messages.Email, Address: w.email, Name: w.name},
 			CFPClosing.With(CFPClosingData{Speaker: w.name, Talks: w.talks, Closes: closes}).NotAfter(closes))
 		if err != nil {
-			return n, fmt.Errorf("remind speaker %d: %w", w.id, err)
+			// One speaker's bad address must not hold back the others: the
+			// retry reaches whoever has no reminder yet.
+			failed = append(failed, fmt.Errorf("remind speaker %d: %w", w.id, err))
+			continue
 		}
 		// A crash between the send and this insert sends the notice again
 		// on the retry: at-least-once, noted in findings.
@@ -200,7 +227,7 @@ func (s *Store) RemindCFPClosing(ctx context.Context, closes time.Time) (int, er
 		}
 		n++
 	}
-	return n, nil
+	return n, errors.Join(failed...)
 }
 
 // ResetCFPReminders forgets the closing notices (and cancels those still
@@ -223,6 +250,9 @@ func (s *Store) ResetCFPReminders(ctx context.Context) error {
 		refs = append(refs, r)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
 	for _, r := range refs {
 		if err := s.withdraw(ctx, kindCFP, r); err != nil {
 			return err
@@ -249,8 +279,21 @@ type CFPControl interface {
 
 // ScheduleCFP (re)plans the closing for the date in the setting: the
 // closing, and the reminder three days before it. A zero date withdraws
-// both. The reminders already queued for the old date are forgotten.
+// both. The reminders already queued for the old date are forgotten, but only
+// when the date has moved: the settings page calls this on every save, and a
+// save that leaves the date alone must neither re-arm a reminder that was
+// sent nor forget the notices it queued.
 func (s *Store) ScheduleCFP(ctx context.Context, closes time.Time) error {
+	closes = closes.Truncate(time.Microsecond) // what the job table keeps
+	cur, err := s.JobOf(ctx, JobCFPClose, jobCFPKey)
+	switch {
+	case err == nil && !closes.IsZero() && cur.State != "failed" && cur.RunAt.Equal(closes):
+		return nil // the same date, already planned
+	case errors.Is(err, ErrNotFound) && closes.IsZero():
+		return nil // no date, nothing planned
+	case err != nil && !errors.Is(err, ErrNotFound):
+		return err
+	}
 	if err := s.ResetCFPReminders(ctx); err != nil {
 		return err
 	}
@@ -260,11 +303,12 @@ func (s *Store) ScheduleCFP(ctx context.Context, closes time.Time) error {
 		}
 		return s.Unschedule(ctx, JobCFPRemind, jobCFPKey)
 	}
+	// A job being run now is left alone (Schedule says so with false): its
+	// handler sees the new date and asks to be run again at it (Moved).
 	if _, err := s.Schedule(ctx, JobCFPClose, jobCFPKey, closes); err != nil {
 		return err
 	}
-	remindAt := closes.Add(-remindBefore)
-	if _, err := s.Schedule(ctx, JobCFPRemind, jobCFPKey, remindAt); err != nil {
+	if _, err := s.Schedule(ctx, JobCFPRemind, jobCFPKey, closes.Add(-remindBefore)); err != nil {
 		return err
 	}
 	return nil
@@ -276,9 +320,14 @@ func (s *Store) ScheduleCFP(ctx context.Context, closes time.Time) error {
 func (s *Store) CFPHandlers(c CFPControl, now func() time.Time) map[string]JobHandler {
 	return map[string]JobHandler{
 		JobCFPClose: func(ctx context.Context, j Job) error {
-			// The date may have moved after the job was claimed.
-			if at := c.CFPClosesAt(); at.IsZero() || at.After(now()) {
+			// The date may have moved after the job was claimed: a later one
+			// means run again then (Schedule skipped this job while it ran).
+			at := c.CFPClosesAt()
+			switch {
+			case at.IsZero():
 				return nil
+			case at.After(now()):
+				return Moved{At: at}
 			}
 			return c.CloseCFP(ctx)
 		},
@@ -286,6 +335,9 @@ func (s *Store) CFPHandlers(c CFPControl, now func() time.Time) map[string]JobHa
 			at := c.CFPClosesAt()
 			if at.IsZero() || !at.After(now()) {
 				return nil
+			}
+			if due := at.Add(-remindBefore); due.After(now()) {
+				return Moved{At: due} // the closing moved later since this was planned
 			}
 			_, err := s.RemindCFPClosing(ctx, at)
 			return err

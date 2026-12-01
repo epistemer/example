@@ -179,10 +179,15 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	h.Routes = handlers.NewTable(adminroutes.Routes, apiroutes.Routes)
 	h.Palette = h.NewPalette()
 
+	// The cookie-carried sites refuse an unsafe request another origin sent
+	// (Sec-Fetch-Site, then Origin), beside SameSite=Lax on every cookie. The
+	// API is out of it: it takes no ambient credentials, and a partner's
+	// request has neither header.
+	cop := http.NewCrossOriginProtection()
 	root := http.NewServeMux()
 	root.Handle(apiroutes.Prefix+"/", a.Load(auth.Bearer())(apiMux))
-	root.Handle(adminroutes.Prefix+"/", h.Flash.Middleware(a.Load(auth.Cookie())(mux)))
-	root.Handle(portalroutes.Prefix+"/", h.Flash.Middleware(a.Load(auth.Cookie())(portalMux)))
+	root.Handle(adminroutes.Prefix+"/", cop.Handler(h.Flash.Middleware(a.Load(auth.Cookie())(mux))))
+	root.Handle(portalroutes.Prefix+"/", cop.Handler(h.Flash.Middleware(a.Load(auth.Cookie())(portalMux))))
 	root.Handle(adminroutes.Prefix+"/ui/", th)
 	root.Handle(adminroutes.Prefix+"/assets/", admin.Assets())
 	root.Handle("GET /{$}", http.RedirectHandler(adminroutes.Dashboard().URL(), http.StatusSeeOther))
