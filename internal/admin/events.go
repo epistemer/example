@@ -417,6 +417,11 @@ func (h *H) EventsStatus(w http.ResponseWriter, r *http.Request, id ids.EventID,
 //h:desc Delete an event
 func (h *H) EventsDelete(w http.ResponseWriter, r *http.Request, id ids.EventID) error {
 	ctx := r.Context()
+	// A dangerous action: a second-factor proof from the last few minutes,
+	// else a step-up first (no //h: directive asks for auth.Within: F52).
+	if stale, err := h.requireFresh(w, r, adminroutes.Events().URL()); stale || err != nil {
+		return err
+	}
 	rows, _, err := h.Store.ListEventView(ctx, eventByID(id))
 	if err != nil {
 		return err

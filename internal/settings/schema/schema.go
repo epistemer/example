@@ -42,7 +42,7 @@ var DB = dsl.Group("db", "Database",
 // satisfy auth.Config, theme.Config, i18n.Config, messages.Config and
 // wire.EmailConfig.
 var (
-	Auth     = authschema.Group()
+	Auth     = authschema.Group(authschema.Passkey(), authschema.OIDC())
 	Theme    = themeschema.Group()
 	I18n     = i18nschema.Group()
 	Messages = messagesschema.GroupWith(messagesschema.Defaults{
@@ -63,6 +63,12 @@ var CFP = dsl.Group("cfp", "Call for papers",
 	dsl.Duration("default_duration", "Length a new talk starts at").Default(30*time.Minute).Range(5*time.Minute, 4*time.Hour).Mutable(),
 ).GoName("CFP")
 
+// Security holds the one setting step-up reads.
+var Security = dsl.Group("security", "Security",
+	dsl.Duration("step_up_window", "How long a proof of the second factor stays fresh for dangerous actions").
+		Default(5*time.Minute).Range(time.Second, time.Hour),
+)
+
 // Demo seeds an organiser who holds every permission.
 var Demo = dsl.Group("demo", "Demo data",
 	dsl.String("email", "Organiser's email address").Default("ada@confab.example"),
@@ -71,14 +77,14 @@ var Demo = dsl.Group("demo", "Demo data",
 )
 
 var App = dsl.App("confab", "Confab, a conference organiser's back office",
-	Log, Server, Storage, DB, Auth, Theme, I18n, Messages, CFP, Demo).
+	Log, Server, Storage, DB, Auth, Security, Theme, I18n, Messages, CFP, Demo).
 	ConfigFile("confab", ".").
 	Global(Log).
 	Store(bolt).
 	Labels()
 
 var (
-	Serve   = dsl.Command("Serve").Uses(Server, Storage, DB, Auth, Theme, I18n, Messages, CFP)
+	Serve   = dsl.Command("Serve").Uses(Server, Storage, DB, Auth, Security, Theme, I18n, Messages, CFP)
 	Migrate = dsl.Command("Migrate").Uses(DB)
 	Seed    = dsl.Command("Seed").Uses(Storage, DB, Auth, Messages, Demo).WithStore()
 )

@@ -235,6 +235,111 @@
           },
           "type": "object"
         },
+        "oidc": {
+          "additionalProperties": false,
+          "description": "Sign-in with an OpenID Connect provider",
+          "properties": {
+            "client_id": {
+              "description": "Client ID the provider gave the app",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "client_secret": {
+              "description": "Client secret; empty for a public client",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "issuer": {
+              "description": "Provider's issuer URL",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "provider": {
+              "description": "Provider's name, as in its sign-in method oidc_<provider>",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "redirect_url": {
+              "description": "Callback URL the provider redirects to",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "scopes": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Scopes beyond openid; email and profile when empty"
+            },
+            "two_factors": {
+              "description": "The provider's sign-in counts as two factors",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "passkey": {
+          "additionalProperties": false,
+          "description": "Passkeys",
+          "properties": {
+            "domain": {
+              "description": "Domain passkeys are bound to: the site's, without scheme or port",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "origins": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Origins passkeys may be used from; https://<domain> when empty"
+            }
+          },
+          "type": "object"
+        },
         "password": {
           "additionalProperties": false,
           "description": "Passwords",
@@ -798,6 +903,29 @@
             }
           },
           "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "security": {
+      "additionalProperties": false,
+      "description": "Security",
+      "properties": {
+        "step_up_window": {
+          "anyOf": [
+            {
+              "pattern": "^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$",
+              "type": "string"
+            },
+            {
+              "const": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "5m0s",
+          "description": "How long a proof of the second factor stays fresh for dangerous actions"
         }
       },
       "type": "object"

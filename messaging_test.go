@@ -28,12 +28,17 @@ func TestSignInCodeReachesOutboxDir(t *testing.T) {
 	out := filepath.Join(tmp, "outbox")
 	ctx := context.Background()
 	s, err := settings.LoadServe(ctx, cfgx.WithArgs(), cfgx.WithEnv(map[string]string{
-		"CONFAB_STORAGE_BOLT":      filepath.Join(tmp, "confab.db"),
-		"CONFAB_DB_URL":            "postgres://unused",
-		"CONFAB_AUTH_ISSUER":       "Confab",
-		"CONFAB_AUTH_SECRET":       "test-only-secret-test-only-secret-0123456789",
-		"CONFAB_MESSAGES_DIR_PATH": out,
-		"CONFAB_MESSAGES_OUTBOX":   filepath.Join(tmp, "messages.db"),
+		"CONFAB_STORAGE_BOLT":           filepath.Join(tmp, "confab.db"),
+		"CONFAB_DB_URL":                 "postgres://unused",
+		"CONFAB_AUTH_ISSUER":            "Confab",
+		"CONFAB_AUTH_SECRET":            "test-only-secret-test-only-secret-0123456789",
+		"CONFAB_AUTH_PASSKEY_DOMAIN":    "localhost",
+		"CONFAB_AUTH_OIDC_PROVIDER":     "local",
+		"CONFAB_AUTH_OIDC_ISSUER":       "http://localhost:9000",
+		"CONFAB_AUTH_OIDC_CLIENT_ID":    "confab",
+		"CONFAB_AUTH_OIDC_REDIRECT_URL": "http://localhost:8080/admin/sign-in/oidc/callback",
+		"CONFAB_MESSAGES_DIR_PATH":      out,
+		"CONFAB_MESSAGES_OUTBOX":        filepath.Join(tmp, "messages.db"),
 	}))
 	if err != nil {
 		t.Fatal(err)

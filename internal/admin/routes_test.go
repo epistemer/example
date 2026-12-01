@@ -16,6 +16,9 @@ import (
 func TestPublicRoutes(t *testing.T) {
 	handlerstest.AssertPublic(t, adminroutes.Routes,
 		"sign_in", "sign_in.password", "sign_in.code", "sign_in.verify", "event_page", "locale",
+		// A passkey and the provider sign in without a session. The provider's
+		// callback finishes on its GET, the one exception of neozp D10.
+		"sign_in.passkey_page", "sign_in.passkey_options", "sign_in.passkey", "sign_in.oidc", "sign_in.oidc_callback",
 		// Invitation and recovery: the links' GETs write nothing, and their
 		// POSTs hold the token or the flow cookie (neozp D10).
 		"accept", "accept.start", "password", "password.set",

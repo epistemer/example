@@ -1,0 +1,166 @@
+package admin
+
+import (
+	"net/url"
+
+	"github.com/epistemer/auth"
+	"github.com/epistemer/i18n"
+	"github.com/epistemer/ui"
+	"github.com/epistemer/ui/components"
+	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/inputs"
+	"github.com/epistemer/ui/layout"
+
+	"github.com/epistemer/example/internal/admin/adminroutes"
+)
+
+// passkeyProve is a page that asks for a passkey: one button, and the status
+// line the script writes to. options and prove are the two JSON routes.
+templ passkeyProve(ask i18n.Ter, options, prove string) {
+	<div data-passkey>
+		<p>{ ask.T(ctx) }</p>
+		<button type="button" class="ui-button" data-passkey-prove={ options + "|" + prove }>{ L10nUsePasskey.T(ctx) }</button>
+		<p role="status" data-passkey-status></p>
+	</div>
+}
+
+templ passkeySignIn() {
+	<div data-passkey>
+		<button type="button" class="ui-button" data-variant="outline" data-passkey-signin={ adminroutes.SignInPasskeyOptions().URL() + "?fresh=1|" + adminroutes.SignInPasskey().URL() }>{ L10nSignInPasskey.T(ctx) }</button>
+		<p role="status" data-passkey-status></p>
+	</div>
+}
+
+templ oidcButton(provider string) {
+	<form method="post" hx-boost="false" action={ templ.SafeURL(adminroutes.SignInOIDC().URL()) }>
+		@elements.Button().Variant(elements.Outline).Submit() {
+			{ L10nSignInIdP.T(ctx, provider) }
+		}
+	</form>
+}
+
+// securityPage lists the second factors and the linked sign-ins, with a
+// form for each thing that can be added or removed.
+templ securityPage(factors []auth.FactorInfo, ids []auth.IdentityInfo, provider string) {
+	@layout.PageHeader(L10nSecurity)
+	@elements.Heading(2) {
+		{ L10nFactors.T(ctx) }
+	}
+	if len(factors) == 0 {
+		<p>{ L10nNoFactors.T(ctx) }</p>
+	}
+	@components.DetailList() {
+		for _, f := range factors {
+			@components.DetailRow(i18n.Static(f.Method)) {
+				{ f.Label }
+				<form method="post" action={ templ.SafeURL(adminroutes.AccountFactorRemove(f.ID).URL()) } class="confab-inline">
+					@elements.Button().Variant(elements.Outline).Size(elements.Small).Submit() {
+						{ L10nRemove.T(ctx) }
+					}
+				</form>
+			}
+		}
+	}
+	<form data-passkey-add data-passkey hx-boost="false" method="post" action={ templ.SafeURL(adminroutes.AccountPasskeyStart().URL()) } data-finish={ adminroutes.AccountPasskeyFinish().URL() } data-save-codes={ L10nRecoveryHelp.T(ctx) }>
+		<label>{ L10nPasskeyLabel.T(ctx) } <input class="ui-input" name="label" type="text" value="Passkey"/></label>
+		@elements.Button().Submit() {
+			{ L10nAddPasskey.T(ctx) }
+		}
+		<p role="status" data-passkey-status></p>
+	</form>
+	<form method="post" action={ templ.SafeURL(adminroutes.AccountTOTPStart().URL()) }>
+		@elements.Button().Variant(elements.Outline).Submit() {
+			{ L10nAddTOTP.T(ctx) }
+		}
+	</form>
+	@elements.Heading(2) {
+		{ L10nIdentities.T(ctx) }
+	}
+	if len(ids) == 0 {
+		<p>{ L10nNoIdentities.T(ctx) }</p>
+	}
+	@components.DetailList() {
+		for _, id := range ids {
+			@components.DetailRow(i18n.Static(id.Method)) {
+				{ id.Label }
+				<form method="post" action={ templ.SafeURL(adminroutes.AccountOIDCUnlink(id.ID).URL()) } class="confab-inline">
+					@elements.Button().Variant(elements.Outline).Size(elements.Small).Submit() {
+						{ L10nUnlink.T(ctx) }
+					}
+				</form>
+			}
+		}
+	}
+	<form method="post" hx-boost="false" action={ templ.SafeURL(adminroutes.AccountOIDCLink().URL()) }>
+		@elements.Button().Variant(elements.Outline).Submit() {
+			{ L10nLink.T(ctx, provider) }
+		}
+	</form>
+}
+
+// totpPage shows the secret and asks for the code the app then shows.
+templ totpPage(setup *auth.TOTPSetup, f *TOTPForm) {
+	@layout.PageHeader(L10nAddTOTP)
+	<p>{ L10nTOTPSecret.T(ctx) }</p>
+	<p><code id="totp-secret">{ setup.Secret }</code></p>
+	<p><a class="ui-link" href={ templ.SafeURL(setup.URI) }>{ setup.URI }</a></p>
+	<form method="post" action={ templ.SafeURL(adminroutes.AccountTOTPFinish().URL()) } novalidate>
+		@formErrors(f.Form)
+		for c := range f.Controls() {
+			@inputs.Field(c)
+		}
+		@elements.Button().Submit() {
+			{ L10nVerifyBtn.T(ctx) }
+		}
+	</form>
+}
+
+// recoveryPage shows the recovery codes once.
+templ recoveryPage(codes []string) {
+	@layout.PageHeader(L10nRecovery)
+	<p>{ L10nRecoveryHelp.T(ctx) }</p>
+	<pre id="recovery-codes">
+		for _, c := range codes {
+			{ c + "\n" }
+		}
+	</pre>
+	@elements.Button().Href(adminroutes.AccountSecurity()) {
+		{ L10nDone.T(ctx) }
+	}
+}
+
+// stepUpPage asks to start a step-up: a POST, so the GET writes nothing.
+templ stepUpPage(next string) {
+	@layout.PageHeader(L10nStepUp).Description(L10nStepUpHelp)
+	<form method="post" action={ templ.SafeURL(adminroutes.StepUpStart().URL()) }>
+		<input type="hidden" name="next" value={ next }/>
+		@elements.Button().Submit() {
+			{ L10nStepUpGo.T(ctx) }
+		}
+	</form>
+}
+
+// stepUpProofPage asks for the proof the flow offers: a passkey, an
+// authenticator code or the emailed one.
+templ stepUpProofPage(flow auth.Flow, next string, f *CodeForm) {
+	@layout.PageHeader(L10nStepUp)
+	if hasOffer(flow, auth.MethodPasskey) {
+		@passkeyProve(L10nPasskeyAsk, adminroutes.SignInPasskeyOptions().URL(), adminroutes.SignInPasskey().URL()+"?next="+url.QueryEscape(next))
+	} else {
+		<form method="post" action={ templ.SafeURL(adminroutes.StepUpVerify().URL()) } novalidate>
+			if hasOffer(flow, auth.MethodTOTP) {
+				<p>{ L10nTOTPHelp.T(ctx) }</p>
+			}
+			<input type="hidden" name="next" value={ next }/>
+			@formErrors(f.Form)
+			for c := range f.Controls() {
+				@inputs.Field(c)
+			}
+			@elements.Button().Submit() {
+				{ L10nVerifyBtn.T(ctx) }
+			}
+		</form>
+	}
+}
+
+var _ = ui.URL

@@ -765,16 +765,19 @@ a hidden field. vet, the labels and the palette know nothing of it, which is
 right for a secret (the palette must not offer it). Kept as it is, with the
 rule that the GET writes nothing (neozp D10); not worth a directive.
 
-### F50 — `Invite` answers success when the send failed (friction, low; auth) — open
+### F50 — `Invite` answers success when the send failed (friction, low; auth) — closed 2026-12-01 (by design)
 
 `Auth.Invite` returns the token and no error when `Sender.Send` fails: it
 records `message.not_sent` and leaves the delivery to an app that "delivers
-it another way" (documented). So `StaffInviteSend` flashes "An invitation was
-sent" after a send that wasn't (with no link builder, for one). The event
-is the signal; Confab has no reader for it until part C's `Recorder` page.
-
-*Would help:* nothing in auth's API (the contract is on purpose); Confab
-reads the event, in part C. Recorded so that part has its reason.
+it another way" (documented). I3's part B looked at what an app could do
+about it, and the answer is that nothing here is a defect:
+`authmessages.Sender.Send` only *queues* the message in messages' outbox, so
+it fails when the outbox can't be written (a full disk), not when a mail
+server refuses. A refused delivery happens later, in the delivery loop, and
+shows in messages' own state and events; Invite could not have known it, and
+a changed `Invite` would answer a question it can't. Confab's flash says "an
+invitation was queued" in effect; the delivery's fate belongs on the activity
+page (part C's `Recorder`), which is where F50 ends.
 
 ### F51 — one sign-in page for two populations (observation; closed)
 
@@ -783,3 +786,82 @@ is the same for the whole host), and the sign-in sends them to the portal.
 `/admin` refuses them with its 403 page, in the admin's shell. Both facts
 are right and a little odd for a person who is not staff.
 
+## I3, part B: second factors and step-up (2026-12-01)
+
+Confab's account has a security page (`/admin/account/security`) and the
+sign-in follows what a user holds: a passkey, an authenticator app (TOTP),
+or an identity at a provider, on top of the password and the emailed code.
+`internal/admin/security.go` holds the routes (`webauthn.js` the browser
+glue), `e2e/security_test.go` four browser tests: a passkey as the only
+proof and as the second one (Chrome's virtual authenticator), an
+authenticator app with a computed RFC 6238 code, a provider (a local OpenID
+Connect provider in `e2e/idp_test.go`) linked, signed in with and refused
+for a stranger, and a step-up before deleting an event once the proof is
+older than `security.step_up_window`.
+
+What each package gave, and what the app wrote:
+
+- **auth** (v0.4.0, `passkey/v0.3.0`, `oidc/v0.3.0`): the flows worked as the
+  skill says; `Flow.Offers` is the app's switch (a passkey first, else an
+  app's code, else the emailed one), and an authenticator app takes the
+  emailed code's place as the second factor on its own. The provider's
+  callback finishes a sign-in or an enrollment on its GET, with `no-store`
+  and `no-referrer` set first (neozp D10). A step-up and an enrollment both
+  start from a POST, so no GET writes.
+- **What the app wrote:** the passkey buttons' script, each route's guard
+  for the flow's purpose (`flowOf`), the choice of the next page, and the
+  redirect through the step-up.
+
+### F52 — nothing in a route's directives asks for a fresh proof (friction, medium; handlers)
+
+`auth.Within(d)` is a `Requirement` for `Require`, but a route's
+`//h:` directives name a permission and a level (`//h:auth session`), not a
+window. So the delete's handler asks `h.Auth.Check(ctx, auth.Within(...))`
+itself, and turns `ErrStale` into a redirect to the step-up: the same three
+lines wherever a dangerous action sits, and the one that gets forgotten. A
+Decision on the board; the default is `//h:within 5m`, which `authguard`
+turns into `Within`, with the app's error page redirecting `ErrStale` to its
+step-up, as it already does for `ErrNoSession`.
+
+*Would help:* `//h:within <duration>` (or the window in the permission's
+declaration), generated into the route table, `vet`ted, and in
+`authguard`'s `Admit` so ui's actions can show a "confirm it's you" state.
+
+### F53 — a boosted `<body>` submits a script-owned form twice (friction, low; ui, htmz) — closed 2026-12-01
+
+The shell sets `hx-boost` on `<body>`, which htmz applies to every form. A
+form the page's own script submits (the passkey one, which needs
+`navigator.credentials` between two POSTs) was also posted by htmz, so two
+enrollment flows started and the second overwrote the first's cookie. The
+same boost would send a provider's redirect through `fetch`, which the
+provider's host refuses. The fix is `hx-boost="false"` on such a form
+(three here), which ui's skill now says: a form a script owns, or whose
+answer leaves the site, opts out of the boost. No API change.
+
+### F54 — an app writes the WebAuthn glue and the QR code itself (friction, medium; auth/passkey, ui)
+
+`webauthn.js` is 70 lines every app with passkeys would write: three calls
+(options, `navigator.credentials.get/create`, post the answer), the JSON
+helpers, and a status line. An authenticator app's enrollment page shows
+the secret and the `otpauth://` link and no QR code, since auth leaves the
+drawing to the app (documented in its "Out of v0.3"). Neither is a bug.
+They are the two things between "auth supports passkeys and TOTP" and "a
+page that does": a Decision on the board; the default is auth/passkey
+embedding the script (`passkey.Script`, served by the app) with a stable data
+attribute contract, and ui shipping a `components.QR`.
+
+### F55 — the first proof's flow needs an app-side switch (observation; auth)
+
+After a password, a provider or a passkey the app asks `Flow` what comes
+next and writes the same switch each time: verified, so finish; a passkey is
+offered, so ask for it; an authenticator app, so its code; an address, so
+send a code. `afterFirst` is that switch (and auth's own `examples/shop`
+has it). Right as an API, since the pages differ per app. Recorded as
+the place a helper (`Flow.Next()`) would go if a second app asks.
+
+### F37, again (three more times, I3 part B)
+
+Three new routes' links in the same edit as their directives failed
+`handlers gen` again, and the generate dance (stub the links, generate,
+put them back) is a script of 20 lines in `/tmp`. The ask of F37 stands,
+and it is now the most repeated finding of the iteration.

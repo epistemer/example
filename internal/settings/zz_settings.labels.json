@@ -350,6 +350,84 @@
       "var": "L10nAuthCookieInsecure"
     },
     {
+      "key": "settings.auth.passkey",
+      "path": "auth.passkey",
+      "text": "Passkeys",
+      "var": "L10nAuthPasskey"
+    },
+    {
+      "key": "settings.auth.passkey.domain",
+      "path": "auth.passkey.domain",
+      "text": "Domain passkeys are bound to: the site's, without scheme or port",
+      "var": "L10nAuthPasskeyDomain"
+    },
+    {
+      "key": "settings.auth.passkey.origins",
+      "path": "auth.passkey.origins",
+      "text": "Origins passkeys may be used from; https://<domain> when empty",
+      "var": "L10nAuthPasskeyOrigins"
+    },
+    {
+      "key": "settings.auth.oidc",
+      "path": "auth.oidc",
+      "text": "Sign-in with an OpenID Connect provider",
+      "var": "L10nAuthOIDC"
+    },
+    {
+      "key": "settings.auth.oidc.provider",
+      "path": "auth.oidc.provider",
+      "text": "Provider's name, as in its sign-in method oidc_<provider>",
+      "var": "L10nAuthOIDCProvider"
+    },
+    {
+      "key": "settings.auth.oidc.issuer",
+      "path": "auth.oidc.issuer",
+      "text": "Provider's issuer URL",
+      "var": "L10nAuthOIDCIssuer"
+    },
+    {
+      "key": "settings.auth.oidc.client_id",
+      "path": "auth.oidc.client_id",
+      "text": "Client ID the provider gave the app",
+      "var": "L10nAuthOIDCClientID"
+    },
+    {
+      "key": "settings.auth.oidc.client_secret",
+      "path": "auth.oidc.client_secret",
+      "text": "Client secret; empty for a public client",
+      "var": "L10nAuthOIDCClientSecret"
+    },
+    {
+      "key": "settings.auth.oidc.redirect_url",
+      "path": "auth.oidc.redirect_url",
+      "text": "Callback URL the provider redirects to",
+      "var": "L10nAuthOIDCRedirectURL"
+    },
+    {
+      "key": "settings.auth.oidc.scopes",
+      "path": "auth.oidc.scopes",
+      "text": "Scopes beyond openid; email and profile when empty",
+      "var": "L10nAuthOIDCScopes"
+    },
+    {
+      "key": "settings.auth.oidc.two_factors",
+      "path": "auth.oidc.two_factors",
+      "text": "The provider's sign-in counts as two factors",
+      "var": "L10nAuthOIDCTwoFactors"
+    },
+    {
+      "key": "settings.security",
+      "path": "security",
+      "text": "Security",
+      "var": "L10nSecurity"
+    },
+    {
+      "key": "settings.security.step_up_window",
+      "path": "security.step_up_window",
+      "text": "How long a proof of the second factor stays fresh for dangerous actions",
+      "var": "L10nSecurityStepUpWindow"
+    },
+    {
       "key": "settings.theme",
       "path": "theme",
       "text": "Theme",
