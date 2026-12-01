@@ -98,7 +98,7 @@ func TestAPIKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitFor(t, ctx, `/^api-keys-row-[0-9]+$/.test((document.querySelector("[id^=api-keys-row-]") || {}).id || "")`)
-	if page := text(t, ctx); strings.Contains(page, key) || strings.Contains(page, strings.Split(key, "_")[2]) {
+	if page := text(t, ctx); strings.Contains(page, key) || strings.Contains(page, strings.SplitN(key, "_", 3)[2]) {
 		t.Fatalf("the listing shows the secret:\n%s", page)
 	}
 	if got, _ := chromedp.Run(ctx, chromedp.Evaluate[bool](`!!document.getElementById('new-api-key')`)); got {
