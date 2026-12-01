@@ -21,11 +21,13 @@ import (
 	"github.com/epistemer/handlers"
 	"github.com/epistemer/handlers/middleware"
 	"github.com/epistemer/i18n"
+	"github.com/epistemer/models/listing"
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/inputs"
 	"github.com/epistemer/ui/palette"
+	"github.com/epistemer/ui/remote"
 	"github.com/epistemer/ui/tables"
 	"github.com/epistemer/ui/theme"
 
@@ -54,6 +56,11 @@ type H struct {
 	// The talks table filters by speaker through a Labeler that reads the
 	// database, so Check builds it at startup, once the store exists, as
 	// ui documents for tables with remote filters (findings F11).
+	// The speaker record type's remote source (ui/remote): the labeler of the
+	// talk form's select and the talks table's filter, and the search handler.
+	speakersOnce sync.Once
+	speakers     *remote.Source[models.SpeakerView]
+
 	talksOnce sync.Once
 	talks     *tables.Table[models.TalkView]
 	talksView *components.TableView[models.TalkView]
@@ -119,7 +126,7 @@ func (h *H) NewPalette() *palette.Palette {
 		Go:     func(key string) handlers.Link { return adminroutes.PaletteGo(key) },
 	},
 		palette.Labels("events.search", eventLabels{h.Store}),
-		palette.Labels("speakers.search", speakerLabels{h.Store}),
+		palette.Labels("speakers.search", h.speakerSource()),
 		palette.Labels("locales.search", localeLabels{h.Tr}),
 		palette.Page(func(r *http.Request, title i18n.Ter, body templ.Component) templ.Component {
 			return shell(h, r, title, body)
@@ -185,4 +192,16 @@ func deref[T any](p *T) T {
 		return z
 	}
 	return *p
+}
+
+// speakerSource is the speaker type's remote source, built once the store
+// exists: one declaration answers the search, and labels an id for the form,
+// the table's filter and the palette (ui A11, findings F11).
+func (h *H) speakerSource() *remote.Source[models.SpeakerView] {
+	h.speakersOnce.Do(func() {
+		h.speakers = remote.New(func(ctx context.Context, src listing.Source) ([]models.SpeakerView, int64, error) {
+			return h.Store.ListSpeakerView(ctx, src)
+		}, sc.ID, sc.Name).Search(sc.Name, sc.Email)
+	})
+	return h.speakers
 }

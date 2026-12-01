@@ -362,3 +362,98 @@ func TestAddingAFactorNeedsAFreshProof(t *testing.T) {
 		t.Errorf("a stale session was shown the authenticator's secret:\n%s", s)
 	}
 }
+
+// TestRecoveryCodeAndDevices covers what auth ships and Confab hadn't used
+// (neozp D2, iteration 5): a recovery code as the way past a lost second
+// factor (good once), and the page of remembered browsers, where one is
+// forgotten.
+func TestRecoveryCodeAndDevices(t *testing.T) {
+	a := start(t)
+	ctx := browser(t)
+	signIn(t, ctx, a)
+
+	// Enrol an authenticator app, and keep the codes shown once.
+	if err := chromedp.Do(ctx,
+		chromedp.Navigate(a.URL+"/admin/account/security"),
+		chromedp.WaitVisible(`form[action="/admin/account/totp"] button[type=submit]`),
+		chromedp.Click(`form[action="/admin/account/totp"] button[type=submit]`),
+		chromedp.WaitVisible(`#totp-secret`),
+	); err != nil {
+		t.Fatal(err)
+	}
+	secret, err := chromedp.Run(ctx, chromedp.Evaluate[string](`document.getElementById('totp-secret').textContent`))
+	if err != nil || secret == "" {
+		t.Fatalf("no TOTP secret: %v", err)
+	}
+	if err := chromedp.Do(ctx,
+		chromedp.SendKeys(`input[name=code]`, totp(t, secret, time.Now())),
+		chromedp.Click(`form[action="/admin/account/totp/finish"] button[type=submit]`),
+		chromedp.WaitVisible(`#recovery-codes`),
+	); err != nil {
+		t.Fatal(err)
+	}
+	shown, err := chromedp.Run(ctx, chromedp.Evaluate[string](`document.getElementById('recovery-codes').textContent`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	codes := strings.Fields(shown)
+	if len(codes) < 2 {
+		t.Fatalf("expected recovery codes, got %q", shown)
+	}
+
+	// A lost authenticator: the password, then a recovery code.
+	useRecovery := func(code string) {
+		t.Helper()
+		signOut(t, ctx, a)
+		passwordStep(t, ctx, a)
+		if err := chromedp.Do(ctx,
+			chromedp.WaitVisible(`input[name=recovery_code]`),
+			chromedp.SendKeys(`input[name=recovery_code]`, code),
+			chromedp.Click(`form[action="/admin/sign-in/recovery"] button[type=submit]`),
+		); err != nil {
+			t.Fatal(err)
+		}
+	}
+	useRecovery(codes[0])
+	dashboard(t, ctx)
+
+	// The same code is spent: it is refused, and the page stays on sign-in.
+	useRecovery(codes[0])
+	waitFor(t, ctx, `document.body.innerText.includes('Error:') && location.pathname.startsWith('/admin/sign-in')`)
+	if got := text(t, ctx); strings.Contains(got, "Welcome back") {
+		t.Fatalf("a spent recovery code signed in:\n%s", got)
+	}
+
+	// A browser the person chose to remember is listed, and forgetting it
+	// brings the second proof back. (The refused code left nobody signed in.)
+	passwordStep(t, ctx, a)
+	waitFor(t, ctx, `!!document.querySelector('input[name=code]') || document.title === 'Dashboard'`)
+	if err := chromedp.Do(ctx,
+		chromedp.WaitVisible(`input[name=code]`),
+		chromedp.SendKeys(`input[name=code]`, totp(t, secret, time.Now().Add(30*time.Second))),
+		chromedp.Click(`input[name=remember]`),
+		chromedp.Click(`form[action="/admin/sign-in/code"] button[type=submit]`),
+	); err != nil {
+		t.Fatal(err)
+	}
+	dashboard(t, ctx)
+	if err := chromedp.Do(ctx,
+		chromedp.Navigate(a.URL+"/admin/account/security"),
+		chromedp.WaitVisible(`form[action$="/forget"] button`),
+	); err != nil {
+		t.Fatal(err)
+	}
+	if s := text(t, ctx); !strings.Contains(s, "Remembered browsers") {
+		t.Fatalf("no devices section:\n%s", s)
+	}
+	if err := chromedp.Do(ctx, chromedp.Click(`form[action$="/forget"] button`)); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctx, `document.body.innerText.includes('The browser was forgotten.') || document.body.innerText.includes('No browser is remembered')`)
+	signOut(t, ctx, a)
+	passwordStep(t, ctx, a)
+	// Forgotten: the second proof is asked for again.
+	if err := chromedp.Do(ctx, chromedp.WaitVisible(`input[name=code]`)); err != nil {
+		t.Fatalf("a forgotten browser skipped the second proof: %v", err)
+	}
+}

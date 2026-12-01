@@ -77,6 +77,8 @@ var (
 	L10nAccountTOTPFinish       = i18n.Key("route.account.totp_finish", "Check the first authenticator code")
 	L10nAccountFactorRemove     = i18n.Key("route.account.factor_remove", "Remove a second factor")
 	L10nAccountFactorRemoveId   = i18n.Key("route_param.account.factor_remove.id", "Factor")
+	L10nAccountDeviceForget     = i18n.Key("route.account.device_forget", "Forget a remembered browser")
+	L10nAccountDeviceForgetId   = i18n.Key("route_param.account.device_forget.id", "Device")
 	L10nAccountOIDCLink         = i18n.Key("route.account.oidc_link", "Link the identity provider to your account")
 	L10nAccountOIDCUnlink       = i18n.Key("route.account.oidc_unlink", "Unlink a sign-in")
 	L10nAccountOIDCUnlinkId     = i18n.Key("route_param.account.oidc_unlink.id", "Identity")
@@ -88,6 +90,7 @@ var (
 	L10nSignInPassword          = i18n.Key("route.sign_in.password", "Check a password")
 	L10nSignInCode              = i18n.Key("route.sign_in.code", "Enter the emailed code")
 	L10nSignInVerify            = i18n.Key("route.sign_in.verify", "Check the emailed code")
+	L10nSignInRecovery          = i18n.Key("route.sign_in.recovery", "Sign in with a recovery code")
 	L10nSignOut                 = i18n.Key("route.sign_out", "Sign out")
 	L10nSpeakers                = i18n.Key("route.speakers", "Speakers")
 	L10nSpeakersSearch          = i18n.Key("route.speakers.search", "Find a speaker")
@@ -200,6 +203,8 @@ var l10n = map[string]i18n.TKer{
 	"route.account.totp_finish":             L10nAccountTOTPFinish,
 	"route.account.factor_remove":           L10nAccountFactorRemove,
 	"route_param.account.factor_remove.id":  L10nAccountFactorRemoveId,
+	"route.account.device_forget":           L10nAccountDeviceForget,
+	"route_param.account.device_forget.id":  L10nAccountDeviceForgetId,
 	"route.account.oidc_link":               L10nAccountOIDCLink,
 	"route.account.oidc_unlink":             L10nAccountOIDCUnlink,
 	"route_param.account.oidc_unlink.id":    L10nAccountOIDCUnlinkId,
@@ -211,6 +216,7 @@ var l10n = map[string]i18n.TKer{
 	"route.sign_in.password":                L10nSignInPassword,
 	"route.sign_in.code":                    L10nSignInCode,
 	"route.sign_in.verify":                  L10nSignInVerify,
+	"route.sign_in.recovery":                L10nSignInRecovery,
 	"route.sign_out":                        L10nSignOut,
 	"route.speakers":                        L10nSpeakers,
 	"route.speakers.search":                 L10nSpeakersSearch,

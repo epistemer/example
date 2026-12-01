@@ -434,6 +434,18 @@
       "var": "L10nAccountFactorRemoveId"
     },
     {
+      "key": "route.account.device_forget",
+      "path": "route.account.device_forget",
+      "text": "Forget a remembered browser",
+      "var": "L10nAccountDeviceForget"
+    },
+    {
+      "key": "route_param.account.device_forget.id",
+      "path": "route_param.account.device_forget.id",
+      "text": "Device",
+      "var": "L10nAccountDeviceForgetId"
+    },
+    {
       "key": "route.account.oidc_link",
       "path": "route.account.oidc_link",
       "text": "Link the identity provider to your account",
@@ -498,6 +510,12 @@
       "path": "route.sign_in.verify",
       "text": "Check the emailed code",
       "var": "L10nSignInVerify"
+    },
+    {
+      "key": "route.sign_in.recovery",
+      "path": "route.sign_in.recovery",
+      "text": "Sign in with a recovery code",
+      "var": "L10nSignInRecovery"
     },
     {
       "key": "route.sign_out",

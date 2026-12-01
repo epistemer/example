@@ -60,7 +60,7 @@ templ signInBody(f *SignInForm, provider string) {
 	@oidcButton(provider)
 }
 
-templ codeForm(f *CodeForm, totp bool) {
+templ codeForm(f *CodeForm, totp bool, rec *RecoveryForm) {
 	<form method="post" action={ templ.SafeURL(adminroutes.SignInVerify().URL()) } novalidate>
 		if totp {
 			<p>{ L10nTOTPHelp.T(ctx) }</p>
@@ -73,8 +73,20 @@ templ codeForm(f *CodeForm, totp bool) {
 			{ L10nVerifyBtn.T(ctx) }
 		}
 	</form>
+	if rec != nil {
+		<form method="post" action={ templ.SafeURL(adminroutes.SignInRecovery().URL()) } novalidate>
+			<p>{ L10nRecoveryAsk.T(ctx) }</p>
+			@formErrors(rec.Form)
+			for c := range rec.Controls() {
+				@inputs.Field(c)
+			}
+			@elements.Button().Variant(elements.Outline).Submit() {
+				{ L10nRecoveryBtn.T(ctx) }
+			}
+		</form>
+	}
 }
 
-templ codePage(r *http.Request, f *CodeForm, totp bool) {
-	@authPage(r, adminroutes.L10nSignInCode, codeForm(f, totp))
+templ codePage(r *http.Request, f *CodeForm, totp bool, rec *RecoveryForm) {
+	@authPage(r, adminroutes.L10nSignInCode, codeForm(f, totp, rec))
 }

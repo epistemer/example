@@ -891,6 +891,29 @@
       ]
     },
     {
+      "key": "account.device_forget",
+      "method": "POST",
+      "pattern": "/account/devices/{id}/forget",
+      "name": "AccountDeviceForget",
+      "var": "L10nAccountDeviceForget",
+      "text": "Forget a remembered browser",
+      "auth": "session",
+      "view": false,
+      "search": false,
+      "params": [
+        {
+          "name": "id",
+          "go": "id",
+          "var": "L10nAccountDeviceForgetId",
+          "type": "string",
+          "import": "",
+          "parse": "string",
+          "kind": "segment",
+          "label": "Device"
+        }
+      ]
+    },
+    {
       "key": "account.oidc_link",
       "method": "POST",
       "pattern": "/account/oidc",
@@ -1016,6 +1039,18 @@
       "name": "SignInVerify",
       "var": "L10nSignInVerify",
       "text": "Check the emailed code",
+      "auth": "public",
+      "view": false,
+      "search": false,
+      "params": []
+    },
+    {
+      "key": "sign_in.recovery",
+      "method": "POST",
+      "pattern": "/sign-in/recovery",
+      "name": "SignInRecovery",
+      "var": "L10nSignInRecovery",
+      "text": "Sign in with a recovery code",
       "auth": "public",
       "view": false,
       "search": false,

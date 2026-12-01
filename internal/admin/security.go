@@ -31,33 +31,39 @@ import (
 // (neozp D10).
 
 var (
-	L10nSecurity      = i18n.Key("page.security.title", "Security")
-	L10nFactors       = i18n.Key("page.security.factors", "Second factors")
-	L10nNoFactors     = i18n.Key("page.security.no_factors", "No second factor yet: sign-in asks for an emailed code.")
-	L10nAddPasskey    = i18n.Key("page.security.add_passkey", "Add a passkey")
-	L10nPasskeyLabel  = i18n.Key("page.security.passkey_label", "Name for this passkey")
-	L10nAddTOTP       = i18n.Key("page.security.add_totp", "Add an authenticator app")
-	L10nRemove        = i18n.Key("page.security.remove", "Remove")
-	L10nIdentities    = i18n.Key("page.security.identities", "Linked sign-ins")
-	L10nNoIdentities  = i18n.Key("page.security.no_identities", "No identity provider is linked.")
-	L10nLink          = i18n.Key("page.security.link", "Link %s")
-	L10nUnlink        = i18n.Key("page.security.unlink", "Unlink")
-	L10nSignInPasskey = i18n.Key("page.sign_in.passkey", "Sign in with a passkey")
-	L10nSignInIdP     = i18n.Key("page.sign_in.idp", "Sign in with %s")
-	L10nUsePasskey    = i18n.Key("page.sign_in.use_passkey", "Use your passkey")
-	L10nPasskeyAsk    = i18n.Key("page.sign_in.passkey_ask", "Confirm it's you with a passkey.")
-	L10nTOTPHelp      = i18n.Key("page.sign_in.totp_help", "Enter the code your authenticator app shows.")
-	L10nTOTPSecret    = i18n.Key("page.security.totp_secret", "Add this key to your authenticator app, then enter the code it shows.")
-	L10nRecovery      = i18n.Key("page.security.recovery", "Recovery codes")
-	L10nRecoveryHelp  = i18n.Key("page.security.recovery_help", "Keep these somewhere safe: each works once, and they're shown only now.")
-	L10nDone          = i18n.Key("page.security.done", "Done")
-	L10nStepUp        = i18n.Key("page.step_up.title", "Confirm it's you")
-	L10nStepUpHelp    = i18n.Key("page.step_up.help", "This needs a recent proof of your second factor.")
-	L10nStepUpGo      = i18n.Key("page.step_up.go", "Continue")
-	L10nFactorAdded   = i18n.Key("page.security.factor_added", "The second factor was added.")
-	L10nFactorGone    = i18n.Key("page.security.factor_removed", "The second factor was removed.")
-	L10nLinked        = i18n.Key("page.security.linked", "The sign-in was linked.")
-	L10nUnlinked      = i18n.Key("page.security.unlinked", "The sign-in was unlinked.")
+	L10nSecurity        = i18n.Key("page.security.title", "Security")
+	L10nFactors         = i18n.Key("page.security.factors", "Second factors")
+	L10nNoFactors       = i18n.Key("page.security.no_factors", "No second factor yet: sign-in asks for an emailed code.")
+	L10nAddPasskey      = i18n.Key("page.security.add_passkey", "Add a passkey")
+	L10nPasskeyLabel    = i18n.Key("page.security.passkey_label", "Name for this passkey")
+	L10nAddTOTP         = i18n.Key("page.security.add_totp", "Add an authenticator app")
+	L10nRemove          = i18n.Key("page.security.remove", "Remove")
+	L10nIdentities      = i18n.Key("page.security.identities", "Linked sign-ins")
+	L10nNoIdentities    = i18n.Key("page.security.no_identities", "No identity provider is linked.")
+	L10nLink            = i18n.Key("page.security.link", "Link %s")
+	L10nUnlink          = i18n.Key("page.security.unlink", "Unlink")
+	L10nSignInPasskey   = i18n.Key("page.sign_in.passkey", "Sign in with a passkey")
+	L10nSignInIdP       = i18n.Key("page.sign_in.idp", "Sign in with %s")
+	L10nUsePasskey      = i18n.Key("page.sign_in.use_passkey", "Use your passkey")
+	L10nPasskeyAsk      = i18n.Key("page.sign_in.passkey_ask", "Confirm it's you with a passkey.")
+	L10nTOTPHelp        = i18n.Key("page.sign_in.totp_help", "Enter the code your authenticator app shows.")
+	L10nTOTPSecret      = i18n.Key("page.security.totp_secret", "Add this key to your authenticator app, then enter the code it shows.")
+	L10nRecovery        = i18n.Key("page.security.recovery", "Recovery codes")
+	L10nRecoveryHelp    = i18n.Key("page.security.recovery_help", "Keep these somewhere safe: each works once, and they're shown only now.")
+	L10nDone            = i18n.Key("page.security.done", "Done")
+	L10nDevices         = i18n.Key("page.security.devices", "Remembered browsers")
+	L10nNoDevices       = i18n.Key("page.security.no_devices", "No browser is remembered: every sign-in asks for a second proof.")
+	L10nDeviceUsed      = i18n.Key("page.security.device_used", "Last used")
+	L10nDeviceUntil     = i18n.Key("page.security.device_until", "Remembered until")
+	L10nForget          = i18n.Key("page.security.forget", "Forget")
+	L10nDeviceForgotten = i18n.Key("page.security.device_forgotten", "The browser was forgotten.")
+	L10nStepUp          = i18n.Key("page.step_up.title", "Confirm it's you")
+	L10nStepUpHelp      = i18n.Key("page.step_up.help", "This needs a recent proof of your second factor.")
+	L10nStepUpGo        = i18n.Key("page.step_up.go", "Continue")
+	L10nFactorAdded     = i18n.Key("page.security.factor_added", "The second factor was added.")
+	L10nFactorGone      = i18n.Key("page.security.factor_removed", "The second factor was removed.")
+	L10nLinked          = i18n.Key("page.security.linked", "The sign-in was linked.")
+	L10nUnlinked        = i18n.Key("page.security.unlinked", "The sign-in was unlinked.")
 
 	ErrNoIdentity = errors.Key("errors.confab.no_identity", "no account is linked to that sign-in", errors.NotFound)
 )
@@ -341,7 +347,11 @@ func (h *H) AccountSecurity(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return h.page(w, r, http.StatusOK, L10nSecurity, securityPage(factors, ids, h.provider()))
+	devices, err := h.Auth.Devices(ctx, sess.User)
+	if err != nil {
+		return err
+	}
+	return h.page(w, r, http.StatusOK, L10nSecurity, securityPage(factors, ids, h.provider(), devices))
 }
 
 //h:key account.passkey_start
@@ -493,6 +503,22 @@ func (h *H) AccountFactorRemove(w http.ResponseWriter, r *http.Request, id strin
 		return err
 	}
 	return h.back(w, r, L10nFactorGone)
+}
+
+//h:key account.device_forget
+//h:method POST
+//h:path /account/devices/{id}/forget
+//h:auth session
+//h:param id label Device
+//h:desc Forget a remembered browser
+func (h *H) AccountDeviceForget(w http.ResponseWriter, r *http.Request, id string) error {
+	sess, _ := auth.From(r.Context())
+	// ForgetDevice takes the user too, so an id from the request can't reach
+	// someone else's browser.
+	if err := h.Auth.ForgetDevice(r.Context(), sess.User, auth.DeviceID(id)); err != nil {
+		return err
+	}
+	return h.back(w, r, L10nDeviceForgotten)
 }
 
 //h:key account.oidc_link

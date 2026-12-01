@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"slices"
 	"testing"
 	"time"
@@ -14,9 +15,10 @@ import (
 func TestFormsAreLabelled(t *testing.T) {
 	formstest.AssertLabelled(t, NewSignInForm().Form)
 	formstest.AssertLabelled(t, NewCodeForm().Form)
+	formstest.AssertLabelled(t, NewRecoveryForm().Form)
 	formstest.AssertLabelled(t, NewEventForm().Form)
 	formstest.AssertLabelled(t, NewSpeakerForm(nil, nil).Form)
-	formstest.AssertLabelled(t, NewTalkForm(nil, speakerLabels{}, nil).Form)
+	formstest.AssertLabelled(t, NewTalkForm(nil, noLabels{}, nil).Form)
 	formstest.AssertLabelled(t, NewImportForm().Form)
 	formstest.AssertLabelled(t, NewSettingsForm().Form)
 	formstest.AssertLabelled(t, NewMoveForm().Form)
@@ -92,7 +94,7 @@ func TestEventFormPostCodeFollowsTheCountry(t *testing.T) {
 func TestTalkFormSeatsOnlyForWorkshops(t *testing.T) {
 	base := "event=1&speaker=2&title=Hello there&level=beginner&duration=30" +
 		"&abstract=" + "An abstract long enough to pass the rule of fifty characters."
-	f := NewTalkForm(eventOptions([]models.ListEventOptionsRow{{ID: 1, Name: "E"}}), speakerLabels{}, nil)
+	f := NewTalkForm(eventOptions([]models.ListEventOptionsRow{{ID: 1, Name: "E"}}), noLabels{}, nil)
 	if !formstest.Submit(t, t.Context(), f.Form, base+"&format=talk&seats=7") {
 		t.Fatalf("errors: %v", formstest.Errors(f.Form))
 	}
@@ -103,7 +105,7 @@ func TestTalkFormSeatsOnlyForWorkshops(t *testing.T) {
 		t.Errorf("duration = %v, want 30m (As(minutes))", f.Duration.Value())
 	}
 
-	f = NewTalkForm(eventOptions([]models.ListEventOptionsRow{{ID: 1, Name: "E"}}), speakerLabels{}, nil)
+	f = NewTalkForm(eventOptions([]models.ListEventOptionsRow{{ID: 1, Name: "E"}}), noLabels{}, nil)
 	formstest.Submit(t, t.Context(), f.Form, base+"&format=workshop")
 	if got := formstest.Errors(f.Form); !slices.Contains(got, "seats: errors.forms.required") {
 		t.Errorf("errors %v lack seats", got)
@@ -113,21 +115,26 @@ func TestTalkFormSeatsOnlyForWorkshops(t *testing.T) {
 func TestTalkFormTopics(t *testing.T) {
 	base := "event=1&speaker=2&title=Hello there&level=beginner&format=talk&duration=30" +
 		"&abstract=" + "An abstract long enough to pass the rule of fifty characters."
-	f := NewTalkForm(eventOptions([]models.ListEventOptionsRow{{ID: 1, Name: "E"}}), speakerLabels{}, nil)
+	f := NewTalkForm(eventOptions([]models.ListEventOptionsRow{{ID: 1, Name: "E"}}), noLabels{}, nil)
 	if !formstest.Submit(t, t.Context(), f.Form, base+"&topics=go&topics=web") {
 		t.Fatalf("errors: %v", formstest.Errors(f.Form))
 	}
 	if got := f.Topics.Value(); !slices.Equal(got, []models.TalkTopic{models.TalkTopicGo, models.TalkTopicWeb}) {
 		t.Errorf("topics = %v", got)
 	}
-	f = NewTalkForm(eventOptions([]models.ListEventOptionsRow{{ID: 1, Name: "E"}}), speakerLabels{}, nil)
+	f = NewTalkForm(eventOptions([]models.ListEventOptionsRow{{ID: 1, Name: "E"}}), noLabels{}, nil)
 	formstest.Submit(t, t.Context(), f.Form, base+"&topics=go&topics=web&topics=data&topics=design")
 	if got := formstest.Errors(f.Form); !slices.Contains(got, "topics: errors.forms.rule.max_items") {
 		t.Errorf("errors %v lack max_items", got)
 	}
-	f = NewTalkForm(eventOptions([]models.ListEventOptionsRow{{ID: 1, Name: "E"}}), speakerLabels{}, nil)
+	f = NewTalkForm(eventOptions([]models.ListEventOptionsRow{{ID: 1, Name: "E"}}), noLabels{}, nil)
 	formstest.Submit(t, t.Context(), f.Form, base+"&topics=cobol")
 	if got := formstest.Errors(f.Form); !slices.Contains(got, "topics: errors.forms.not_an_option") {
 		t.Errorf("errors %v lack not_an_option", got)
 	}
 }
+
+// noLabels is a Labeler for forms that are only validated: nothing is labelled.
+type noLabels struct{}
+
+func (noLabels) LabelOf(context.Context, string) (string, bool, error) { return "", false, nil }

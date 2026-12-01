@@ -9,6 +9,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/epistemer/errors"
 	"github.com/epistemer/i18n"
+	"github.com/epistemer/models/listing"
 	"github.com/epistemer/models/option"
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
@@ -103,7 +104,7 @@ type TalkForm struct {
 	Slides   *forms.Field[files.Upload]
 }
 
-func NewTalkForm(events []option.SelectOption, speakers speakerLabels, slides []files.Stored) *TalkForm {
+func NewTalkForm(events []option.SelectOption, speakers listing.Labeler, slides []files.Stored) *TalkForm {
 	f := &TalkForm{Form: forms.New()}
 	f.Event = f.Number[int64]("event").Label(models.L10nTalk_EventId).Required().Options(events...)
 	f.Speaker = f.Number[int64]("speaker").Label(models.L10nTalk_SpeakerId).Required().
@@ -175,7 +176,7 @@ func (h *H) talksTable() *tables.Table[models.TalkView] {
 		h.talks = tables.New("talks", tc.ID,
 			tables.Col(tc.Title).Searchable().Sortable().Link(func(t models.TalkView) ui.Link { return adminroutes.TalksEdit(ids.TalkID(t.ID)) }),
 			tables.Col(tc.SpeakerName).Searchable().Sortable().Link(func(t models.TalkView) ui.Link { return adminroutes.SpeakersProfile(ids.SpeakerID(t.SpeakerID)) }),
-			tables.Col(tc.SpeakerID).Hidden().Filter().Remote(adminroutes.SpeakersSearch(), speakerLabels{h.Store}),
+			tables.Col(tc.SpeakerID).Hidden().Filter().Remote(adminroutes.SpeakersSearch(), h.speakerSource()),
 			tables.Col(tc.EventName).Sortable(),
 			tables.Col(tc.State).Filter(),
 			tables.Col(tc.Level).Filter(),
@@ -263,7 +264,7 @@ func (h *H) newTalkForm(ctx context.Context, talk ids.TalkID) (*TalkForm, error)
 			slides = append(slides, files.Stored{Key: f.Key, Name: f.Name, Href: adminroutes.File(f.Key)})
 		}
 	}
-	return NewTalkForm(eventOptions(evs), speakerLabels{h.Store}, slides), nil
+	return NewTalkForm(eventOptions(evs), h.speakerSource(), slides), nil
 }
 
 //h:key talks.new

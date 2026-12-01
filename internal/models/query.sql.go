@@ -789,43 +789,6 @@ func (q *Queries) RevokeAPIKey(ctx context.Context, id int64) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
-const searchSpeakers = `-- name: SearchSpeakers :many
-SELECT id, name, email FROM speaker
-WHERE name ILIKE '%' || $1::text || '%' OR email ILIKE '%' || $1::text || '%'
-ORDER BY name, id LIMIT $2
-`
-
-type SearchSpeakersParams struct {
-	Q   string
-	Lim int32
-}
-
-type SearchSpeakersRow struct {
-	ID    int64
-	Name  string
-	Email string
-}
-
-func (q *Queries) SearchSpeakers(ctx context.Context, arg SearchSpeakersParams) ([]SearchSpeakersRow, error) {
-	rows, err := q.db.Query(ctx, searchSpeakers, arg.Q, arg.Lim)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []SearchSpeakersRow
-	for rows.Next() {
-		var i SearchSpeakersRow
-		if err := rows.Scan(&i.ID, &i.Name, &i.Email); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const setEventStatus = `-- name: SetEventStatus :exec
 UPDATE event SET status = $2, version = version + 1, updated_at = now() WHERE id = $1
 `
