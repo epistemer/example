@@ -3,7 +3,6 @@ package admin
 import (
 	"net/http"
 	"regexp"
-	"slices"
 
 	"github.com/epistemer/auth"
 	"github.com/epistemer/i18n"
@@ -63,7 +62,7 @@ func NewCodeForm() *CodeForm {
 //h:auth public
 //h:desc Sign in
 func (h *H) SignIn(w http.ResponseWriter, r *http.Request) error {
-	return render(w, r, http.StatusOK, signInPage(r, NewSignInForm()))
+	return render(w, r, http.StatusOK, signInPage(r, NewSignInForm(), h.provider()))
 }
 
 //h:key sign_in.password
@@ -75,7 +74,7 @@ func (h *H) SignInPassword(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	f := NewSignInForm()
 	if !f.Submit(ctx, r) {
-		return render(w, r, http.StatusUnprocessableEntity, signInPage(r, f))
+		return render(w, r, http.StatusUnprocessableEntity, signInPage(r, f, h.provider()))
 	}
 	flow, err := h.Auth.SignIn(ctx, f.Email.Value(), auth.Cookie())
 	if err == nil {
@@ -84,18 +83,15 @@ func (h *H) SignInPassword(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		// A wrong password and an unknown address answer alike.
 		f.Fail(err)
-		return render(w, r, handlersStatus(err), signInPage(r, f))
+		return render(w, r, handlersStatus(err), signInPage(r, f, h.provider()))
 	}
-	if !flow.Verified && slices.Contains(flow.Offers, auth.MethodEmailCode) {
-		if _, err := h.Auth.Challenge(ctx, flow.Token, auth.MethodEmailCode); err != nil {
-			f.Fail(err)
-			return render(w, r, handlersStatus(err), signInPage(r, f))
-		}
-		flow.Write(w)
-		http.Redirect(w, r, adminroutes.SignInCode().URL(), http.StatusSeeOther)
-		return nil
+	to, err := h.afterFirst(w, r, flow)
+	if err != nil {
+		f.Fail(err)
+		return render(w, r, handlersStatus(err), signInPage(r, f, h.provider()))
 	}
-	return h.finish(w, r, flow.Token, false)
+	http.Redirect(w, r, to, http.StatusSeeOther)
+	return nil
 }
 
 //h:key sign_in.code
@@ -104,11 +100,12 @@ func (h *H) SignInPassword(w http.ResponseWriter, r *http.Request) error {
 //h:auth public
 //h:desc Enter the emailed code
 func (h *H) SignInCode(w http.ResponseWriter, r *http.Request) error {
-	if _, ok := auth.FlowToken(r.Context()); !ok {
+	_, flow, err := h.flowOf(r, auth.PurposeSignIn)
+	if err != nil {
 		http.Redirect(w, r, adminroutes.SignIn().URL(), http.StatusSeeOther)
 		return nil
 	}
-	return render(w, r, http.StatusOK, codePage(r, NewCodeForm()))
+	return render(w, r, http.StatusOK, codePage(r, NewCodeForm(), hasOffer(flow, auth.MethodTOTP)))
 }
 
 //h:key sign_in.verify
@@ -118,18 +115,25 @@ func (h *H) SignInCode(w http.ResponseWriter, r *http.Request) error {
 //h:desc Check the emailed code
 func (h *H) SignInVerify(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
-	token, ok := auth.FlowToken(ctx)
-	if !ok {
-		return auth.ErrFlowExpired
+	token, cur, err := h.flowOf(r, auth.PurposeSignIn)
+	if err != nil {
+		return err
 	}
+	totp := hasOffer(cur, auth.MethodTOTP)
 	f := NewCodeForm()
 	if !f.Submit(ctx, r) {
-		return render(w, r, http.StatusUnprocessableEntity, codePage(r, f))
+		return render(w, r, http.StatusUnprocessableEntity, codePage(r, f, totp))
 	}
-	flow, err := h.Auth.Prove(ctx, token, auth.EmailCode(f.Code.Value()))
+	// Once the user holds an authenticator app, a code to an address is no
+	// second factor: the flow offers the app's.
+	proof := auth.EmailCode(f.Code.Value())
+	if totp {
+		proof = auth.TOTP(f.Code.Value())
+	}
+	flow, err := h.Auth.Prove(ctx, token, proof)
 	if err != nil {
 		f.Code.Fail(err)
-		return render(w, r, handlersStatus(err), codePage(r, f))
+		return render(w, r, handlersStatus(err), codePage(r, f, totp))
 	}
 	return h.finish(w, r, flow.Token, f.Remember.Value())
 }

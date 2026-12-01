@@ -59,6 +59,16 @@ type values struct {
 	AuthThrottleCeiling       time.Duration
 	AuthThrottleWindow        time.Duration
 	AuthCookieInsecure        bool
+	AuthPasskeyDomain         string
+	AuthPasskeyOrigins        []string
+	AuthOIDCProvider          string
+	AuthOIDCIssuer            string
+	AuthOIDCClientID          string
+	AuthOIDCClientSecret      cfgx.Secret
+	AuthOIDCRedirectURL       string
+	AuthOIDCScopes            []string
+	AuthOIDCTwoFactors        bool
+	SecurityStepUpWindow      time.Duration
 	ThemeBrandColor           string
 	ThemeDangerColor          string
 	ThemeWarningColor         string
@@ -667,6 +677,106 @@ var keys = [...]engine.Key[values]{
 		Show:   func(v *values) any { return v.AuthCookieInsecure },
 		Kind:   "bool",
 		Schema: `{"description":"Drop Secure and the __Host- prefix, for development over plain HTTP","type":"boolean"}`,
+	},
+	{
+		Path: "auth.passkey.domain", Env: "CONFAB_AUTH_PASSKEY_DOMAIN", Flag: "auth-passkey-domain",
+		Type: "string", Desc: "Domain passkeys are bound to: the site's, without scheme or port", Quote: true, Required: true,
+		Set:    func(v *values, raw string) error { return engine.ParseString(raw, &v.AuthPasskeyDomain) },
+		IsSet:  func(v *values) bool { return v.AuthPasskeyDomain != "" },
+		Show:   func(v *values) any { return v.AuthPasskeyDomain },
+		Kind:   "string",
+		Schema: `{"description":"Domain passkeys are bound to: the site's, without scheme or port","type":"string"}`,
+	},
+	{
+		Path: "auth.passkey.origins", Env: "CONFAB_AUTH_PASSKEY_ORIGINS", Flag: "auth-passkey-origins",
+		Type: "strings", Desc: "Origins passkeys may be used from; https://<domain> when empty",
+		SetItems: func(v *values, items []string) error { return engine.ParseStrings(items, &v.AuthPasskeyOrigins) },
+		IsSet:    func(v *values) bool { return len(v.AuthPasskeyOrigins) != 0 },
+		Show:     func(v *values) any { return v.AuthPasskeyOrigins },
+		Kind:     "strings",
+		Schema:   `{"anyOf":[{"items":{"type":["string","number","boolean"]},"type":"array"},{"type":"string"}],"description":"Origins passkeys may be used from; https://<domain> when empty"}`,
+	},
+	{
+		Path: "auth.oidc.provider", Env: "CONFAB_AUTH_OIDC_PROVIDER", Flag: "auth-oidc-provider",
+		Type: "string", Desc: "Provider's name, as in its sign-in method oidc_<provider>", Quote: true, Required: true,
+		Set:    func(v *values, raw string) error { return engine.ParseString(raw, &v.AuthOIDCProvider) },
+		IsSet:  func(v *values) bool { return v.AuthOIDCProvider != "" },
+		Show:   func(v *values) any { return v.AuthOIDCProvider },
+		Kind:   "string",
+		Schema: `{"description":"Provider's name, as in its sign-in method oidc_<provider>","type":"string"}`,
+	},
+	{
+		Path: "auth.oidc.issuer", Env: "CONFAB_AUTH_OIDC_ISSUER", Flag: "auth-oidc-issuer",
+		Type: "string", Desc: "Provider's issuer URL", Quote: true, Required: true,
+		Set:    func(v *values, raw string) error { return engine.ParseString(raw, &v.AuthOIDCIssuer) },
+		IsSet:  func(v *values) bool { return v.AuthOIDCIssuer != "" },
+		Show:   func(v *values) any { return v.AuthOIDCIssuer },
+		Kind:   "string",
+		Schema: `{"description":"Provider's issuer URL","type":"string"}`,
+	},
+	{
+		Path: "auth.oidc.client_id", Env: "CONFAB_AUTH_OIDC_CLIENT_ID", Flag: "auth-oidc-client-id",
+		Type: "string", Desc: "Client ID the provider gave the app", Quote: true, Required: true,
+		Set:    func(v *values, raw string) error { return engine.ParseString(raw, &v.AuthOIDCClientID) },
+		IsSet:  func(v *values) bool { return v.AuthOIDCClientID != "" },
+		Show:   func(v *values) any { return v.AuthOIDCClientID },
+		Kind:   "string",
+		Schema: `{"description":"Client ID the provider gave the app","type":"string"}`,
+	},
+	{
+		Path: "auth.oidc.client_secret", Env: "CONFAB_AUTH_OIDC_CLIENT_SECRET", Flag: "",
+		Type: "", Desc: "Client secret; empty for a public client", FileEnv: true, MaxFileSize: 1048576,
+		Set:    func(v *values, raw string) error { return engine.ParseSecret(raw, &v.AuthOIDCClientSecret) },
+		IsSet:  func(v *values) bool { return v.AuthOIDCClientSecret.IsSet() },
+		Show:   func(v *values) any { return engine.ShowSecret(v.AuthOIDCClientSecret) },
+		Kind:   "secret",
+		Schema: `{"description":"Client secret; empty for a public client","type":"string"}`,
+	},
+	{
+		Path: "auth.oidc.redirect_url", Env: "CONFAB_AUTH_OIDC_REDIRECT_URL", Flag: "auth-oidc-redirect-url",
+		Type: "string", Desc: "Callback URL the provider redirects to", Quote: true, Required: true,
+		Set:    func(v *values, raw string) error { return engine.ParseString(raw, &v.AuthOIDCRedirectURL) },
+		IsSet:  func(v *values) bool { return v.AuthOIDCRedirectURL != "" },
+		Show:   func(v *values) any { return v.AuthOIDCRedirectURL },
+		Kind:   "string",
+		Schema: `{"description":"Callback URL the provider redirects to","type":"string"}`,
+	},
+	{
+		Path: "auth.oidc.scopes", Env: "CONFAB_AUTH_OIDC_SCOPES", Flag: "auth-oidc-scopes",
+		Type: "strings", Desc: "Scopes beyond openid; email and profile when empty",
+		SetItems: func(v *values, items []string) error { return engine.ParseStrings(items, &v.AuthOIDCScopes) },
+		IsSet:    func(v *values) bool { return len(v.AuthOIDCScopes) != 0 },
+		Show:     func(v *values) any { return v.AuthOIDCScopes },
+		Kind:     "strings",
+		Schema:   `{"anyOf":[{"items":{"type":["string","number","boolean"]},"type":"array"},{"type":"string"}],"description":"Scopes beyond openid; email and profile when empty"}`,
+	},
+	{
+		Path: "auth.oidc.two_factors", Env: "CONFAB_AUTH_OIDC_TWO_FACTORS", Flag: "auth-oidc-two-factors",
+		Type: "bool", Desc: "The provider's sign-in counts as two factors", Bool: true,
+		Set:    func(v *values, raw string) error { return engine.ParseBool(raw, &v.AuthOIDCTwoFactors) },
+		IsSet:  func(v *values) bool { return v.AuthOIDCTwoFactors },
+		Show:   func(v *values) any { return v.AuthOIDCTwoFactors },
+		Kind:   "bool",
+		Schema: `{"description":"The provider's sign-in counts as two factors","type":"boolean"}`,
+	},
+	{
+		Path: "security.step_up_window", Env: "CONFAB_SECURITY_STEP_UP_WINDOW", Flag: "security-step-up-window",
+		Type: "duration", Desc: "How long a proof of the second factor stays fresh for dangerous actions", DefaultText: "5m0s",
+		Set:    func(v *values, raw string) error { return engine.ParseDuration(raw, &v.SecurityStepUpWindow) },
+		IsSet:  func(v *values) bool { return v.SecurityStepUpWindow != 0 },
+		Show:   func(v *values) any { return v.SecurityStepUpWindow.String() },
+		Kind:   "duration",
+		Schema: `{"anyOf":[{"pattern":"^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$","type":"string"},{"const":0}],"default":"5m0s","description":"How long a proof of the second factor stays fresh for dangerous actions"}`,
+		Check: func(v *values) error {
+			if err := engine.AtLeast(v.SecurityStepUpWindow, 1*time.Second, "1s"); err != nil {
+				return err
+			}
+			if err := engine.AtMost(v.SecurityStepUpWindow, 1*time.Hour, "1h0m0s"); err != nil {
+				return err
+			}
+			return nil
+		},
+		Default: func(v *values) { v.SecurityStepUpWindow = 5 * time.Minute },
 	},
 	{
 		Path: "theme.brand_color", Env: "CONFAB_THEME_BRAND_COLOR", Flag: "theme-brand-color",
@@ -1296,6 +1406,58 @@ auth:
     # Env CONFAB_AUTH_COOKIE_INSECURE, flag --auth-cookie-insecure. Used by Serve, Seed.
     # insecure:
 
+  # Passkeys
+  passkey:
+    # Domain passkeys are bound to: the site's, without scheme or port.
+    # Required.
+    # Env CONFAB_AUTH_PASSKEY_DOMAIN, flag --auth-passkey-domain. Used by Serve, Seed.
+    # domain:
+
+    # Origins passkeys may be used from; https://<domain> when empty.
+    # Env CONFAB_AUTH_PASSKEY_ORIGINS, flag --auth-passkey-origins. Used by Serve, Seed.
+    # origins:
+
+  # Sign-in with an OpenID Connect provider
+  oidc:
+    # Provider's name, as in its sign-in method oidc_<provider>.
+    # Required.
+    # Env CONFAB_AUTH_OIDC_PROVIDER, flag --auth-oidc-provider. Used by Serve, Seed.
+    # provider:
+
+    # Provider's issuer URL.
+    # Required.
+    # Env CONFAB_AUTH_OIDC_ISSUER, flag --auth-oidc-issuer. Used by Serve, Seed.
+    # issuer:
+
+    # Client ID the provider gave the app.
+    # Required.
+    # Env CONFAB_AUTH_OIDC_CLIENT_ID, flag --auth-oidc-client-id. Used by Serve, Seed.
+    # client_id:
+
+    # Client secret; empty for a public client.
+    # Secret: set it in the environment, not here.
+    # Env CONFAB_AUTH_OIDC_CLIENT_SECRET or CONFAB_AUTH_OIDC_CLIENT_SECRET_FILE. Used by Serve, Seed.
+    # client_secret:
+
+    # Callback URL the provider redirects to.
+    # Required.
+    # Env CONFAB_AUTH_OIDC_REDIRECT_URL, flag --auth-oidc-redirect-url. Used by Serve, Seed.
+    # redirect_url:
+
+    # Scopes beyond openid; email and profile when empty.
+    # Env CONFAB_AUTH_OIDC_SCOPES, flag --auth-oidc-scopes. Used by Serve, Seed.
+    # scopes:
+
+    # The provider's sign-in counts as two factors.
+    # Env CONFAB_AUTH_OIDC_TWO_FACTORS, flag --auth-oidc-two-factors. Used by Serve, Seed.
+    # two_factors:
+
+# Security
+security:
+  # How long a proof of the second factor stays fresh for dangerous actions.
+  # Env CONFAB_SECURITY_STEP_UP_WINDOW, flag --security-step-up-window. Used by Serve.
+  # step_up_window: "5m0s"
+
 # Theme
 theme:
   # Brand colour.
@@ -1679,6 +1841,111 @@ demo:
               ],
               "default": "30m0s",
               "description": "Lifetime of a recovery link"
+            }
+          },
+          "type": "object"
+        },
+        "oidc": {
+          "additionalProperties": false,
+          "description": "Sign-in with an OpenID Connect provider",
+          "properties": {
+            "client_id": {
+              "description": "Client ID the provider gave the app",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "client_secret": {
+              "description": "Client secret; empty for a public client",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "issuer": {
+              "description": "Provider's issuer URL",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "provider": {
+              "description": "Provider's name, as in its sign-in method oidc_<provider>",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "redirect_url": {
+              "description": "Callback URL the provider redirects to",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "scopes": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Scopes beyond openid; email and profile when empty"
+            },
+            "two_factors": {
+              "description": "The provider's sign-in counts as two factors",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "passkey": {
+          "additionalProperties": false,
+          "description": "Passkeys",
+          "properties": {
+            "domain": {
+              "description": "Domain passkeys are bound to: the site's, without scheme or port",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "origins": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Origins passkeys may be used from; https://<domain> when empty"
             }
           },
           "type": "object"
@@ -2250,6 +2517,29 @@ demo:
       },
       "type": "object"
     },
+    "security": {
+      "additionalProperties": false,
+      "description": "Security",
+      "properties": {
+        "step_up_window": {
+          "anyOf": [
+            {
+              "pattern": "^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$",
+              "type": "string"
+            },
+            {
+              "const": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "5m0s",
+          "description": "How long a proof of the second factor stays fresh for dangerous actions"
+        }
+      },
+      "type": "object"
+    },
     "server": {
       "additionalProperties": false,
       "description": "HTTP server",
@@ -2487,6 +2777,8 @@ type Auth interface {
 	AuthPassword
 	AuthThrottle
 	AuthCookie
+	AuthPasskey
+	AuthOIDC
 }
 
 type authGroup struct {
@@ -2503,6 +2795,8 @@ type authGroup struct {
 	*authPasswordGroup
 	*authThrottleGroup
 	*authCookieGroup
+	*authPasskeyGroup
+	*authOIDCGroup
 }
 
 // AuthIssuer returns auth.issuer: Issuer: the name in tokens and authenticator apps
@@ -2700,6 +2994,68 @@ type authCookieGroup struct{ r *root }
 
 // AuthCookieInsecure returns auth.cookie.insecure: Drop Secure and the __Host- prefix, for development over plain HTTP
 func (g *authCookieGroup) AuthCookieInsecure() bool { return g.r.cur.Load().AuthCookieInsecure }
+
+// AuthPasskey is the auth.passkey group: Passkeys
+type AuthPasskey interface {
+	AuthPasskeyDomain() string
+	AuthPasskeyOrigins() []string
+}
+
+type authPasskeyGroup struct{ r *root }
+
+// AuthPasskeyDomain returns auth.passkey.domain: Domain passkeys are bound to: the site's, without scheme or port
+func (g *authPasskeyGroup) AuthPasskeyDomain() string { return g.r.cur.Load().AuthPasskeyDomain }
+
+// AuthPasskeyOrigins returns auth.passkey.origins: Origins passkeys may be used from; https://<domain> when empty
+func (g *authPasskeyGroup) AuthPasskeyOrigins() []string { return g.r.cur.Load().AuthPasskeyOrigins }
+
+// AuthOIDC is the auth.oidc group: Sign-in with an OpenID Connect provider
+type AuthOIDC interface {
+	AuthOIDCProvider() string
+	AuthOIDCIssuer() string
+	AuthOIDCClientID() string
+	AuthOIDCClientSecret() cfgx.Secret
+	AuthOIDCRedirectURL() string
+	AuthOIDCScopes() []string
+	AuthOIDCTwoFactors() bool
+}
+
+type authOIDCGroup struct{ r *root }
+
+// AuthOIDCProvider returns auth.oidc.provider: Provider's name, as in its sign-in method oidc_<provider>
+func (g *authOIDCGroup) AuthOIDCProvider() string { return g.r.cur.Load().AuthOIDCProvider }
+
+// AuthOIDCIssuer returns auth.oidc.issuer: Provider's issuer URL
+func (g *authOIDCGroup) AuthOIDCIssuer() string { return g.r.cur.Load().AuthOIDCIssuer }
+
+// AuthOIDCClientID returns auth.oidc.client_id: Client ID the provider gave the app
+func (g *authOIDCGroup) AuthOIDCClientID() string { return g.r.cur.Load().AuthOIDCClientID }
+
+// AuthOIDCClientSecret returns auth.oidc.client_secret: Client secret; empty for a public client
+func (g *authOIDCGroup) AuthOIDCClientSecret() cfgx.Secret {
+	return g.r.cur.Load().AuthOIDCClientSecret
+}
+
+// AuthOIDCRedirectURL returns auth.oidc.redirect_url: Callback URL the provider redirects to
+func (g *authOIDCGroup) AuthOIDCRedirectURL() string { return g.r.cur.Load().AuthOIDCRedirectURL }
+
+// AuthOIDCScopes returns auth.oidc.scopes: Scopes beyond openid; email and profile when empty
+func (g *authOIDCGroup) AuthOIDCScopes() []string { return g.r.cur.Load().AuthOIDCScopes }
+
+// AuthOIDCTwoFactors returns auth.oidc.two_factors: The provider's sign-in counts as two factors
+func (g *authOIDCGroup) AuthOIDCTwoFactors() bool { return g.r.cur.Load().AuthOIDCTwoFactors }
+
+// Security is the security group: Security
+type Security interface {
+	SecurityStepUpWindow() time.Duration
+}
+
+type securityGroup struct{ r *root }
+
+// SecurityStepUpWindow returns security.step_up_window: How long a proof of the second factor stays fresh for dangerous actions
+func (g *securityGroup) SecurityStepUpWindow() time.Duration {
+	return g.r.cur.Load().SecurityStepUpWindow
+}
 
 // Theme is the theme group: Theme
 type Theme interface {
@@ -2911,115 +3267,115 @@ type Update struct{ e *engine.Edits[values] }
 
 // SetThemeBrandColor sets theme.brand_color: Brand colour
 func (u *Update) SetThemeBrandColor(v string) {
-	u.e.Set(36, func(c *values) { c.ThemeBrandColor = v })
+	u.e.Set(46, func(c *values) { c.ThemeBrandColor = v })
 }
 
 // ResetThemeBrandColor removes theme.brand_color's stored value.
-func (u *Update) ResetThemeBrandColor() { u.e.Reset(36) }
+func (u *Update) ResetThemeBrandColor() { u.e.Reset(46) }
 
 // SetThemeDangerColor sets theme.danger_color: Danger colour
 func (u *Update) SetThemeDangerColor(v string) {
-	u.e.Set(37, func(c *values) { c.ThemeDangerColor = v })
+	u.e.Set(47, func(c *values) { c.ThemeDangerColor = v })
 }
 
 // ResetThemeDangerColor removes theme.danger_color's stored value.
-func (u *Update) ResetThemeDangerColor() { u.e.Reset(37) }
+func (u *Update) ResetThemeDangerColor() { u.e.Reset(47) }
 
 // SetThemeWarningColor sets theme.warning_color: Warning colour
 func (u *Update) SetThemeWarningColor(v string) {
-	u.e.Set(38, func(c *values) { c.ThemeWarningColor = v })
+	u.e.Set(48, func(c *values) { c.ThemeWarningColor = v })
 }
 
 // ResetThemeWarningColor removes theme.warning_color's stored value.
-func (u *Update) ResetThemeWarningColor() { u.e.Reset(38) }
+func (u *Update) ResetThemeWarningColor() { u.e.Reset(48) }
 
 // SetThemeSuccessColor sets theme.success_color: Success colour
 func (u *Update) SetThemeSuccessColor(v string) {
-	u.e.Set(39, func(c *values) { c.ThemeSuccessColor = v })
+	u.e.Set(49, func(c *values) { c.ThemeSuccessColor = v })
 }
 
 // ResetThemeSuccessColor removes theme.success_color's stored value.
-func (u *Update) ResetThemeSuccessColor() { u.e.Reset(39) }
+func (u *Update) ResetThemeSuccessColor() { u.e.Reset(49) }
 
 // SetThemeInfoColor sets theme.info_color: Information colour
 func (u *Update) SetThemeInfoColor(v string) {
-	u.e.Set(40, func(c *values) { c.ThemeInfoColor = v })
+	u.e.Set(50, func(c *values) { c.ThemeInfoColor = v })
 }
 
 // ResetThemeInfoColor removes theme.info_color's stored value.
-func (u *Update) ResetThemeInfoColor() { u.e.Reset(40) }
+func (u *Update) ResetThemeInfoColor() { u.e.Reset(50) }
 
 // SetThemeFontSans sets theme.font_sans: Text font
 func (u *Update) SetThemeFontSans(v string) {
-	u.e.Set(41, func(c *values) { c.ThemeFontSans = v })
+	u.e.Set(51, func(c *values) { c.ThemeFontSans = v })
 }
 
 // ResetThemeFontSans removes theme.font_sans's stored value.
-func (u *Update) ResetThemeFontSans() { u.e.Reset(41) }
+func (u *Update) ResetThemeFontSans() { u.e.Reset(51) }
 
 // SetThemeFontMono sets theme.font_mono: Code font
 func (u *Update) SetThemeFontMono(v string) {
-	u.e.Set(42, func(c *values) { c.ThemeFontMono = v })
+	u.e.Set(52, func(c *values) { c.ThemeFontMono = v })
 }
 
 // ResetThemeFontMono removes theme.font_mono's stored value.
-func (u *Update) ResetThemeFontMono() { u.e.Reset(42) }
+func (u *Update) ResetThemeFontMono() { u.e.Reset(52) }
 
 // SetThemeRadius sets theme.radius: Corner radius
 func (u *Update) SetThemeRadius(v string) {
-	u.e.Set(43, func(c *values) { c.ThemeRadius = v })
+	u.e.Set(53, func(c *values) { c.ThemeRadius = v })
 }
 
 // ResetThemeRadius removes theme.radius's stored value.
-func (u *Update) ResetThemeRadius() { u.e.Reset(43) }
+func (u *Update) ResetThemeRadius() { u.e.Reset(53) }
 
 // SetI18nDefaultLocale sets i18n.default_locale: Locale for visitors without a chosen locale; empty means the source locale
 func (u *Update) SetI18nDefaultLocale(v string) {
-	u.e.Set(44, func(c *values) { c.I18nDefaultLocale = v })
+	u.e.Set(54, func(c *values) { c.I18nDefaultLocale = v })
 }
 
 // ResetI18nDefaultLocale removes i18n.default_locale's stored value.
-func (u *Update) ResetI18nDefaultLocale() { u.e.Reset(44) }
+func (u *Update) ResetI18nDefaultLocale() { u.e.Reset(54) }
 
 // SetMessagesEmailFromName sets messages.email.from.name: Sender From display name
 func (u *Update) SetMessagesEmailFromName(v string) {
-	u.e.Set(53, func(c *values) { c.MessagesEmailFromName = v })
+	u.e.Set(63, func(c *values) { c.MessagesEmailFromName = v })
 }
 
 // ResetMessagesEmailFromName removes messages.email.from.name's stored value.
-func (u *Update) ResetMessagesEmailFromName() { u.e.Reset(53) }
+func (u *Update) ResetMessagesEmailFromName() { u.e.Reset(63) }
 
 // SetCFPClosed sets cfp.closed: Refuse new talks
 func (u *Update) SetCFPClosed(v bool) {
-	u.e.Set(62, func(c *values) { c.CFPClosed = v })
+	u.e.Set(72, func(c *values) { c.CFPClosed = v })
 }
 
 // ResetCFPClosed removes cfp.closed's stored value.
-func (u *Update) ResetCFPClosed() { u.e.Reset(62) }
+func (u *Update) ResetCFPClosed() { u.e.Reset(72) }
 
 // SetCFPMaxTalks sets cfp.max_talks: Talks a speaker may give at one event
 func (u *Update) SetCFPMaxTalks(v int) {
-	u.e.Set(63, func(c *values) { c.CFPMaxTalks = v })
+	u.e.Set(73, func(c *values) { c.CFPMaxTalks = v })
 }
 
 // ResetCFPMaxTalks removes cfp.max_talks's stored value.
-func (u *Update) ResetCFPMaxTalks() { u.e.Reset(63) }
+func (u *Update) ResetCFPMaxTalks() { u.e.Reset(73) }
 
 // SetCFPDefaultLevel sets cfp.default_level: Level a new talk starts at
 func (u *Update) SetCFPDefaultLevel(v models.TalkLevel) {
-	u.e.Set(64, func(c *values) { c.CFPDefaultLevel = v })
+	u.e.Set(74, func(c *values) { c.CFPDefaultLevel = v })
 }
 
 // ResetCFPDefaultLevel removes cfp.default_level's stored value.
-func (u *Update) ResetCFPDefaultLevel() { u.e.Reset(64) }
+func (u *Update) ResetCFPDefaultLevel() { u.e.Reset(74) }
 
 // SetCFPDefaultDuration sets cfp.default_duration: Length a new talk starts at
 func (u *Update) SetCFPDefaultDuration(v time.Duration) {
-	u.e.Set(65, func(c *values) { c.CFPDefaultDuration = v })
+	u.e.Set(75, func(c *values) { c.CFPDefaultDuration = v })
 }
 
 // ResetCFPDefaultDuration removes cfp.default_duration's stored value.
-func (u *Update) ResetCFPDefaultDuration() { u.e.Reset(65) }
+func (u *Update) ResetCFPDefaultDuration() { u.e.Reset(75) }
 
 // Key names a mutable setting, for Change.Has.
 type Key string
@@ -3069,6 +3425,7 @@ type Values struct {
 	Storage  StorageValues
 	DB       DBValues
 	Auth     AuthValues
+	Security SecurityValues
 	Theme    ThemeValues
 	I18n     I18nValues
 	Messages MessagesValues
@@ -3118,6 +3475,8 @@ type AuthValues struct {
 	Password       AuthPasswordValues
 	Throttle       AuthThrottleValues
 	Cookie         AuthCookieValues
+	Passkey        AuthPasskeyValues
+	OIDC           AuthOIDCValues
 }
 
 // AuthSessionValues holds the auth.session settings, for Test.
@@ -3190,6 +3549,28 @@ type AuthThrottleValues struct {
 // AuthCookieValues holds the auth.cookie settings, for Test.
 type AuthCookieValues struct {
 	Insecure bool
+}
+
+// AuthPasskeyValues holds the auth.passkey settings, for Test.
+type AuthPasskeyValues struct {
+	Domain  string
+	Origins []string
+}
+
+// AuthOIDCValues holds the auth.oidc settings, for Test.
+type AuthOIDCValues struct {
+	Provider     string
+	Issuer       string
+	ClientID     string
+	ClientSecret cfgx.Secret
+	RedirectURL  string
+	Scopes       []string
+	TwoFactors   bool
+}
+
+// SecurityValues holds the security settings, for Test.
+type SecurityValues struct {
+	StepUpWindow time.Duration
 }
 
 // ThemeValues holds the theme settings, for Test.
@@ -3298,6 +3679,16 @@ func (tv *Values) load(v *values) {
 	tv.Auth.Throttle.Ceiling = v.AuthThrottleCeiling
 	tv.Auth.Throttle.Window = v.AuthThrottleWindow
 	tv.Auth.Cookie.Insecure = v.AuthCookieInsecure
+	tv.Auth.Passkey.Domain = v.AuthPasskeyDomain
+	tv.Auth.Passkey.Origins = v.AuthPasskeyOrigins
+	tv.Auth.OIDC.Provider = v.AuthOIDCProvider
+	tv.Auth.OIDC.Issuer = v.AuthOIDCIssuer
+	tv.Auth.OIDC.ClientID = v.AuthOIDCClientID
+	tv.Auth.OIDC.ClientSecret = v.AuthOIDCClientSecret
+	tv.Auth.OIDC.RedirectURL = v.AuthOIDCRedirectURL
+	tv.Auth.OIDC.Scopes = v.AuthOIDCScopes
+	tv.Auth.OIDC.TwoFactors = v.AuthOIDCTwoFactors
+	tv.Security.StepUpWindow = v.SecurityStepUpWindow
 	tv.Theme.BrandColor = v.ThemeBrandColor
 	tv.Theme.DangerColor = v.ThemeDangerColor
 	tv.Theme.WarningColor = v.ThemeWarningColor
@@ -3371,6 +3762,16 @@ func (tv *Values) store(v *values) {
 	v.AuthThrottleCeiling = tv.Auth.Throttle.Ceiling
 	v.AuthThrottleWindow = tv.Auth.Throttle.Window
 	v.AuthCookieInsecure = tv.Auth.Cookie.Insecure
+	v.AuthPasskeyDomain = tv.Auth.Passkey.Domain
+	v.AuthPasskeyOrigins = tv.Auth.Passkey.Origins
+	v.AuthOIDCProvider = tv.Auth.OIDC.Provider
+	v.AuthOIDCIssuer = tv.Auth.OIDC.Issuer
+	v.AuthOIDCClientID = tv.Auth.OIDC.ClientID
+	v.AuthOIDCClientSecret = tv.Auth.OIDC.ClientSecret
+	v.AuthOIDCRedirectURL = tv.Auth.OIDC.RedirectURL
+	v.AuthOIDCScopes = tv.Auth.OIDC.Scopes
+	v.AuthOIDCTwoFactors = tv.Auth.OIDC.TwoFactors
+	v.SecurityStepUpWindow = tv.Security.StepUpWindow
 	v.ThemeBrandColor = tv.Theme.BrandColor
 	v.ThemeDangerColor = tv.Theme.DangerColor
 	v.ThemeWarningColor = tv.Theme.WarningColor
@@ -3413,6 +3814,7 @@ type All struct {
 	*storageGroup
 	*dbGroup
 	*authGroup
+	*securityGroup
 	*themeGroup
 	*i18nGroup
 	*messagesGroup
@@ -3439,7 +3841,8 @@ func Test(edit func(v *Values)) *All {
 		serverGroup:   &serverGroup{r: r},
 		storageGroup:  &storageGroup{r: r},
 		dbGroup:       &dbGroup{r: r},
-		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}},
+		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}, authPasskeyGroup: &authPasskeyGroup{r: r}, authOIDCGroup: &authOIDCGroup{r: r}},
+		securityGroup: &securityGroup{r: r},
 		themeGroup:    &themeGroup{r: r},
 		i18nGroup:     &i18nGroup{r: r},
 		messagesGroup: &messagesGroup{r: r, messagesEmailGroup: &messagesEmailGroup{r: r}, messagesDirGroup: &messagesDirGroup{r: r}, messagesSMTPGroup: &messagesSMTPGroup{r: r}},
@@ -3464,6 +3867,7 @@ type Serve struct {
 	*storageGroup
 	*dbGroup
 	*authGroup
+	*securityGroup
 	*themeGroup
 	*i18nGroup
 	*messagesGroup
@@ -3476,7 +3880,7 @@ type Serve struct {
 // them. The slice is a copy.
 func (c *Serve) Args() []string { return slices.Clone(c.args) }
 
-var keysServe = []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65}
+var keysServe = []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75}
 
 func newServe(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Serve {
 	r := &root{cur: s, w: w}
@@ -3488,7 +3892,8 @@ func newServe(s *engine.Snapshot[values], w *engine.Writer[values], args []strin
 		serverGroup:   &serverGroup{r: r},
 		storageGroup:  &storageGroup{r: r},
 		dbGroup:       &dbGroup{r: r},
-		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}},
+		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}, authPasskeyGroup: &authPasskeyGroup{r: r}, authOIDCGroup: &authOIDCGroup{r: r}},
+		securityGroup: &securityGroup{r: r},
 		themeGroup:    &themeGroup{r: r},
 		i18nGroup:     &i18nGroup{r: r},
 		messagesGroup: &messagesGroup{r: r, messagesEmailGroup: &messagesEmailGroup{r: r}, messagesDirGroup: &messagesDirGroup{r: r}, messagesSMTPGroup: &messagesSMTPGroup{r: r}},
@@ -3607,7 +4012,7 @@ type Seed struct {
 // them. The slice is a copy.
 func (c *Seed) Args() []string { return slices.Clone(c.args) }
 
-var keysSeed = []int{0, 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 66, 67, 68}
+var keysSeed = []int{0, 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 76, 77, 78}
 
 func newSeed(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Seed {
 	r := &root{cur: s, w: w}
@@ -3618,7 +4023,7 @@ func newSeed(s *engine.Snapshot[values], w *engine.Writer[values], args []string
 		logGroup:      &logGroup{r: r},
 		storageGroup:  &storageGroup{r: r},
 		dbGroup:       &dbGroup{r: r},
-		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}},
+		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}, authPasskeyGroup: &authPasskeyGroup{r: r}, authOIDCGroup: &authOIDCGroup{r: r}},
 		messagesGroup: &messagesGroup{r: r, messagesEmailGroup: &messagesEmailGroup{r: r}, messagesDirGroup: &messagesDirGroup{r: r}, messagesSMTPGroup: &messagesSMTPGroup{r: r}},
 		demoGroup:     &demoGroup{r: r},
 		r:             r,

@@ -332,6 +332,120 @@
       "var": "L10nSpeakersTalksId"
     },
     {
+      "key": "route.sign_in.passkey_page",
+      "path": "route.sign_in.passkey_page",
+      "text": "Sign in with a passkey",
+      "var": "L10nSignInPasskeyPage"
+    },
+    {
+      "key": "route.sign_in.passkey_options",
+      "path": "route.sign_in.passkey_options",
+      "text": "Options for a passkey sign-in",
+      "var": "L10nSignInPasskeyOptions"
+    },
+    {
+      "key": "route.sign_in.passkey",
+      "path": "route.sign_in.passkey",
+      "text": "Check a passkey",
+      "var": "L10nSignInPasskey"
+    },
+    {
+      "key": "route.sign_in.oidc",
+      "path": "route.sign_in.oidc",
+      "text": "Sign in with the identity provider",
+      "var": "L10nSignInOIDC"
+    },
+    {
+      "key": "route.sign_in.oidc_callback",
+      "path": "route.sign_in.oidc_callback",
+      "text": "The identity provider's redirect",
+      "var": "L10nSignInOIDCCallback"
+    },
+    {
+      "key": "route.account.security",
+      "path": "route.account.security",
+      "text": "Your second factors and linked sign-ins",
+      "var": "L10nAccountSecurity"
+    },
+    {
+      "key": "route.account.passkey_start",
+      "path": "route.account.passkey_start",
+      "text": "Start adding a passkey",
+      "var": "L10nAccountPasskeyStart"
+    },
+    {
+      "key": "route.account.passkey_finish",
+      "path": "route.account.passkey_finish",
+      "text": "Store the new passkey",
+      "var": "L10nAccountPasskeyFinish"
+    },
+    {
+      "key": "route.account.totp_start",
+      "path": "route.account.totp_start",
+      "text": "Start adding an authenticator app",
+      "var": "L10nAccountTOTPStart"
+    },
+    {
+      "key": "route.account.totp_finish",
+      "path": "route.account.totp_finish",
+      "text": "Check the first authenticator code",
+      "var": "L10nAccountTOTPFinish"
+    },
+    {
+      "key": "route.account.factor_remove",
+      "path": "route.account.factor_remove",
+      "text": "Remove a second factor",
+      "var": "L10nAccountFactorRemove"
+    },
+    {
+      "key": "route_param.account.factor_remove.id",
+      "path": "route_param.account.factor_remove.id",
+      "text": "Factor",
+      "var": "L10nAccountFactorRemoveId"
+    },
+    {
+      "key": "route.account.oidc_link",
+      "path": "route.account.oidc_link",
+      "text": "Link the identity provider to your account",
+      "var": "L10nAccountOIDCLink"
+    },
+    {
+      "key": "route.account.oidc_unlink",
+      "path": "route.account.oidc_unlink",
+      "text": "Unlink a sign-in",
+      "var": "L10nAccountOIDCUnlink"
+    },
+    {
+      "key": "route_param.account.oidc_unlink.id",
+      "path": "route_param.account.oidc_unlink.id",
+      "text": "Identity",
+      "var": "L10nAccountOIDCUnlinkId"
+    },
+    {
+      "key": "route.step_up",
+      "path": "route.step_up",
+      "text": "Confirm it's you",
+      "var": "L10nStepUp"
+    },
+    {
+      "key": "route.step_up.start",
+      "path": "route.step_up.start",
+      "text": "Start a step-up",
+      "var": "L10nStepUpStart"
+    },
+    {
+      "key": "route.step_up.proof",
+      "path": "route.step_up.proof",
+      "text": "Prove your second factor",
+      "var": "L10nStepUpProof"
+    },
+    {
+      "key": "route.step_up.verify",
+      "path": "route.step_up.verify",
+      "text": "Check the code",
+      "var": "L10nStepUpVerify"
+    },
+    {
       "key": "route.sign_in",
       "path": "route.sign_in",
       "text": "Sign in",

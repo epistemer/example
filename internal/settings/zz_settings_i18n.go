@@ -58,6 +58,19 @@ var (
 	L10nAuthThrottleWindow        = i18n.Key("settings.auth.throttle.window", "Time without a failure after which a counter starts again")
 	L10nAuthCookie                = i18n.Key("settings.auth.cookie", "Cookies")
 	L10nAuthCookieInsecure        = i18n.Key("settings.auth.cookie.insecure", "Drop Secure and the __Host- prefix, for development over plain HTTP")
+	L10nAuthPasskey               = i18n.Key("settings.auth.passkey", "Passkeys")
+	L10nAuthPasskeyDomain         = i18n.Key("settings.auth.passkey.domain", "Domain passkeys are bound to: the site's, without scheme or port")
+	L10nAuthPasskeyOrigins        = i18n.Key("settings.auth.passkey.origins", "Origins passkeys may be used from; https://<domain> when empty")
+	L10nAuthOIDC                  = i18n.Key("settings.auth.oidc", "Sign-in with an OpenID Connect provider")
+	L10nAuthOIDCProvider          = i18n.Key("settings.auth.oidc.provider", "Provider's name, as in its sign-in method oidc_<provider>")
+	L10nAuthOIDCIssuer            = i18n.Key("settings.auth.oidc.issuer", "Provider's issuer URL")
+	L10nAuthOIDCClientID          = i18n.Key("settings.auth.oidc.client_id", "Client ID the provider gave the app")
+	L10nAuthOIDCClientSecret      = i18n.Key("settings.auth.oidc.client_secret", "Client secret; empty for a public client")
+	L10nAuthOIDCRedirectURL       = i18n.Key("settings.auth.oidc.redirect_url", "Callback URL the provider redirects to")
+	L10nAuthOIDCScopes            = i18n.Key("settings.auth.oidc.scopes", "Scopes beyond openid; email and profile when empty")
+	L10nAuthOIDCTwoFactors        = i18n.Key("settings.auth.oidc.two_factors", "The provider's sign-in counts as two factors")
+	L10nSecurity                  = i18n.Key("settings.security", "Security")
+	L10nSecurityStepUpWindow      = i18n.Key("settings.security.step_up_window", "How long a proof of the second factor stays fresh for dangerous actions")
 	L10nTheme                     = i18n.Key("settings.theme", "Theme")
 	L10nThemeBrandColor           = i18n.Key("settings.theme.brand_color", "Brand colour")
 	L10nThemeDangerColor          = i18n.Key("settings.theme.danger_color", "Danger colour")
@@ -162,6 +175,19 @@ var l10n = map[string]i18n.TKer{
 	"auth.throttle.window":          L10nAuthThrottleWindow,
 	"auth.cookie":                   L10nAuthCookie,
 	"auth.cookie.insecure":          L10nAuthCookieInsecure,
+	"auth.passkey":                  L10nAuthPasskey,
+	"auth.passkey.domain":           L10nAuthPasskeyDomain,
+	"auth.passkey.origins":          L10nAuthPasskeyOrigins,
+	"auth.oidc":                     L10nAuthOIDC,
+	"auth.oidc.provider":            L10nAuthOIDCProvider,
+	"auth.oidc.issuer":              L10nAuthOIDCIssuer,
+	"auth.oidc.client_id":           L10nAuthOIDCClientID,
+	"auth.oidc.client_secret":       L10nAuthOIDCClientSecret,
+	"auth.oidc.redirect_url":        L10nAuthOIDCRedirectURL,
+	"auth.oidc.scopes":              L10nAuthOIDCScopes,
+	"auth.oidc.two_factors":         L10nAuthOIDCTwoFactors,
+	"security":                      L10nSecurity,
+	"security.step_up_window":       L10nSecurityStepUpWindow,
 	"theme":                         L10nTheme,
 	"theme.brand_color":             L10nThemeBrandColor,
 	"theme.danger_color":            L10nThemeDangerColor,

@@ -27,6 +27,7 @@ type app struct {
 	Dir      string
 	Email    string
 	Password string
+	IdP      *idp
 }
 
 // start builds and runs the app, and returns where it listens.
@@ -74,8 +75,21 @@ func start(t *testing.T) *app {
 	addr := l.Addr().String()
 	_ = l.Close()
 
-	a := &app{URL: "http://" + addr, Dir: dir, Email: "ada@confab.example", Password: "e2e-password-that-is-long-enough"}
+	// Passkeys are bound to a domain, and 127.0.0.1 isn't one: the browser
+	// reaches the app as localhost, and serve listens on the loopback.
+	_, port, _ := net.SplitHostPort(addr)
+	a := &app{URL: "http://localhost:" + port, Dir: dir, Email: "ada@confab.example", Password: "e2e-password-that-is-long-enough"}
+	a.IdP = newIdP(t)
 	env := append(os.Environ(),
+		"CONFAB_AUTH_PASSKEY_DOMAIN=localhost",
+		"CONFAB_AUTH_PASSKEY_ORIGINS="+a.URL,
+		"CONFAB_AUTH_OIDC_PROVIDER=local",
+		"CONFAB_AUTH_OIDC_ISSUER="+a.IdP.issuer,
+		"CONFAB_AUTH_OIDC_CLIENT_ID="+idpClient,
+		"CONFAB_AUTH_OIDC_CLIENT_SECRET="+idpSecret,
+		"CONFAB_AUTH_OIDC_REDIRECT_URL="+a.URL+"/admin/sign-in/oidc/callback",
+		// Short, so a test waits it out and meets the step-up.
+		"CONFAB_SECURITY_STEP_UP_WINDOW=4s",
 		"CONFAB_DB_URL="+u.String(),
 		"CONFAB_SERVER_ADDR="+addr,
 		"CONFAB_SERVER_PUBLIC_URL="+a.URL,

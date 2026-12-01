@@ -60,6 +60,25 @@ var (
 	L10nSpeakersProfileId       = i18n.Key("route_param.speakers.profile.id", "Speaker number")
 	L10nSpeakersTalks           = i18n.Key("route.speakers.talks", "A speaker's talks")
 	L10nSpeakersTalksId         = i18n.Key("route_param.speakers.talks.id", "Speaker number")
+	L10nSignInPasskeyPage       = i18n.Key("route.sign_in.passkey_page", "Sign in with a passkey")
+	L10nSignInPasskeyOptions    = i18n.Key("route.sign_in.passkey_options", "Options for a passkey sign-in")
+	L10nSignInPasskey           = i18n.Key("route.sign_in.passkey", "Check a passkey")
+	L10nSignInOIDC              = i18n.Key("route.sign_in.oidc", "Sign in with the identity provider")
+	L10nSignInOIDCCallback      = i18n.Key("route.sign_in.oidc_callback", "The identity provider's redirect")
+	L10nAccountSecurity         = i18n.Key("route.account.security", "Your second factors and linked sign-ins")
+	L10nAccountPasskeyStart     = i18n.Key("route.account.passkey_start", "Start adding a passkey")
+	L10nAccountPasskeyFinish    = i18n.Key("route.account.passkey_finish", "Store the new passkey")
+	L10nAccountTOTPStart        = i18n.Key("route.account.totp_start", "Start adding an authenticator app")
+	L10nAccountTOTPFinish       = i18n.Key("route.account.totp_finish", "Check the first authenticator code")
+	L10nAccountFactorRemove     = i18n.Key("route.account.factor_remove", "Remove a second factor")
+	L10nAccountFactorRemoveId   = i18n.Key("route_param.account.factor_remove.id", "Factor")
+	L10nAccountOIDCLink         = i18n.Key("route.account.oidc_link", "Link the identity provider to your account")
+	L10nAccountOIDCUnlink       = i18n.Key("route.account.oidc_unlink", "Unlink a sign-in")
+	L10nAccountOIDCUnlinkId     = i18n.Key("route_param.account.oidc_unlink.id", "Identity")
+	L10nStepUp                  = i18n.Key("route.step_up", "Confirm it's you")
+	L10nStepUpStart             = i18n.Key("route.step_up.start", "Start a step-up")
+	L10nStepUpProof             = i18n.Key("route.step_up.proof", "Prove your second factor")
+	L10nStepUpVerify            = i18n.Key("route.step_up.verify", "Check the code")
 	L10nSignIn                  = i18n.Key("route.sign_in", "Sign in")
 	L10nSignInPassword          = i18n.Key("route.sign_in.password", "Check a password")
 	L10nSignInCode              = i18n.Key("route.sign_in.code", "Enter the emailed code")
@@ -154,6 +173,25 @@ var l10n = map[string]i18n.TKer{
 	"route_param.speakers.profile.id":       L10nSpeakersProfileId,
 	"route.speakers.talks":                  L10nSpeakersTalks,
 	"route_param.speakers.talks.id":         L10nSpeakersTalksId,
+	"route.sign_in.passkey_page":            L10nSignInPasskeyPage,
+	"route.sign_in.passkey_options":         L10nSignInPasskeyOptions,
+	"route.sign_in.passkey":                 L10nSignInPasskey,
+	"route.sign_in.oidc":                    L10nSignInOIDC,
+	"route.sign_in.oidc_callback":           L10nSignInOIDCCallback,
+	"route.account.security":                L10nAccountSecurity,
+	"route.account.passkey_start":           L10nAccountPasskeyStart,
+	"route.account.passkey_finish":          L10nAccountPasskeyFinish,
+	"route.account.totp_start":              L10nAccountTOTPStart,
+	"route.account.totp_finish":             L10nAccountTOTPFinish,
+	"route.account.factor_remove":           L10nAccountFactorRemove,
+	"route_param.account.factor_remove.id":  L10nAccountFactorRemoveId,
+	"route.account.oidc_link":               L10nAccountOIDCLink,
+	"route.account.oidc_unlink":             L10nAccountOIDCUnlink,
+	"route_param.account.oidc_unlink.id":    L10nAccountOIDCUnlinkId,
+	"route.step_up":                         L10nStepUp,
+	"route.step_up.start":                   L10nStepUpStart,
+	"route.step_up.proof":                   L10nStepUpProof,
+	"route.step_up.verify":                  L10nStepUpVerify,
 	"route.sign_in":                         L10nSignIn,
 	"route.sign_in.password":                L10nSignInPassword,
 	"route.sign_in.code":                    L10nSignInCode,

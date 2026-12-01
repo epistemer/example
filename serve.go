@@ -11,6 +11,8 @@ import (
 
 	"github.com/epistemer/auth"
 	"github.com/epistemer/auth/access"
+	"github.com/epistemer/auth/oidc"
+	"github.com/epistemer/auth/passkey"
 	"github.com/epistemer/handlers"
 	"github.com/epistemer/handlers/authguard"
 	"github.com/epistemer/handlers/middleware"
@@ -35,6 +37,8 @@ import (
 // interfaces: the compiler checks the schema provides them.
 var (
 	_ auth.Config      = (*settings.Serve)(nil)
+	_ passkey.Config   = (*settings.Serve)(nil)
+	_ oidc.Config      = (*settings.Serve)(nil)
 	_ theme.Config     = (*settings.Serve)(nil)
 	_ i18n.Config      = (*settings.Serve)(nil)
 	_ messages.Config  = (*settings.Serve)(nil)
@@ -93,7 +97,19 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	}
 	defer closeOutbox() // after Run has drained: deferred calls run last-in first-out
 
+	pk, err := passkey.New(s)
+	if err != nil {
+		return err
+	}
+	idp, err := oidc.New(s)
+	if err != nil {
+		return err
+	}
 	a, err := auth.New(db, s, confab.Directory{S: store}, sender,
+		// A passkey signs in alone; the password and the provider are the
+		// other first proofs.
+		auth.WithMethods(pk, idp),
+		auth.WithFirst(auth.MethodPassword, auth.MethodPasskey, "oidc_"+s.AuthOIDCProvider()),
 		// Staff may sign in with the password alone to read the dashboard;
 		// everything else needs the emailed code too, unless the browser is
 		// a remembered device.

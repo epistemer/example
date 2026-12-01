@@ -25,7 +25,7 @@ templ formErrors(f *forms.Form) {
 }
 
 templ authPage(r *http.Request, title i18n.Ter, body templ.Component) {
-	@layout.Document(title).Head(themeHead(ctx), appCSS()).ColorScheme(layout.ColorSchemeOf(r)) {
+	@layout.Document(title).Head(themeHead(ctx), appCSS(), appJS()).ColorScheme(layout.ColorSchemeOf(r)) {
 		@layout.Auth(title) {
 			@layout.AuthBrand {
 				{ L10nBrand.T(ctx) }
@@ -50,12 +50,21 @@ templ signInForm(f *SignInForm) {
 	</form>
 }
 
-templ signInPage(r *http.Request, f *SignInForm) {
-	@authPage(r, adminroutes.L10nSignIn, signInForm(f))
+templ signInPage(r *http.Request, f *SignInForm, provider string) {
+	@authPage(r, adminroutes.L10nSignIn, signInBody(f, provider))
 }
 
-templ codeForm(f *CodeForm) {
+templ signInBody(f *SignInForm, provider string) {
+	@signInForm(f)
+	@passkeySignIn()
+	@oidcButton(provider)
+}
+
+templ codeForm(f *CodeForm, totp bool) {
 	<form method="post" action={ templ.SafeURL(adminroutes.SignInVerify().URL()) } novalidate>
+		if totp {
+			<p>{ L10nTOTPHelp.T(ctx) }</p>
+		}
 		@formErrors(f.Form)
 		for c := range f.Controls() {
 			@inputs.Field(c)
@@ -66,6 +75,6 @@ templ codeForm(f *CodeForm) {
 	</form>
 }
 
-templ codePage(r *http.Request, f *CodeForm) {
-	@authPage(r, adminroutes.L10nSignInCode, codeForm(f))
+templ codePage(r *http.Request, f *CodeForm, totp bool) {
+	@authPage(r, adminroutes.L10nSignInCode, codeForm(f, totp))
 }

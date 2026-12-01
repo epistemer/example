@@ -185,6 +185,58 @@ auth:
     # Env CONFAB_AUTH_COOKIE_INSECURE, flag --auth-cookie-insecure. Used by Serve, Seed.
     # insecure:
 
+  # Passkeys
+  passkey:
+    # Domain passkeys are bound to: the site's, without scheme or port.
+    # Required.
+    # Env CONFAB_AUTH_PASSKEY_DOMAIN, flag --auth-passkey-domain. Used by Serve, Seed.
+    # domain:
+
+    # Origins passkeys may be used from; https://<domain> when empty.
+    # Env CONFAB_AUTH_PASSKEY_ORIGINS, flag --auth-passkey-origins. Used by Serve, Seed.
+    # origins:
+
+  # Sign-in with an OpenID Connect provider
+  oidc:
+    # Provider's name, as in its sign-in method oidc_<provider>.
+    # Required.
+    # Env CONFAB_AUTH_OIDC_PROVIDER, flag --auth-oidc-provider. Used by Serve, Seed.
+    # provider:
+
+    # Provider's issuer URL.
+    # Required.
+    # Env CONFAB_AUTH_OIDC_ISSUER, flag --auth-oidc-issuer. Used by Serve, Seed.
+    # issuer:
+
+    # Client ID the provider gave the app.
+    # Required.
+    # Env CONFAB_AUTH_OIDC_CLIENT_ID, flag --auth-oidc-client-id. Used by Serve, Seed.
+    # client_id:
+
+    # Client secret; empty for a public client.
+    # Secret: set it in the environment, not here.
+    # Env CONFAB_AUTH_OIDC_CLIENT_SECRET or CONFAB_AUTH_OIDC_CLIENT_SECRET_FILE. Used by Serve, Seed.
+    # client_secret:
+
+    # Callback URL the provider redirects to.
+    # Required.
+    # Env CONFAB_AUTH_OIDC_REDIRECT_URL, flag --auth-oidc-redirect-url. Used by Serve, Seed.
+    # redirect_url:
+
+    # Scopes beyond openid; email and profile when empty.
+    # Env CONFAB_AUTH_OIDC_SCOPES, flag --auth-oidc-scopes. Used by Serve, Seed.
+    # scopes:
+
+    # The provider's sign-in counts as two factors.
+    # Env CONFAB_AUTH_OIDC_TWO_FACTORS, flag --auth-oidc-two-factors. Used by Serve, Seed.
+    # two_factors:
+
+# Security
+security:
+  # How long a proof of the second factor stays fresh for dangerous actions.
+  # Env CONFAB_SECURITY_STEP_UP_WINDOW, flag --security-step-up-window. Used by Serve.
+  # step_up_window: "5m0s"
+
 # Theme
 theme:
   # Brand colour.

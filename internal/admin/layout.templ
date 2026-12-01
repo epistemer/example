@@ -29,6 +29,10 @@ templ appCSS() {
 	<link rel="stylesheet" href={ adminroutes.Prefix + "/assets/confab.css" }/>
 }
 
+templ appJS() {
+	<script src={ adminroutes.Prefix + "/assets/webauthn.js" } defer></script>
+}
+
 // navItem marks the current page; NavItem itself drops a link the guard
 // refuses (ui A9, findings F7).
 templ navItem(r *http.Request, to ui.Link, label i18n.Ter) {
@@ -52,7 +56,7 @@ templ localePicker() {
 }
 
 templ shell(h *H, r *http.Request, title i18n.Ter, body templ.Component) {
-	@layout.Document(title).Head(themeHead(ctx), appCSS()).ColorScheme(layout.ColorSchemeOf(r)).BodyAttrs(templ.Attributes{"hx-boost": "true"}) {
+	@layout.Document(title).Head(themeHead(ctx), appCSS(), appJS()).ColorScheme(layout.ColorSchemeOf(r)).BodyAttrs(templ.Attributes{"hx-boost": "true"}) {
 		@layout.App() {
 			@layout.AppBrand {
 				{ L10nBrand.T(ctx) }

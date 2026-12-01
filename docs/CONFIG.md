@@ -159,6 +159,37 @@ Cookies.
 |-----|-------------|------|---------|-----|------|---------|
 | `auth.cookie.insecure` | Drop Secure and the __Host- prefix, for development over plain HTTP. | bool |  | `CONFAB_AUTH_COOKIE_INSECURE` | `--auth-cookie-insecure` | Serve, Seed |
 
+## `auth.passkey`
+
+Passkeys.
+
+| Key | Description | Type | Default | Env | Flag | Used by |
+|-----|-------------|------|---------|-----|------|---------|
+| `auth.passkey.domain` | Domain passkeys are bound to: the site's, without scheme or port. Required. | string |  | `CONFAB_AUTH_PASSKEY_DOMAIN` | `--auth-passkey-domain` | Serve, Seed |
+| `auth.passkey.origins` | Origins passkeys may be used from; https://<domain> when empty. | strings |  | `CONFAB_AUTH_PASSKEY_ORIGINS` | `--auth-passkey-origins` | Serve, Seed |
+
+## `auth.oidc`
+
+Sign-in with an OpenID Connect provider.
+
+| Key | Description | Type | Default | Env | Flag | Used by |
+|-----|-------------|------|---------|-----|------|---------|
+| `auth.oidc.provider` | Provider's name, as in its sign-in method oidc_<provider>. Required. | string |  | `CONFAB_AUTH_OIDC_PROVIDER` | `--auth-oidc-provider` | Serve, Seed |
+| `auth.oidc.issuer` | Provider's issuer URL. Required. | string |  | `CONFAB_AUTH_OIDC_ISSUER` | `--auth-oidc-issuer` | Serve, Seed |
+| `auth.oidc.client_id` | Client ID the provider gave the app. Required. | string |  | `CONFAB_AUTH_OIDC_CLIENT_ID` | `--auth-oidc-client-id` | Serve, Seed |
+| `auth.oidc.client_secret` | Client secret; empty for a public client. | secret |  | `CONFAB_AUTH_OIDC_CLIENT_SECRET` or `CONFAB_AUTH_OIDC_CLIENT_SECRET_FILE` |  | Serve, Seed |
+| `auth.oidc.redirect_url` | Callback URL the provider redirects to. Required. | string |  | `CONFAB_AUTH_OIDC_REDIRECT_URL` | `--auth-oidc-redirect-url` | Serve, Seed |
+| `auth.oidc.scopes` | Scopes beyond openid; email and profile when empty. | strings |  | `CONFAB_AUTH_OIDC_SCOPES` | `--auth-oidc-scopes` | Serve, Seed |
+| `auth.oidc.two_factors` | The provider's sign-in counts as two factors. | bool |  | `CONFAB_AUTH_OIDC_TWO_FACTORS` | `--auth-oidc-two-factors` | Serve, Seed |
+
+## `security`
+
+Security.
+
+| Key | Description | Type | Default | Env | Flag | Used by |
+|-----|-------------|------|---------|-----|------|---------|
+| `security.step_up_window` | How long a proof of the second factor stays fresh for dangerous actions. | duration | `5m0s` | `CONFAB_SECURITY_STEP_UP_WINDOW` | `--security-step-up-window` | Serve |
+
 ## `theme`
 
 Theme.
