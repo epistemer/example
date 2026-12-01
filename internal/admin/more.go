@@ -31,6 +31,7 @@ import (
 var (
 	L10nWelcome       = i18n.Key("page.dashboard.welcome", "Welcome back")
 	L10nUnverified    = i18n.Key("page.dashboard.unverified", "You signed in with one proof: pages that change the programme ask for the emailed code too.")
+	L10nClosesAtHelp  = i18n.Key("page.settings.closes_at_help", "In UTC. The call closes by itself then, and speakers with talks waiting get a reminder three days before.")
 	L10nCFPOpen       = i18n.Key("page.dashboard.cfp_open", "The call for papers is open.")
 	L10nCFPShut       = i18n.Key("page.dashboard.cfp_closed", "The call for papers is closed.")
 	L10nSettingsSaved = i18n.Key("page.settings.saved", "The settings were saved; they apply at once.")
@@ -98,18 +99,14 @@ func (h *H) Account(w http.ResponseWriter, r *http.Request) error {
 //h:param key label File
 //h:desc A stored file
 func (h *H) File(w http.ResponseWriter, r *http.Request, key string) error {
-	f, err := h.Files.Open(key)
+	f, err := h.Files.Open(r.Context(), key)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
-	st, err := f.Stat()
-	if err != nil {
-		return err
-	}
 	w.Header().Set("Cache-Control", "private, max-age=3600")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	http.ServeContent(w, r, "", st.ModTime(), f)
+	http.ServeContent(w, r, "", f.ModTime(), f)
 	return nil
 }
 
@@ -174,6 +171,7 @@ func (l localeLabels) LabelOf(_ context.Context, code string) (string, bool, err
 type SettingsForm struct {
 	*forms.Form
 	Closed          *forms.Field[bool]
+	ClosesAt        *forms.Field[time.Time]
 	MaxTalks        *forms.Field[int]
 	DefaultLevel    *forms.Field[models.TalkLevel]
 	DefaultDuration *forms.Field[time.Duration]
@@ -191,6 +189,7 @@ func NewSettingsForm() *SettingsForm {
 	f := &SettingsForm{Form: forms.New()}
 	// Labels are cfgx's: settings.<path>, generated from the schema.
 	f.Closed = f.Checkbox("cfp_closed").Label(settings.L10nCFPClosed)
+	f.ClosesAt = f.Time("cfp_closes_at", "2006-01-02T15:04").Label(settings.L10nCFPClosesAt).Help(L10nClosesAtHelp)
 	f.MaxTalks = f.Int("cfp_max_talks").Label(settings.L10nCFPMaxTalks).Required().Is(rule.Between(1, 10))
 	f.DefaultLevel = f.Enum("cfp_default_level", models.AllTalkLevelValues()).Label(settings.L10nCFPDefaultLevel).Required()
 	f.DefaultDuration = f.Int("cfp_default_duration").Label(settings.L10nCFPDefaultDuration).Required().
@@ -236,6 +235,9 @@ func (f *SettingsForm) field(key string) interface{ Fail(error) } {
 
 func (f *SettingsForm) Fill(s *settings.Serve) {
 	f.Closed.Set(s.CFPClosed())
+	if at := s.CFPClosesAt(); !at.IsZero() {
+		f.ClosesAt.Set(at.UTC())
+	}
 	f.MaxTalks.Set(s.CFPMaxTalks())
 	f.DefaultLevel.Set(s.CFPDefaultLevel())
 	f.DefaultDuration.Set(s.CFPDefaultDuration())
@@ -251,6 +253,7 @@ func (f *SettingsForm) Fill(s *settings.Serve) {
 
 func (f *SettingsForm) apply(u *settings.Update) error {
 	u.SetCFPClosed(f.Closed.Value())
+	u.SetCFPClosesAt(f.ClosesAt.Value()) // the zero time when it was left empty
 	u.SetCFPMaxTalks(f.MaxTalks.Value())
 	u.SetCFPDefaultLevel(f.DefaultLevel.Value())
 	u.SetCFPDefaultDuration(f.DefaultDuration.Value())
@@ -307,6 +310,12 @@ func (h *H) SettingsSave(w http.ResponseWriter, r *http.Request) error {
 		}
 		return h.page(w, r, http.StatusUnprocessableEntity, adminroutes.L10nSettingsEdit, settingsPage(f))
 	}
+	// The closing job follows the date (a new one moves it, an empty one
+	// withdraws it) and the reminders queued for the old date are dropped.
+	if err := h.Store.ScheduleCFP(ctx, h.Settings.CFPClosesAt()); err != nil {
+		return err
+	}
+	h.WakeJobs()
 	return components.Reply(w, r).Toast(L10nSettingsSaved).Go(adminroutes.SettingsEdit())
 }
 

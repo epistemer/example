@@ -31,6 +31,7 @@ type Q interface {
 type Store struct {
 	*models.Queries
 	pool *pgxpool.Pool
+	mail Mailer // reminders; nil sends none
 }
 
 func Open(ctx context.Context, url string) (*Store, error) {

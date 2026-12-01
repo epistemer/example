@@ -30,6 +30,11 @@ type values struct {
 	ServerShutdownTimeout     time.Duration
 	StorageBolt               string
 	StorageFiles              string
+	PhotosEndpoint            string
+	PhotosBucket              string
+	PhotosRegion              string
+	PhotosAccessKey           string
+	PhotosSecretKey           cfgx.Secret
 	DBURL                     cfgx.Secret
 	AuthIssuer                string
 	AuthSecret                cfgx.Secret
@@ -96,6 +101,7 @@ type values struct {
 	MessagesSMTPTLS           smtp.TLSMode
 	MessagesSMTPTimeout       time.Duration
 	CFPClosed                 bool
+	CFPClosesAt               time.Time
 	CFPMaxTalks               int
 	CFPDefaultLevel           models.TalkLevel
 	CFPDefaultDuration        time.Duration
@@ -206,6 +212,53 @@ var keys = [...]engine.Key[values]{
 		Show:   func(v *values) any { return v.StorageFiles },
 		Kind:   "path",
 		Schema: `{"default":"files","description":"Directory of uploaded files","type":"string"}`,
+	},
+	{
+		Path: "photos.endpoint", Env: "CONFAB_PHOTOS_ENDPOINT", Flag: "photos-endpoint",
+		Type: "string", Desc: "S3-compatible endpoint, such as https://s3.example.org; empty keeps photos on disk", Quote: true,
+		Set:    func(v *values, raw string) error { return engine.ParseString(raw, &v.PhotosEndpoint) },
+		IsSet:  func(v *values) bool { return v.PhotosEndpoint != "" },
+		Show:   func(v *values) any { return v.PhotosEndpoint },
+		Kind:   "string",
+		Schema: `{"description":"S3-compatible endpoint, such as https://s3.example.org; empty keeps photos on disk","type":"string"}`,
+	},
+	{
+		Path: "photos.bucket", Env: "CONFAB_PHOTOS_BUCKET", Flag: "photos-bucket",
+		Type: "string", Desc: "Bucket name", DefaultText: "confab-photos", Quote: true,
+		Set:     func(v *values, raw string) error { return engine.ParseString(raw, &v.PhotosBucket) },
+		IsSet:   func(v *values) bool { return v.PhotosBucket != "" },
+		Show:    func(v *values) any { return v.PhotosBucket },
+		Kind:    "string",
+		Schema:  `{"default":"confab-photos","description":"Bucket name","type":"string"}`,
+		Default: func(v *values) { v.PhotosBucket = "confab-photos" },
+	},
+	{
+		Path: "photos.region", Env: "CONFAB_PHOTOS_REGION", Flag: "photos-region",
+		Type: "string", Desc: "Region the requests are signed for", DefaultText: "us-east-1", Quote: true,
+		Set:     func(v *values, raw string) error { return engine.ParseString(raw, &v.PhotosRegion) },
+		IsSet:   func(v *values) bool { return v.PhotosRegion != "" },
+		Show:    func(v *values) any { return v.PhotosRegion },
+		Kind:    "string",
+		Schema:  `{"default":"us-east-1","description":"Region the requests are signed for","type":"string"}`,
+		Default: func(v *values) { v.PhotosRegion = "us-east-1" },
+	},
+	{
+		Path: "photos.access_key", Env: "CONFAB_PHOTOS_ACCESS_KEY", Flag: "photos-access-key",
+		Type: "string", Desc: "Access key id", Quote: true,
+		Set:    func(v *values, raw string) error { return engine.ParseString(raw, &v.PhotosAccessKey) },
+		IsSet:  func(v *values) bool { return v.PhotosAccessKey != "" },
+		Show:   func(v *values) any { return v.PhotosAccessKey },
+		Kind:   "string",
+		Schema: `{"description":"Access key id","type":"string"}`,
+	},
+	{
+		Path: "photos.secret_key", Env: "CONFAB_PHOTOS_SECRET_KEY", Flag: "",
+		Type: "", Desc: "Secret access key", FileEnv: true, MaxFileSize: 1048576,
+		Set:    func(v *values, raw string) error { return engine.ParseSecret(raw, &v.PhotosSecretKey) },
+		IsSet:  func(v *values) bool { return v.PhotosSecretKey.IsSet() },
+		Show:   func(v *values) any { return engine.ShowSecret(v.PhotosSecretKey) },
+		Kind:   "secret",
+		Schema: `{"description":"Secret access key","type":"string"}`,
 	},
 	{
 		Path: "db.url", Env: "CONFAB_DB_URL", Flag: "",
@@ -1126,6 +1179,16 @@ var keys = [...]engine.Key[values]{
 		Schema: `{"description":"Refuse new talks","type":"boolean"}`,
 	},
 	{
+		Path: "cfp.closes_at", Env: "CONFAB_CFP_CLOSES_AT", Flag: "cfp-closes-at",
+		Type: "time", Desc: "When the call for papers closes by itself (empty: never)", Mutable: true, Quote: true,
+		Set:    func(v *values, raw string) error { return engine.ParseText(raw, &v.CFPClosesAt) },
+		IsSet:  func(v *values) bool { return engine.NonZero(v.CFPClosesAt) },
+		Show:   func(v *values) any { return engine.ShowText(v.CFPClosesAt) },
+		Format: func(v *values) (string, error) { return engine.FormatText(v.CFPClosesAt) },
+		Kind:   "text",
+		Schema: `{"description":"When the call for papers closes by itself (empty: never)","type":"string"}`,
+	},
+	{
 		Path: "cfp.max_talks", Env: "CONFAB_CFP_MAX_TALKS", Flag: "cfp-max-talks",
 		Type: "int", Desc: "Talks a speaker may give at one event", Mutable: true, DefaultText: "3",
 		Set:    func(v *values, raw string) error { return engine.ParseInt(raw, &v.CFPMaxTalks) },
@@ -1256,6 +1319,29 @@ storage:
   # Directory of uploaded files.
   # Env CONFAB_STORAGE_FILES, flag --storage-files. Used by Serve, Seed.
   # files: "files"
+
+# Speaker photo store
+photos:
+  # S3-compatible endpoint, such as https://s3.example.org; empty keeps photos on disk.
+  # Env CONFAB_PHOTOS_ENDPOINT, flag --photos-endpoint. Used by Serve.
+  # endpoint:
+
+  # Bucket name.
+  # Env CONFAB_PHOTOS_BUCKET, flag --photos-bucket. Used by Serve.
+  # bucket: "confab-photos"
+
+  # Region the requests are signed for.
+  # Env CONFAB_PHOTOS_REGION, flag --photos-region. Used by Serve.
+  # region: "us-east-1"
+
+  # Access key id.
+  # Env CONFAB_PHOTOS_ACCESS_KEY, flag --photos-access-key. Used by Serve.
+  # access_key:
+
+  # Secret access key.
+  # Secret: set it in the environment, not here.
+  # Env CONFAB_PHOTOS_SECRET_KEY or CONFAB_PHOTOS_SECRET_KEY_FILE. Used by Serve.
+  # secret_key:
 
 # Database
 db:
@@ -1580,6 +1666,10 @@ cfp:
   # Refuse new talks.
   # Env CONFAB_CFP_CLOSED, flag --cfp-closed. Used by Serve.
   # closed:
+
+  # When the call for papers closes by itself (empty: never).
+  # Env CONFAB_CFP_CLOSES_AT, flag --cfp-closes-at. Used by Serve.
+  # closes_at:
 
   # Talks a speaker may give at one event.
   # Env CONFAB_CFP_MAX_TALKS, flag --cfp-max-talks. Used by Serve.
@@ -2180,6 +2270,13 @@ demo:
             "null"
           ]
         },
+        "closes_at": {
+          "description": "When the call for papers closes by itself (empty: never)",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "default_duration": {
           "anyOf": [
             {
@@ -2517,6 +2614,50 @@ demo:
       },
       "type": "object"
     },
+    "photos": {
+      "additionalProperties": false,
+      "description": "Speaker photo store",
+      "properties": {
+        "access_key": {
+          "description": "Access key id",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bucket": {
+          "default": "confab-photos",
+          "description": "Bucket name",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "endpoint": {
+          "description": "S3-compatible endpoint, such as https://s3.example.org; empty keeps photos on disk",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "region": {
+          "default": "us-east-1",
+          "description": "Region the requests are signed for",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "secret_key": {
+          "description": "Secret access key",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "security": {
       "additionalProperties": false,
       "description": "Security",
@@ -2748,6 +2889,32 @@ func (g *storageGroup) StorageBolt() string { return g.r.cur.Load().StorageBolt 
 
 // StorageFiles returns storage.files: Directory of uploaded files
 func (g *storageGroup) StorageFiles() string { return g.r.cur.Load().StorageFiles }
+
+// Photos is the photos group: Speaker photo store
+type Photos interface {
+	PhotosEndpoint() string
+	PhotosBucket() string
+	PhotosRegion() string
+	PhotosAccessKey() string
+	PhotosSecretKey() cfgx.Secret
+}
+
+type photosGroup struct{ r *root }
+
+// PhotosEndpoint returns photos.endpoint: S3-compatible endpoint, such as https://s3.example.org; empty keeps photos on disk
+func (g *photosGroup) PhotosEndpoint() string { return g.r.cur.Load().PhotosEndpoint }
+
+// PhotosBucket returns photos.bucket: Bucket name
+func (g *photosGroup) PhotosBucket() string { return g.r.cur.Load().PhotosBucket }
+
+// PhotosRegion returns photos.region: Region the requests are signed for
+func (g *photosGroup) PhotosRegion() string { return g.r.cur.Load().PhotosRegion }
+
+// PhotosAccessKey returns photos.access_key: Access key id
+func (g *photosGroup) PhotosAccessKey() string { return g.r.cur.Load().PhotosAccessKey }
+
+// PhotosSecretKey returns photos.secret_key: Secret access key
+func (g *photosGroup) PhotosSecretKey() cfgx.Secret { return g.r.cur.Load().PhotosSecretKey }
 
 // DB is the db group: Database
 type DB interface {
@@ -3222,6 +3389,7 @@ func (g *messagesSMTPGroup) MessagesSMTPTimeout() time.Duration {
 // CFP is the cfp group: Call for papers
 type CFP interface {
 	CFPClosed() bool
+	CFPClosesAt() time.Time
 	CFPMaxTalks() int
 	CFPDefaultLevel() models.TalkLevel
 	CFPDefaultDuration() time.Duration
@@ -3231,6 +3399,9 @@ type cfpGroup struct{ r *root }
 
 // CFPClosed returns cfp.closed: Refuse new talks
 func (g *cfpGroup) CFPClosed() bool { return g.r.cur.Load().CFPClosed }
+
+// CFPClosesAt returns cfp.closes_at: When the call for papers closes by itself (empty: never)
+func (g *cfpGroup) CFPClosesAt() time.Time { return g.r.cur.Load().CFPClosesAt }
 
 // CFPMaxTalks returns cfp.max_talks: Talks a speaker may give at one event
 func (g *cfpGroup) CFPMaxTalks() int { return g.r.cur.Load().CFPMaxTalks }
@@ -3267,115 +3438,123 @@ type Update struct{ e *engine.Edits[values] }
 
 // SetThemeBrandColor sets theme.brand_color: Brand colour
 func (u *Update) SetThemeBrandColor(v string) {
-	u.e.Set(46, func(c *values) { c.ThemeBrandColor = v })
+	u.e.Set(51, func(c *values) { c.ThemeBrandColor = v })
 }
 
 // ResetThemeBrandColor removes theme.brand_color's stored value.
-func (u *Update) ResetThemeBrandColor() { u.e.Reset(46) }
+func (u *Update) ResetThemeBrandColor() { u.e.Reset(51) }
 
 // SetThemeDangerColor sets theme.danger_color: Danger colour
 func (u *Update) SetThemeDangerColor(v string) {
-	u.e.Set(47, func(c *values) { c.ThemeDangerColor = v })
+	u.e.Set(52, func(c *values) { c.ThemeDangerColor = v })
 }
 
 // ResetThemeDangerColor removes theme.danger_color's stored value.
-func (u *Update) ResetThemeDangerColor() { u.e.Reset(47) }
+func (u *Update) ResetThemeDangerColor() { u.e.Reset(52) }
 
 // SetThemeWarningColor sets theme.warning_color: Warning colour
 func (u *Update) SetThemeWarningColor(v string) {
-	u.e.Set(48, func(c *values) { c.ThemeWarningColor = v })
+	u.e.Set(53, func(c *values) { c.ThemeWarningColor = v })
 }
 
 // ResetThemeWarningColor removes theme.warning_color's stored value.
-func (u *Update) ResetThemeWarningColor() { u.e.Reset(48) }
+func (u *Update) ResetThemeWarningColor() { u.e.Reset(53) }
 
 // SetThemeSuccessColor sets theme.success_color: Success colour
 func (u *Update) SetThemeSuccessColor(v string) {
-	u.e.Set(49, func(c *values) { c.ThemeSuccessColor = v })
+	u.e.Set(54, func(c *values) { c.ThemeSuccessColor = v })
 }
 
 // ResetThemeSuccessColor removes theme.success_color's stored value.
-func (u *Update) ResetThemeSuccessColor() { u.e.Reset(49) }
+func (u *Update) ResetThemeSuccessColor() { u.e.Reset(54) }
 
 // SetThemeInfoColor sets theme.info_color: Information colour
 func (u *Update) SetThemeInfoColor(v string) {
-	u.e.Set(50, func(c *values) { c.ThemeInfoColor = v })
+	u.e.Set(55, func(c *values) { c.ThemeInfoColor = v })
 }
 
 // ResetThemeInfoColor removes theme.info_color's stored value.
-func (u *Update) ResetThemeInfoColor() { u.e.Reset(50) }
+func (u *Update) ResetThemeInfoColor() { u.e.Reset(55) }
 
 // SetThemeFontSans sets theme.font_sans: Text font
 func (u *Update) SetThemeFontSans(v string) {
-	u.e.Set(51, func(c *values) { c.ThemeFontSans = v })
+	u.e.Set(56, func(c *values) { c.ThemeFontSans = v })
 }
 
 // ResetThemeFontSans removes theme.font_sans's stored value.
-func (u *Update) ResetThemeFontSans() { u.e.Reset(51) }
+func (u *Update) ResetThemeFontSans() { u.e.Reset(56) }
 
 // SetThemeFontMono sets theme.font_mono: Code font
 func (u *Update) SetThemeFontMono(v string) {
-	u.e.Set(52, func(c *values) { c.ThemeFontMono = v })
+	u.e.Set(57, func(c *values) { c.ThemeFontMono = v })
 }
 
 // ResetThemeFontMono removes theme.font_mono's stored value.
-func (u *Update) ResetThemeFontMono() { u.e.Reset(52) }
+func (u *Update) ResetThemeFontMono() { u.e.Reset(57) }
 
 // SetThemeRadius sets theme.radius: Corner radius
 func (u *Update) SetThemeRadius(v string) {
-	u.e.Set(53, func(c *values) { c.ThemeRadius = v })
+	u.e.Set(58, func(c *values) { c.ThemeRadius = v })
 }
 
 // ResetThemeRadius removes theme.radius's stored value.
-func (u *Update) ResetThemeRadius() { u.e.Reset(53) }
+func (u *Update) ResetThemeRadius() { u.e.Reset(58) }
 
 // SetI18nDefaultLocale sets i18n.default_locale: Locale for visitors without a chosen locale; empty means the source locale
 func (u *Update) SetI18nDefaultLocale(v string) {
-	u.e.Set(54, func(c *values) { c.I18nDefaultLocale = v })
+	u.e.Set(59, func(c *values) { c.I18nDefaultLocale = v })
 }
 
 // ResetI18nDefaultLocale removes i18n.default_locale's stored value.
-func (u *Update) ResetI18nDefaultLocale() { u.e.Reset(54) }
+func (u *Update) ResetI18nDefaultLocale() { u.e.Reset(59) }
 
 // SetMessagesEmailFromName sets messages.email.from.name: Sender From display name
 func (u *Update) SetMessagesEmailFromName(v string) {
-	u.e.Set(63, func(c *values) { c.MessagesEmailFromName = v })
+	u.e.Set(68, func(c *values) { c.MessagesEmailFromName = v })
 }
 
 // ResetMessagesEmailFromName removes messages.email.from.name's stored value.
-func (u *Update) ResetMessagesEmailFromName() { u.e.Reset(63) }
+func (u *Update) ResetMessagesEmailFromName() { u.e.Reset(68) }
 
 // SetCFPClosed sets cfp.closed: Refuse new talks
 func (u *Update) SetCFPClosed(v bool) {
-	u.e.Set(72, func(c *values) { c.CFPClosed = v })
+	u.e.Set(77, func(c *values) { c.CFPClosed = v })
 }
 
 // ResetCFPClosed removes cfp.closed's stored value.
-func (u *Update) ResetCFPClosed() { u.e.Reset(72) }
+func (u *Update) ResetCFPClosed() { u.e.Reset(77) }
+
+// SetCFPClosesAt sets cfp.closes_at: When the call for papers closes by itself (empty: never)
+func (u *Update) SetCFPClosesAt(v time.Time) {
+	u.e.Set(78, func(c *values) { c.CFPClosesAt = v })
+}
+
+// ResetCFPClosesAt removes cfp.closes_at's stored value.
+func (u *Update) ResetCFPClosesAt() { u.e.Reset(78) }
 
 // SetCFPMaxTalks sets cfp.max_talks: Talks a speaker may give at one event
 func (u *Update) SetCFPMaxTalks(v int) {
-	u.e.Set(73, func(c *values) { c.CFPMaxTalks = v })
+	u.e.Set(79, func(c *values) { c.CFPMaxTalks = v })
 }
 
 // ResetCFPMaxTalks removes cfp.max_talks's stored value.
-func (u *Update) ResetCFPMaxTalks() { u.e.Reset(73) }
+func (u *Update) ResetCFPMaxTalks() { u.e.Reset(79) }
 
 // SetCFPDefaultLevel sets cfp.default_level: Level a new talk starts at
 func (u *Update) SetCFPDefaultLevel(v models.TalkLevel) {
-	u.e.Set(74, func(c *values) { c.CFPDefaultLevel = v })
+	u.e.Set(80, func(c *values) { c.CFPDefaultLevel = v })
 }
 
 // ResetCFPDefaultLevel removes cfp.default_level's stored value.
-func (u *Update) ResetCFPDefaultLevel() { u.e.Reset(74) }
+func (u *Update) ResetCFPDefaultLevel() { u.e.Reset(80) }
 
 // SetCFPDefaultDuration sets cfp.default_duration: Length a new talk starts at
 func (u *Update) SetCFPDefaultDuration(v time.Duration) {
-	u.e.Set(75, func(c *values) { c.CFPDefaultDuration = v })
+	u.e.Set(81, func(c *values) { c.CFPDefaultDuration = v })
 }
 
 // ResetCFPDefaultDuration removes cfp.default_duration's stored value.
-func (u *Update) ResetCFPDefaultDuration() { u.e.Reset(75) }
+func (u *Update) ResetCFPDefaultDuration() { u.e.Reset(81) }
 
 // Key names a mutable setting, for Change.Has.
 type Key string
@@ -3393,6 +3572,7 @@ const (
 	KeyI18nDefaultLocale     Key = "i18n.default_locale"
 	KeyMessagesEmailFromName Key = "messages.email.from.name"
 	KeyCFPClosed             Key = "cfp.closed"
+	KeyCFPClosesAt           Key = "cfp.closes_at"
 	KeyCFPMaxTalks           Key = "cfp.max_talks"
 	KeyCFPDefaultLevel       Key = "cfp.default_level"
 	KeyCFPDefaultDuration    Key = "cfp.default_duration"
@@ -3423,6 +3603,7 @@ type Values struct {
 	Log      LogValues
 	Server   ServerValues
 	Storage  StorageValues
+	Photos   PhotosValues
 	DB       DBValues
 	Auth     AuthValues
 	Security SecurityValues
@@ -3450,6 +3631,15 @@ type ServerValues struct {
 type StorageValues struct {
 	Bolt  string
 	Files string
+}
+
+// PhotosValues holds the photos settings, for Test.
+type PhotosValues struct {
+	Endpoint  string
+	Bucket    string
+	Region    string
+	AccessKey string
+	SecretKey cfgx.Secret
 }
 
 // DBValues holds the db settings, for Test.
@@ -3629,6 +3819,7 @@ type MessagesSMTPValues struct {
 // CFPValues holds the cfp settings, for Test.
 type CFPValues struct {
 	Closed          bool
+	ClosesAt        time.Time
 	MaxTalks        int
 	DefaultLevel    models.TalkLevel
 	DefaultDuration time.Duration
@@ -3650,6 +3841,11 @@ func (tv *Values) load(v *values) {
 	tv.Server.ShutdownTimeout = v.ServerShutdownTimeout
 	tv.Storage.Bolt = v.StorageBolt
 	tv.Storage.Files = v.StorageFiles
+	tv.Photos.Endpoint = v.PhotosEndpoint
+	tv.Photos.Bucket = v.PhotosBucket
+	tv.Photos.Region = v.PhotosRegion
+	tv.Photos.AccessKey = v.PhotosAccessKey
+	tv.Photos.SecretKey = v.PhotosSecretKey
 	tv.DB.URL = v.DBURL
 	tv.Auth.Issuer = v.AuthIssuer
 	tv.Auth.Secret = v.AuthSecret
@@ -3716,6 +3912,7 @@ func (tv *Values) load(v *values) {
 	tv.Messages.SMTP.TLS = v.MessagesSMTPTLS
 	tv.Messages.SMTP.Timeout = v.MessagesSMTPTimeout
 	tv.CFP.Closed = v.CFPClosed
+	tv.CFP.ClosesAt = v.CFPClosesAt
 	tv.CFP.MaxTalks = v.CFPMaxTalks
 	tv.CFP.DefaultLevel = v.CFPDefaultLevel
 	tv.CFP.DefaultDuration = v.CFPDefaultDuration
@@ -3733,6 +3930,11 @@ func (tv *Values) store(v *values) {
 	v.ServerShutdownTimeout = tv.Server.ShutdownTimeout
 	v.StorageBolt = tv.Storage.Bolt
 	v.StorageFiles = tv.Storage.Files
+	v.PhotosEndpoint = tv.Photos.Endpoint
+	v.PhotosBucket = tv.Photos.Bucket
+	v.PhotosRegion = tv.Photos.Region
+	v.PhotosAccessKey = tv.Photos.AccessKey
+	v.PhotosSecretKey = tv.Photos.SecretKey
 	v.DBURL = tv.DB.URL
 	v.AuthIssuer = tv.Auth.Issuer
 	v.AuthSecret = tv.Auth.Secret
@@ -3799,6 +4001,7 @@ func (tv *Values) store(v *values) {
 	v.MessagesSMTPTLS = tv.Messages.SMTP.TLS
 	v.MessagesSMTPTimeout = tv.Messages.SMTP.Timeout
 	v.CFPClosed = tv.CFP.Closed
+	v.CFPClosesAt = tv.CFP.ClosesAt
 	v.CFPMaxTalks = tv.CFP.MaxTalks
 	v.CFPDefaultLevel = tv.CFP.DefaultLevel
 	v.CFPDefaultDuration = tv.CFP.DefaultDuration
@@ -3812,6 +4015,7 @@ type All struct {
 	*logGroup
 	*serverGroup
 	*storageGroup
+	*photosGroup
 	*dbGroup
 	*authGroup
 	*securityGroup
@@ -3840,6 +4044,7 @@ func Test(edit func(v *Values)) *All {
 		logGroup:      &logGroup{r: r},
 		serverGroup:   &serverGroup{r: r},
 		storageGroup:  &storageGroup{r: r},
+		photosGroup:   &photosGroup{r: r},
 		dbGroup:       &dbGroup{r: r},
 		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}, authPasskeyGroup: &authPasskeyGroup{r: r}, authOIDCGroup: &authOIDCGroup{r: r}},
 		securityGroup: &securityGroup{r: r},
@@ -3865,6 +4070,7 @@ type Serve struct {
 	*logGroup
 	*serverGroup
 	*storageGroup
+	*photosGroup
 	*dbGroup
 	*authGroup
 	*securityGroup
@@ -3880,7 +4086,7 @@ type Serve struct {
 // them. The slice is a copy.
 func (c *Serve) Args() []string { return slices.Clone(c.args) }
 
-var keysServe = []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75}
+var keysServe = []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81}
 
 func newServe(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Serve {
 	r := &root{cur: s, w: w}
@@ -3891,6 +4097,7 @@ func newServe(s *engine.Snapshot[values], w *engine.Writer[values], args []strin
 		logGroup:      &logGroup{r: r},
 		serverGroup:   &serverGroup{r: r},
 		storageGroup:  &storageGroup{r: r},
+		photosGroup:   &photosGroup{r: r},
 		dbGroup:       &dbGroup{r: r},
 		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}, authPasskeyGroup: &authPasskeyGroup{r: r}, authOIDCGroup: &authOIDCGroup{r: r}},
 		securityGroup: &securityGroup{r: r},
@@ -3972,7 +4179,7 @@ type Migrate struct {
 // them. The slice is a copy.
 func (c *Migrate) Args() []string { return slices.Clone(c.args) }
 
-var keysMigrate = []int{0, 1, 7}
+var keysMigrate = []int{0, 1, 12}
 
 func newMigrate(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Migrate {
 	r := &root{cur: s}
@@ -4012,7 +4219,7 @@ type Seed struct {
 // them. The slice is a copy.
 func (c *Seed) Args() []string { return slices.Clone(c.args) }
 
-var keysSeed = []int{0, 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 76, 77, 78}
+var keysSeed = []int{0, 1, 5, 6, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 82, 83, 84}
 
 func newSeed(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Seed {
 	r := &root{cur: s, w: w}

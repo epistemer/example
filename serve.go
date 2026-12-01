@@ -13,6 +13,7 @@ import (
 	"github.com/epistemer/auth/access"
 	"github.com/epistemer/auth/oidc"
 	"github.com/epistemer/auth/passkey"
+	"github.com/epistemer/cfgx"
 	"github.com/epistemer/handlers"
 	"github.com/epistemer/handlers/authguard"
 	"github.com/epistemer/handlers/middleware"
@@ -72,6 +73,12 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	if err != nil {
 		return err
 	}
+	if s.PhotosEndpoint() != "" { // speaker photos go to the S3-compatible store
+		files.WithPhotos(&confab.S3{
+			Endpoint: s.PhotosEndpoint(), Bucket: s.PhotosBucket(), Region: s.PhotosRegion(),
+			AccessKey: s.PhotosAccessKey(), SecretKey: s.PhotosSecretKey().Reveal(),
+		})
+	}
 
 	ac, err := access.New(db)
 	if err != nil {
@@ -96,6 +103,9 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 		return err
 	}
 	defer closeOutbox() // after Run has drained: deferred calls run last-in first-out
+	store.SetMailer(m)  // talk reminders and the call for papers' notice
+	wake := make(chan struct{}, 1)
+	h.Wake = wake
 
 	pk, err := passkey.New(s)
 	if err != nil {
@@ -191,6 +201,15 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 			log.WithError(err).Error("messages run")
 		}
 	})
+	// The jobs: the call for papers closing at its date (I4). They stop with
+	// the server's context; a job cut off is claimed again when its lease
+	// ends.
+	jobs := &confab.JobRunner{Store: store, Handlers: store.CFPHandlers(cfpControl{s}, time.Now), Log: slog.Default(), Wake: wake}
+	wg.Go(func() {
+		if err := jobs.Run(ctx); err != nil {
+			log.WithError(err).Error("jobs run")
+		}
+	})
 	wg.Go(func() {
 		t := time.NewTicker(time.Hour)
 		defer t.Stop()
@@ -262,4 +281,19 @@ func seedArabic(tr *i18n.Translator) error {
 		}
 	}
 	return nil
+}
+
+// cfpControl is what the call for papers' jobs reach in the settings.
+type cfpControl struct{ s *settings.Serve }
+
+func (c cfpControl) CFPClosesAt() time.Time { return c.s.CFPClosesAt() }
+
+// CloseCFP refuses new talks. Settings are this process's own (cfgx's store
+// is per instance), so with several replicas the one that ran the job is
+// the one that closes: findings F59.
+func (c cfpControl) CloseCFP(ctx context.Context) error {
+	return c.s.Update(ctx, func(u *settings.Update) error {
+		u.SetCFPClosed(true)
+		return nil
+	}, cfgx.By("job"))
 }

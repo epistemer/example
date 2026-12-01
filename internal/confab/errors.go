@@ -13,6 +13,7 @@ var (
 	ErrEmailTaken    = errors.Key("errors.confab.email_taken", "another speaker has this email address", errors.Conflict)
 	ErrStale         = errors.Key("errors.confab.stale", "someone changed this event while you edited it: reload it and try again", errors.Conflict)
 	ErrEndsFirst     = errors.Key("errors.confab.ends_first", "the last day can't be before the first", errors.Invalid)
+	ErrPhotoTooLarge = errors.Key("errors.confab.photo_too_large", "the photo is larger than 4 MiB", errors.Invalid)
 	ErrCFPClosed     = errors.Key("errors.confab.cfp_closed", "the call for papers is closed", errors.Conflict)
 	ErrTooManyTalks  = errors.Key1[int]("errors.confab.too_many_talks", "a speaker may give at most %d talks at one event", errors.Conflict)
 	ErrOverlap       = errors.Key1[string]("errors.confab.overlap", "the speaker gives %s at that time", errors.Conflict)

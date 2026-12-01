@@ -92,7 +92,7 @@ func (f *SpeakerForm) Fill(s models.Speaker) {
 
 // save stores the new photo, if any, and returns the input and the keys
 // of files to delete once the row is saved.
-func (f *SpeakerForm) save(fs *confab.Files, old models.Speaker) (confab.SpeakerInput, []string, error) {
+func (f *SpeakerForm) save(ctx context.Context, fs *confab.Files, old models.Speaker) (confab.SpeakerInput, []string, error) {
 	in := confab.SpeakerInput{
 		Name: f.Name.Value(), Email: f.Email.Value(), Country: f.Country.Value(), Bio: f.Bio.Value(),
 		Phone: f.Phone.Ptr(), Website: f.Website.Ptr(),
@@ -101,7 +101,7 @@ func (f *SpeakerForm) save(fs *confab.Files, old models.Speaker) (confab.Speaker
 	var drop []string
 	switch {
 	case len(up.Added) == 1:
-		stored, err := fs.Put(up.Added[0])
+		stored, err := fs.PutPhoto(ctx, up.Added[0])
 		if err != nil {
 			return in, nil, err
 		}
@@ -287,7 +287,7 @@ func (h *H) saveSpeaker(w http.ResponseWriter, r *http.Request, id ids.SpeakerID
 		}
 		return h.page(w, r, http.StatusUnprocessableEntity, title, speakerFormPage(f, id))
 	}
-	in, drop, err := f.save(h.Files, old)
+	in, drop, err := f.save(ctx, h.Files, old)
 	if err == nil {
 		if id == 0 {
 			id, err = h.Store.CreateSpeaker(ctx, in)
@@ -400,7 +400,7 @@ func (h *H) SpeakersImportPost(w http.ResponseWriter, r *http.Request) error {
 		}
 		in := confab.SpeakerInput{Name: rec[0], Email: rec[1], Country: strings.ToUpper(rec[2])}
 		if p, ok := photos[strings.ToLower(in.Email)]; ok {
-			stored, err := h.Files.Put(p)
+			stored, err := h.Files.PutPhoto(ctx, p)
 			if err != nil {
 				return err
 			}

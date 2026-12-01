@@ -168,6 +168,23 @@ var (
 	L10nApiKeyView_Status        = i18n.Key("table.api_key_view.ApiKeyView_Status", "Status")
 	L10nApiKeyView_CreatedAt     = i18n.Key("table.api_key_view.ApiKeyView_CreatedAt", "Created At")
 	L10nApiKeyView_LastUsedAt    = i18n.Key("table.api_key_view.ApiKeyView_LastUsedAt", "Last Used At")
+	L10nJob                      = i18n.Key("table.job", "Scheduled job")
+	L10nJob_Id                   = i18n.Key("table.job.Job_Id", "Id")
+	L10nJob_Name                 = i18n.Key("table.job.Job_Name", "Name")
+	L10nJob_Key                  = i18n.Key("table.job.Job_Key", "Key")
+	L10nJob_RunAt                = i18n.Key("table.job.Job_RunAt", "Run At")
+	L10nJob_State                = i18n.Key("table.job.Job_State", "State")
+	L10nJob_Attempts             = i18n.Key("table.job.Job_Attempts", "Attempts")
+	L10nJob_MaxAttempts          = i18n.Key("table.job.Job_MaxAttempts", "Max Attempts")
+	L10nJob_LockedUntil          = i18n.Key("table.job.Job_LockedUntil", "Locked Until")
+	L10nJob_LastError            = i18n.Key("table.job.Job_LastError", "Last Error")
+	L10nJob_CreatedAt            = i18n.Key("table.job.Job_CreatedAt", "Created At")
+	L10nJob_FinishedAt           = i18n.Key("table.job.Job_FinishedAt", "Finished At")
+	L10nReminder                 = i18n.Key("table.reminder", "Reminder message")
+	L10nReminder_Kind            = i18n.Key("table.reminder.Reminder_Kind", "Kind")
+	L10nReminder_Ref             = i18n.Key("table.reminder.Reminder_Ref", "Ref")
+	L10nReminder_MessageId       = i18n.Key("table.reminder.Reminder_MessageId", "Message Id")
+	L10nReminder_CreatedAt       = i18n.Key("table.reminder.Reminder_CreatedAt", "Created At")
 )
 
 // l10n holds every label that has a path.
@@ -335,6 +352,23 @@ var l10n = map[string]i18n.TKer{
 	"table.api_key_view.status":        L10nApiKeyView_Status,
 	"table.api_key_view.created_at":    L10nApiKeyView_CreatedAt,
 	"table.api_key_view.last_used_at":  L10nApiKeyView_LastUsedAt,
+	"table.job":                        L10nJob,
+	"table.job.id":                     L10nJob_Id,
+	"table.job.name":                   L10nJob_Name,
+	"table.job.key":                    L10nJob_Key,
+	"table.job.run_at":                 L10nJob_RunAt,
+	"table.job.state":                  L10nJob_State,
+	"table.job.attempts":               L10nJob_Attempts,
+	"table.job.max_attempts":           L10nJob_MaxAttempts,
+	"table.job.locked_until":           L10nJob_LockedUntil,
+	"table.job.last_error":             L10nJob_LastError,
+	"table.job.created_at":             L10nJob_CreatedAt,
+	"table.job.finished_at":            L10nJob_FinishedAt,
+	"table.reminder":                   L10nReminder,
+	"table.reminder.kind":              L10nReminder_Kind,
+	"table.reminder.ref":               L10nReminder_Ref,
+	"table.reminder.message_id":        L10nReminder_MessageId,
+	"table.reminder.created_at":        L10nReminder_CreatedAt,
 }
 
 // L10n returns the label at path, or nil when there is none.

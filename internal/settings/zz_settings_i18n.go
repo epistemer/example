@@ -15,6 +15,12 @@ var (
 	L10nStorage                   = i18n.Key("settings.storage", "Storage")
 	L10nStorageBolt               = i18n.Key("settings.storage.bolt", "Store file: settings, translations and sign-ins")
 	L10nStorageFiles              = i18n.Key("settings.storage.files", "Directory of uploaded files")
+	L10nPhotos                    = i18n.Key("settings.photos", "Speaker photo store")
+	L10nPhotosEndpoint            = i18n.Key("settings.photos.endpoint", "S3-compatible endpoint, such as https://s3.example.org; empty keeps photos on disk")
+	L10nPhotosBucket              = i18n.Key("settings.photos.bucket", "Bucket name")
+	L10nPhotosRegion              = i18n.Key("settings.photos.region", "Region the requests are signed for")
+	L10nPhotosAccessKey           = i18n.Key("settings.photos.access_key", "Access key id")
+	L10nPhotosSecretKey           = i18n.Key("settings.photos.secret_key", "Secret access key")
 	L10nDB                        = i18n.Key("settings.db", "Database")
 	L10nDBURL                     = i18n.Key("settings.db.url", "PostgreSQL connection URL")
 	L10nAuth                      = i18n.Key("settings.auth", "Sign-in and sessions")
@@ -105,6 +111,7 @@ var (
 	L10nMessagesSMTPTimeout       = i18n.Key("settings.messages.smtp.timeout", "Per-connection SMTP timeout")
 	L10nCFP                       = i18n.Key("settings.cfp", "Call for papers")
 	L10nCFPClosed                 = i18n.Key("settings.cfp.closed", "Refuse new talks")
+	L10nCFPClosesAt               = i18n.Key("settings.cfp.closes_at", "When the call for papers closes by itself (empty: never)")
 	L10nCFPMaxTalks               = i18n.Key("settings.cfp.max_talks", "Talks a speaker may give at one event")
 	L10nCFPDefaultLevel           = i18n.Key("settings.cfp.default_level", "Level a new talk starts at")
 	L10nCFPDefaultDuration        = i18n.Key("settings.cfp.default_duration", "Length a new talk starts at")
@@ -132,6 +139,12 @@ var l10n = map[string]i18n.TKer{
 	"storage":                       L10nStorage,
 	"storage.bolt":                  L10nStorageBolt,
 	"storage.files":                 L10nStorageFiles,
+	"photos":                        L10nPhotos,
+	"photos.endpoint":               L10nPhotosEndpoint,
+	"photos.bucket":                 L10nPhotosBucket,
+	"photos.region":                 L10nPhotosRegion,
+	"photos.access_key":             L10nPhotosAccessKey,
+	"photos.secret_key":             L10nPhotosSecretKey,
 	"db":                            L10nDB,
 	"db.url":                        L10nDBURL,
 	"auth":                          L10nAuth,
@@ -227,6 +240,7 @@ var l10n = map[string]i18n.TKer{
 	"messages.smtp.timeout":         L10nMessagesSMTPTimeout,
 	"cfp":                           L10nCFP,
 	"cfp.closed":                    L10nCFPClosed,
+	"cfp.closes_at":                 L10nCFPClosesAt,
 	"cfp.max_talks":                 L10nCFPMaxTalks,
 	"cfp.default_level":             L10nCFPDefaultLevel,
 	"cfp.default_duration":          L10nCFPDefaultDuration,

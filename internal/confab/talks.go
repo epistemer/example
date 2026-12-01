@@ -159,7 +159,16 @@ func CanSchedule(t models.TalkView) error {
 }
 
 func (s *Store) SetState(ctx context.Context, ids []int64, state models.TalkState) (int64, error) {
-	return s.SetTalksState(ctx, models.SetTalksStateParams{State: state, Ids: ids})
+	n, err := s.SetTalksState(ctx, models.SetTalksStateParams{State: state, Ids: ids})
+	if err != nil {
+		return n, err
+	}
+	// The reminders follow the state (reminders.go): a failure to queue one
+	// doesn't undo the decision, it is reported to the caller to log.
+	if err := s.SyncTalkReminders(ctx, ids, state); err != nil {
+		return n, err
+	}
+	return n, nil
 }
 
 // AddSlides stores one more file of a talk's slides.

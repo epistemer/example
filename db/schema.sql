@@ -189,3 +189,33 @@ FROM api_key;
 COMMENT ON VIEW api_key_view IS 'API keys';
 COMMENT ON COLUMN api_key_view.prefix IS 'Key';
 COMMENT ON COLUMN api_key_view.owner IS 'Created by';
+
+-- A job runs once at a date, in the process that claims it (I4): the call
+-- for papers closing, and the reminder before it. name and key say what and
+-- for whom; scheduling the same pair again moves the job.
+CREATE TABLE job (
+    id           bigserial   PRIMARY KEY,
+    name         text        NOT NULL,
+    key          text        NOT NULL,
+    run_at       timestamptz NOT NULL,
+    state        text        NOT NULL DEFAULT 'queued' CHECK (state IN ('queued', 'running', 'done', 'failed')),
+    attempts     integer     NOT NULL DEFAULT 0,
+    max_attempts integer     NOT NULL DEFAULT 5,
+    locked_until timestamptz,
+    last_error   text        NOT NULL DEFAULT '',
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    finished_at  timestamptz,
+    UNIQUE (name, key)
+);
+COMMENT ON TABLE job IS 'Scheduled job';
+
+-- A reminder is a message handed to the outbox for a talk or a speaker: the
+-- id lets it be cancelled when the talk is no longer accepted.
+CREATE TABLE reminder (
+    kind       text        NOT NULL,
+    ref        bigint      NOT NULL,
+    message_id text        NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (kind, ref)
+);
+COMMENT ON TABLE reminder IS 'Reminder message';

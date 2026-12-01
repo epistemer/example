@@ -36,6 +36,29 @@ storage:
   # Env CONFAB_STORAGE_FILES, flag --storage-files. Used by Serve, Seed.
   # files: "files"
 
+# Speaker photo store
+photos:
+  # S3-compatible endpoint, such as https://s3.example.org; empty keeps photos on disk.
+  # Env CONFAB_PHOTOS_ENDPOINT, flag --photos-endpoint. Used by Serve.
+  # endpoint:
+
+  # Bucket name.
+  # Env CONFAB_PHOTOS_BUCKET, flag --photos-bucket. Used by Serve.
+  # bucket: "confab-photos"
+
+  # Region the requests are signed for.
+  # Env CONFAB_PHOTOS_REGION, flag --photos-region. Used by Serve.
+  # region: "us-east-1"
+
+  # Access key id.
+  # Env CONFAB_PHOTOS_ACCESS_KEY, flag --photos-access-key. Used by Serve.
+  # access_key:
+
+  # Secret access key.
+  # Secret: set it in the environment, not here.
+  # Env CONFAB_PHOTOS_SECRET_KEY or CONFAB_PHOTOS_SECRET_KEY_FILE. Used by Serve.
+  # secret_key:
+
 # Database
 db:
   # PostgreSQL connection URL.
@@ -359,6 +382,10 @@ cfp:
   # Refuse new talks.
   # Env CONFAB_CFP_CLOSED, flag --cfp-closed. Used by Serve.
   # closed:
+
+  # When the call for papers closes by itself (empty: never).
+  # Env CONFAB_CFP_CLOSES_AT, flag --cfp-closes-at. Used by Serve.
+  # closes_at:
 
   # Talks a speaker may give at one event.
   # Env CONFAB_CFP_MAX_TALKS, flag --cfp-max-talks. Used by Serve.

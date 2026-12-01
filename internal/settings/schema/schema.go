@@ -34,6 +34,16 @@ var Storage = dsl.Group("storage", "Storage",
 	dsl.Path("files", "Directory of uploaded files").Default("files"),
 )
 
+// Photos is where speaker photos live: on disk when endpoint is empty, else
+// in an S3-compatible bucket (path-style, so MinIO and the like work).
+var Photos = dsl.Group("photos", "Speaker photo store",
+	dsl.String("endpoint", "S3-compatible endpoint, such as https://s3.example.org; empty keeps photos on disk"),
+	dsl.String("bucket", "Bucket name").Default("confab-photos"),
+	dsl.String("region", "Region the requests are signed for").Default("us-east-1"),
+	dsl.String("access_key", "Access key id"),
+	dsl.Secret("secret_key", "Secret access key"),
+)
+
 var DB = dsl.Group("db", "Database",
 	dsl.Secret("url", "PostgreSQL connection URL").Required(),
 ).GoName("DB")
@@ -56,6 +66,7 @@ var (
 // app (Mutable), on the settings page.
 var CFP = dsl.Group("cfp", "Call for papers",
 	dsl.Bool("closed", "Refuse new talks").Mutable(),
+	dsl.Text[time.Time]("closes_at", "When the call for papers closes by itself (empty: never)", time.Time{}).Mutable(),
 	dsl.Int("max_talks", "Talks a speaker may give at one event").Default(3).Range(1, 10).Mutable(),
 	dsl.Enum("default_level", "Level a new talk starts at",
 		models.TalkLevelBeginner, models.TalkLevelIntermediate, models.TalkLevelAdvanced).
@@ -77,14 +88,14 @@ var Demo = dsl.Group("demo", "Demo data",
 )
 
 var App = dsl.App("confab", "Confab, a conference organiser's back office",
-	Log, Server, Storage, DB, Auth, Security, Theme, I18n, Messages, CFP, Demo).
+	Log, Server, Storage, Photos, DB, Auth, Security, Theme, I18n, Messages, CFP, Demo).
 	ConfigFile("confab", ".").
 	Global(Log).
 	Store(bolt).
 	Labels()
 
 var (
-	Serve   = dsl.Command("Serve").Uses(Server, Storage, DB, Auth, Security, Theme, I18n, Messages, CFP)
+	Serve   = dsl.Command("Serve").Uses(Server, Storage, Photos, DB, Auth, Security, Theme, I18n, Messages, CFP)
 	Migrate = dsl.Command("Migrate").Uses(DB)
 	Seed    = dsl.Command("Seed").Uses(Storage, DB, Auth, Messages, Demo).WithStore()
 )

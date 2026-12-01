@@ -570,6 +570,13 @@
             "null"
           ]
         },
+        "closes_at": {
+          "description": "When the call for papers closes by itself (empty: never)",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "default_duration": {
           "anyOf": [
             {
@@ -903,6 +910,50 @@
             }
           },
           "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "photos": {
+      "additionalProperties": false,
+      "description": "Speaker photo store",
+      "properties": {
+        "access_key": {
+          "description": "Access key id",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bucket": {
+          "default": "confab-photos",
+          "description": "Bucket name",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "endpoint": {
+          "description": "S3-compatible endpoint, such as https://s3.example.org; empty keeps photos on disk",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "region": {
+          "default": "us-east-1",
+          "description": "Region the requests are signed for",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "secret_key": {
+          "description": "Secret access key",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "type": "object"
