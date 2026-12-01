@@ -161,3 +161,11 @@ jobs:
       - name: Test against Postgres (make test)
         if: ${{ !cancelled() && steps.go.outcome == 'success' && steps.move.outcome != 'failure' }}
         run: make test TESTFLAGS='-race -count=1'
+
+      # ubuntu-latest ships Chrome; chromedp finds it. The test builds the
+      # app and runs it against a database of its own next to the service's.
+      - name: Browser test (make e2e)
+        if: ${{ !cancelled() && steps.go.outcome == 'success' && steps.move.outcome != 'failure' }}
+        env:
+          CONFAB_E2E_NO_SANDBOX: '1'
+        run: make e2e

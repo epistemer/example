@@ -236,6 +236,30 @@
       "var": "L10nLocale"
     },
     {
+      "key": "route.speakers.profile",
+      "path": "route.speakers.profile",
+      "text": "A speaker's profile",
+      "var": "L10nSpeakersProfile"
+    },
+    {
+      "key": "route_param.speakers.profile.id",
+      "path": "route_param.speakers.profile.id",
+      "text": "Speaker number",
+      "var": "L10nSpeakersProfileId"
+    },
+    {
+      "key": "route.speakers.talks",
+      "path": "route.speakers.talks",
+      "text": "A speaker's talks",
+      "var": "L10nSpeakersTalks"
+    },
+    {
+      "key": "route_param.speakers.talks.id",
+      "path": "route_param.speakers.talks.id",
+      "text": "Speaker number",
+      "var": "L10nSpeakersTalksId"
+    },
+    {
       "key": "route.sign_in",
       "path": "route.sign_in",
       "text": "Sign in",

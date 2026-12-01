@@ -174,7 +174,7 @@ func (h *H) talksTable() *tables.Table[models.TalkView] {
 	h.talksOnce.Do(func() {
 		h.talks = tables.New("talks", tc.ID,
 			tables.Col(tc.Title).Searchable().Sortable().Link(func(t models.TalkView) ui.Link { return adminroutes.TalksEdit(ids.TalkID(t.ID)) }),
-			tables.Col(tc.SpeakerName).Searchable().Sortable().Link(func(t models.TalkView) ui.Link { return adminroutes.SpeakersEdit(ids.SpeakerID(t.SpeakerID)) }),
+			tables.Col(tc.SpeakerName).Searchable().Sortable().Link(func(t models.TalkView) ui.Link { return adminroutes.SpeakersProfile(ids.SpeakerID(t.SpeakerID)) }),
 			tables.Col(tc.SpeakerID).Hidden().Filter().Remote(adminroutes.SpeakersSearch(), speakerLabels{h.Store}),
 			tables.Col(tc.EventName).Sortable(),
 			tables.Col(tc.State).Filter(),

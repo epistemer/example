@@ -487,6 +487,57 @@
       "params": []
     },
     {
+      "key": "speakers.profile",
+      "method": "GET",
+      "pattern": "/speakers/{id}/profile",
+      "name": "SpeakersProfile",
+      "var": "L10nSpeakersProfile",
+      "text": "A speaker's profile",
+      "auth": "permission",
+      "view": false,
+      "search": true,
+      "params": [
+        {
+          "name": "id",
+          "go": "id",
+          "var": "L10nSpeakersProfileId",
+          "type": "ids.SpeakerID",
+          "import": "github.com/epistemer/example/internal/ids",
+          "parse": "int64",
+          "kind": "segment",
+          "label": "Speaker number",
+          "alias": "ids",
+          "from": "speakers.search"
+        }
+      ],
+      "permission": "speakers.manage"
+    },
+    {
+      "key": "speakers.talks",
+      "method": "GET",
+      "pattern": "/speakers/{id}/talks",
+      "name": "SpeakersTalks",
+      "var": "L10nSpeakersTalks",
+      "text": "A speaker's talks",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [
+        {
+          "name": "id",
+          "go": "id",
+          "var": "L10nSpeakersTalksId",
+          "type": "ids.SpeakerID",
+          "import": "github.com/epistemer/example/internal/ids",
+          "parse": "int64",
+          "kind": "segment",
+          "label": "Speaker number",
+          "alias": "ids"
+        }
+      ],
+      "permission": "speakers.manage"
+    },
+    {
       "key": "sign_in",
       "method": "GET",
       "pattern": "/sign-in",
