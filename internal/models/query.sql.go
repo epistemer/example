@@ -221,6 +221,18 @@ func (q *Queries) DeleteEvent(ctx context.Context, id int64) error {
 	return err
 }
 
+const deletePendingStaff = `-- name: DeletePendingStaff :execrows
+DELETE FROM staff WHERE id = $1 AND pending
+`
+
+func (q *Queries) DeletePendingStaff(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.Exec(ctx, deletePendingStaff, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteSpeaker = `-- name: DeleteSpeaker :exec
 DELETE FROM speaker WHERE id = $1
 `
@@ -491,7 +503,7 @@ func (q *Queries) GetTalkView(ctx context.Context, id int64) (TalkView, error) {
 
 const getUser = `-- name: GetUser :one
 
-SELECT id, email, name, disabled, created_at FROM staff WHERE id = $1
+SELECT id, email, name, disabled, pending, created_at FROM staff WHERE id = $1
 `
 
 // Users (the auth Directory)
@@ -503,13 +515,14 @@ func (q *Queries) GetUser(ctx context.Context, id string) (Staff, error) {
 		&i.Email,
 		&i.Name,
 		&i.Disabled,
+		&i.Pending,
 		&i.CreatedAt,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, name, disabled, created_at FROM staff WHERE lower(email) = lower($1)
+SELECT id, email, name, disabled, pending, created_at FROM staff WHERE lower(email) = lower($1)
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, lower string) (Staff, error) {
@@ -520,6 +533,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, lower string) (Staff, erro
 		&i.Email,
 		&i.Name,
 		&i.Disabled,
+		&i.Pending,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -544,6 +558,37 @@ func (q *Queries) ListEventOptions(ctx context.Context) ([]ListEventOptionsRow, 
 	for rows.Next() {
 		var i ListEventOptionsRow
 		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPendingStaff = `-- name: ListPendingStaff :many
+SELECT id, email, name, disabled, pending, created_at FROM staff WHERE pending ORDER BY created_at, id
+`
+
+func (q *Queries) ListPendingStaff(ctx context.Context) ([]Staff, error) {
+	rows, err := q.db.Query(ctx, listPendingStaff)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Staff
+	for rows.Next() {
+		var i Staff
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.Name,
+			&i.Disabled,
+			&i.Pending,
+			&i.CreatedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -788,6 +833,20 @@ type SetEventStatusParams struct {
 
 func (q *Queries) SetEventStatus(ctx context.Context, arg SetEventStatusParams) error {
 	_, err := q.db.Exec(ctx, setEventStatus, arg.ID, arg.Status)
+	return err
+}
+
+const setStaffPending = `-- name: SetStaffPending :exec
+UPDATE staff SET pending = $2 WHERE id = $1 AND pending <> $2
+`
+
+type SetStaffPendingParams struct {
+	ID      string
+	Pending bool
+}
+
+func (q *Queries) SetStaffPending(ctx context.Context, arg SetStaffPendingParams) error {
+	_, err := q.db.Exec(ctx, setStaffPending, arg.ID, arg.Pending)
 	return err
 }
 

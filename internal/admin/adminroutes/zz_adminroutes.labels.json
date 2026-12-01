@@ -578,6 +578,36 @@
       "var": "L10nSpeakersImportPost"
     },
     {
+      "key": "route.staff.pending",
+      "path": "route.staff.pending",
+      "text": "Pending invitations",
+      "var": "L10nStaffPending"
+    },
+    {
+      "key": "route.staff.reinvite",
+      "path": "route.staff.reinvite",
+      "text": "Send an invitation again",
+      "var": "L10nStaffReinvite"
+    },
+    {
+      "key": "route_param.staff.reinvite.id",
+      "path": "route_param.staff.reinvite.id",
+      "text": "Staff member",
+      "var": "L10nStaffReinviteId"
+    },
+    {
+      "key": "route.staff.remove",
+      "path": "route.staff.remove",
+      "text": "Withdraw an invitation",
+      "var": "L10nStaffRemove"
+    },
+    {
+      "key": "route_param.staff.remove.id",
+      "path": "route_param.staff.remove.id",
+      "text": "Staff member",
+      "var": "L10nStaffRemoveId"
+    },
+    {
       "key": "route.talks",
       "path": "route.talks",
       "text": "Talks",

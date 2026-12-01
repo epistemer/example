@@ -273,3 +273,98 @@ func TestRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// invite sends a staff invitation from the signed-in browser.
+func invite(t *testing.T, ctx context.Context, a *app, email, name, group string) {
+	t.Helper()
+	if err := chromedp.Do(ctx, chromedp.Navigate(a.URL+"/admin/staff/invite"), chromedp.WaitVisible(`input[name=email]`)); err != nil {
+		t.Fatal(err)
+	}
+	set(t, ctx, `input[name=email]`, email)
+	set(t, ctx, `input[name=name]`, name)
+	choose(t, ctx, `select[name=group]`, group)
+	if err := chromedp.Do(ctx, chromedp.Click(`form[action="/admin/staff/invite"] button[type=submit]`)); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctx, `document.body.innerText.includes('An invitation was sent to `+email+`.')`)
+}
+
+// TestPendingInvitations is F76: an invitation that isn't accepted can be sent
+// again or withdrawn; one that is accepted can't be withdrawn.
+func TestPendingInvitations(t *testing.T) {
+	a := start(t)
+	admin := browser(t)
+	signIn(t, admin, a)
+
+	invite(t, admin, a, "pat@example.org", "Pat Pending", "Reviewers")
+	pending := func() string {
+		t.Helper()
+		if err := chromedp.Do(admin, chromedp.Navigate(a.URL+"/admin/staff/pending"), chromedp.WaitVisible(`.ui-page-title`)); err != nil {
+			t.Fatal(err)
+		}
+		return text(t, admin)
+	}
+	if s := pending(); !strings.Contains(s, "Pat Pending") || !strings.Contains(s, "pat@example.org") {
+		t.Fatalf("the invitation isn't listed:\n%s", s)
+	}
+
+	// Send it again: a second message, and a link that works.
+	again := time.Now()
+	if err := chromedp.Do(admin, chromedp.Click(`form[action$="/reinvite"] button[type=submit]`)); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, admin, `document.body.innerText.includes('The invitation was sent again to pat@example.org.')`)
+	l := linkIn(t, mail(t, a, "You have been invited", again))
+
+	// Withdraw it (after the confirmation): the row and the account go, and
+	// the address can be invited again.
+	if err := chromedp.Do(admin,
+		chromedp.Click(`form[action$="/remove"] button[type=submit]`),
+		chromedp.WaitVisible(`#ui-confirm button[value=confirm]`),
+		chromedp.Click(`#ui-confirm button[value=confirm]`),
+	); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, admin, `document.body.innerText.includes('The invitation to pat@example.org was withdrawn.')`)
+	if s := text(t, admin); strings.Contains(s, "Pat Pending") {
+		t.Fatalf("the withdrawn invitation is still listed:\n%s", s)
+	}
+	// Its link no longer opens anything: the account is gone.
+	late := browser(t)
+	openLink(t, late, l, "/admin/accept")
+	if err := chromedp.Do(late, chromedp.Click(`form[action="/admin/accept"] button[type=submit]`), chromedp.WaitVisible(`.ui-alert`)); err != nil {
+		t.Fatal(err)
+	}
+	invite(t, admin, a, "pat@example.org", "Pat Again", "Reviewers")
+
+	// Once the invitee has chosen a password, the invitation can't be
+	// withdrawn: the row isn't listed and a posted removal is refused.
+	since := time.Now()
+	invite(t, admin, a, "sam@example.org", "Sam Accepting", "Reviewers")
+	pending()
+	removal, err := chromedp.Run(admin, chromedp.Evaluate[string](`(() => {
+		const card = [...document.querySelectorAll('.ui-card')].find(c => c.innerText.includes('Sam Accepting'));
+		const f = card && card.querySelector('form[action$="/remove"]');
+		return f ? f.getAttribute('action') : ''; })()`))
+	if err != nil || removal == "" {
+		t.Fatalf("no removal form for Sam: %q %v", removal, err)
+	}
+	sam := browser(t)
+	openLink(t, sam, linkIn(t, mail(t, a, "You have been invited", since)), "/admin/accept")
+	if err := chromedp.Do(sam, chromedp.Click(`form[action="/admin/accept"] button[type=submit]`)); err != nil {
+		t.Fatal(err)
+	}
+	choosePassword(t, sam, strongPassword)
+	s := pending()
+	if strings.Contains(s, "Sam Accepting") || !strings.Contains(s, "Pat Again") {
+		t.Fatalf("an accepted invitation is listed, or a pending one isn't:\n%s", s)
+	}
+	status, err := chromedp.Run(admin, chromedp.Evaluate[int](
+		`fetch(`+jsString(removal)+`, {method: 'POST'}).then(r => r.status)`, chromedp.EvalAwaitPromise))
+	if err != nil || status != 409 {
+		t.Fatalf("withdrawing an accepted invitation answered %d (%v), want 409", status, err)
+	}
+	// Sam still signs in.
+	signInAs(t, sam, a, "sam@example.org", strongPassword)
+	waitFor(t, sam, `document.title === 'Dashboard'`)
+}

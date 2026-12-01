@@ -30,6 +30,7 @@ var (
 	L10nStaff_Email              = i18n.Key("table.staff.Staff_Email", "Email address")
 	L10nStaff_Name               = i18n.Key("table.staff.Staff_Name", "Name")
 	L10nStaff_Disabled           = i18n.Key("table.staff.Staff_Disabled", "Disabled")
+	L10nStaff_Pending            = i18n.Key("table.staff.Staff_Pending", "Pending")
 	L10nStaff_CreatedAt          = i18n.Key("table.staff.Staff_CreatedAt", "Created At")
 	L10nEvent                    = i18n.Key("table.event", "Event")
 	L10nEvent_Id                 = i18n.Key("table.event.Event_Id", "Id")
@@ -214,6 +215,7 @@ var l10n = map[string]i18n.TKer{
 	"table.staff.email":                L10nStaff_Email,
 	"table.staff.name":                 L10nStaff_Name,
 	"table.staff.disabled":             L10nStaff_Disabled,
+	"table.staff.pending":              L10nStaff_Pending,
 	"table.staff.created_at":           L10nStaff_CreatedAt,
 	"table.event":                      L10nEvent,
 	"table.event.id":                   L10nEvent_Id,

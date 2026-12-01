@@ -10,6 +10,8 @@ import (
 	"github.com/epistemer/ui/layout"
 
 	"github.com/epistemer/example/internal/admin/adminroutes"
+	"github.com/epistemer/example/internal/ids"
+	"github.com/epistemer/example/internal/models"
 )
 
 templ invitePage(f *InviteForm) {
@@ -70,4 +72,37 @@ templ recoverBody(f *RecoverForm, sent bool) {
 			{ L10nPeopleSendLink.T(ctx) }
 		}
 	</form>
+}
+
+templ pendingPage(rows []models.Staff) {
+	@layout.PageHeader(L10nPendingTitle) {
+		@elements.Button().Variant(elements.Outline).Href(adminroutes.StaffInvite()) {
+			{ L10nPendingBack.T(ctx) }
+		}
+	}
+	if len(rows) == 0 {
+		<p>{ L10nPendingNone.T(ctx) }</p>
+	}
+	for _, s := range rows {
+		@elements.Card() {
+			@elements.CardHeader {
+				{ s.Name } · { s.Email }
+			}
+			@elements.CardBody {
+				<p>{ L10nPendingSince.T(ctx) } @elements.Date(s.CreatedAt)</p>
+				<div class="confab-actions">
+					<form method="post" action={ templ.SafeURL(adminroutes.StaffReinvite(ids.StaffID(s.ID)).URL()) }>
+						@elements.Button().Submit() {
+							{ L10nPendingResend.T(ctx) }
+						}
+					</form>
+					<form method="post" action={ templ.SafeURL(adminroutes.StaffRemove(ids.StaffID(s.ID)).URL()) }>
+						@elements.Button().Variant(elements.Outline).Tone(elements.Danger).Submit().Attrs(templ.Attributes{"data-ui-confirm": L10nPendingRemoveQ.T(ctx)}) {
+							{ L10nPendingRemove.T(ctx) }
+						}
+					</form>
+				</div>
+			}
+		}
+	}
 }

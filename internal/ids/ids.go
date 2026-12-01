@@ -41,6 +41,27 @@ func (s Slug) String() string { return string(s) }
 // SlugPattern is the slug's pattern, for a form rule.
 func SlugPattern() *regexp.Regexp { return slugPattern }
 
+// StaffID is a staff member's id in a path: "u-" and sixteen hex digits, as
+// an invitation makes it (seed's organiser is outside the routes that take
+// one: only a pending invitation has a route).
+type StaffID string
+
+var staffPattern = regexp.MustCompile(`^u-[0-9a-f]{16}$`)
+
+var ErrBadStaffID = errors.Key("errors.confab.bad_staff_id", "not a staff member's id", errors.Invalid)
+
+func (s StaffID) MarshalText() ([]byte, error) { return []byte(s), nil }
+
+func (s *StaffID) UnmarshalText(b []byte) error {
+	if !staffPattern.Match(b) {
+		return ErrBadStaffID
+	}
+	*s = StaffID(b)
+	return nil
+}
+
+func (s StaffID) String() string { return string(s) }
+
 // Locale is a language's BCP 47 code in a path, such as ar or pt-BR.
 type Locale string
 

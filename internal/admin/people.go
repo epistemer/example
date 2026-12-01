@@ -183,6 +183,11 @@ func (h *H) StaffInviteSend(w http.ResponseWriter, r *http.Request) error {
 	if err := h.Store.UpsertUser(ctx, models.UpsertUserParams{ID: id, Email: email, Name: f.Name.Value()}); err != nil {
 		return err
 	}
+	// Pending from here: if Join or Invite fails, the row shows on the
+	// pending page, where the invitation can be sent again or withdrawn (F76).
+	if err := h.Store.SetStaffPending(ctx, models.SetStaffPendingParams{ID: id, Pending: true}); err != nil {
+		return err
+	}
 	if err := h.Access.Join(ctx, auth.UserID(id), access.GroupID(f.Group.Value())); err != nil {
 		return err
 	}

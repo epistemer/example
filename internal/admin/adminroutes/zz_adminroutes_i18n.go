@@ -101,6 +101,11 @@ var (
 	L10nSpeakersDeleteId        = i18n.Key("route_param.speakers.delete.id", "Speaker number")
 	L10nSpeakersImport          = i18n.Key("route.speakers.import", "Import speakers")
 	L10nSpeakersImportPost      = i18n.Key("route.speakers.import_post", "Read an import")
+	L10nStaffPending            = i18n.Key("route.staff.pending", "Pending invitations")
+	L10nStaffReinvite           = i18n.Key("route.staff.reinvite", "Send an invitation again")
+	L10nStaffReinviteId         = i18n.Key("route_param.staff.reinvite.id", "Staff member")
+	L10nStaffRemove             = i18n.Key("route.staff.remove", "Withdraw an invitation")
+	L10nStaffRemoveId           = i18n.Key("route_param.staff.remove.id", "Staff member")
 	L10nTalks                   = i18n.Key("route.talks", "Talks")
 	L10nTalksNew                = i18n.Key("route.talks.new", "New talk")
 	L10nTalksCreate             = i18n.Key("route.talks.create", "Create a talk")
@@ -219,6 +224,11 @@ var l10n = map[string]i18n.TKer{
 	"route_param.speakers.delete.id":        L10nSpeakersDeleteId,
 	"route.speakers.import":                 L10nSpeakersImport,
 	"route.speakers.import_post":            L10nSpeakersImportPost,
+	"route.staff.pending":                   L10nStaffPending,
+	"route.staff.reinvite":                  L10nStaffReinvite,
+	"route_param.staff.reinvite.id":         L10nStaffReinviteId,
+	"route.staff.remove":                    L10nStaffRemove,
+	"route_param.staff.remove.id":           L10nStaffRemoveId,
 	"route.talks":                           L10nTalks,
 	"route.talks.new":                       L10nTalksNew,
 	"route.talks.create":                    L10nTalksCreate,
