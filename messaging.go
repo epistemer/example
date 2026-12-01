@@ -26,9 +26,10 @@ type messagingConfig interface {
 // openMessages opens the outbox, its own bbolt file (messages.outbox), so a
 // Send never runs inside one of the store's transactions,
 // and returns the delivery loop with auth's Sender on top of it. links builds the
-// URLs of the recovery and invitation messages. close closes the
+// URLs of the recovery and invitation messages, and locale (nil for none)
+// looks up the language of a user's mail. close closes the
 // outbox file; call it after Run returns or Flush.
-func openMessages(cfg messagingConfig, links authmessages.Links, tr *i18n.Translator, log *slog.Logger, opts ...messages.Option) (m *messages.Messages, sender auth.Sender, close func() error, err error) {
+func openMessages(cfg messagingConfig, links authmessages.Links, locale authmessages.Locale, tr *i18n.Translator, log *slog.Logger, opts ...messages.Option) (m *messages.Messages, sender auth.Sender, close func() error, err error) {
 	db, err := messages.OpenOutbox(cfg)
 	if err != nil {
 		return nil, nil, nil, err
@@ -49,7 +50,11 @@ func openMessages(cfg messagingConfig, links authmessages.Links, tr *i18n.Transl
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	sender, err = authmessages.New(m, links, authmessages.WithTitle(admin.L10nBrand))
+	amOpts := []authmessages.Option{authmessages.WithTitle(admin.L10nBrand)}
+	if locale != nil {
+		amOpts = append(amOpts, authmessages.WithLocale(locale))
+	}
+	sender, err = authmessages.New(m, links, amOpts...)
 	if err != nil {
 		return nil, nil, nil, err
 	}

@@ -138,7 +138,7 @@ func (s *Store) remind(ctx context.Context, talk int64) error {
 	if at := e.StartsOn.UTC().Add(-leadTime).Add(9 * time.Hour); at.After(now) {
 		msg = msg.NotBefore(at)
 	}
-	id, err := s.mail.Send(ctx, messages.Recipient{Channel: messages.Email, Address: sp.Email, Name: sp.Name}, msg)
+	id, err := s.mail.Send(ctx, messages.Recipient{Channel: messages.Email, Address: sp.Email, Name: sp.Name, Locale: sp.Locale}, msg)
 	if err != nil {
 		return fmt.Errorf("remind of talk %d: %w", talk, err)
 	}
@@ -183,7 +183,7 @@ func (s *Store) RemindCFPClosing(ctx context.Context, closes time.Time) (int, er
 		return 0, nil
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT sp.id, sp.name, sp.email, count(*)
+		SELECT sp.id, sp.name, sp.email, sp.locale, count(*)
 		  FROM talk t JOIN speaker sp ON sp.id = t.speaker_id
 		 WHERE t.state = 'submitted'
 		   AND NOT EXISTS (SELECT 1 FROM reminder r WHERE r.kind = $1 AND r.ref = sp.id)
@@ -194,12 +194,13 @@ func (s *Store) RemindCFPClosing(ctx context.Context, closes time.Time) (int, er
 	type who struct {
 		id          int64
 		name, email string
+		locale      string
 		talks       int
 	}
 	var todo []who
 	for rows.Next() {
 		var w who
-		if err := rows.Scan(&w.id, &w.name, &w.email, &w.talks); err != nil {
+		if err := rows.Scan(&w.id, &w.name, &w.email, &w.locale, &w.talks); err != nil {
 			rows.Close()
 			return 0, err
 		}
@@ -212,7 +213,7 @@ func (s *Store) RemindCFPClosing(ctx context.Context, closes time.Time) (int, er
 	n := 0
 	var failed []error
 	for _, w := range todo {
-		id, err := s.mail.Send(ctx, messages.Recipient{Channel: messages.Email, Address: w.email, Name: w.name},
+		id, err := s.mail.Send(ctx, messages.Recipient{Channel: messages.Email, Address: w.email, Name: w.name, Locale: w.locale},
 			CFPClosing.With(CFPClosingData{Speaker: w.name, Talks: w.talks, Closes: closes}).NotAfter(closes))
 		if err != nil {
 			// One speaker's bad address must not hold back the others: the

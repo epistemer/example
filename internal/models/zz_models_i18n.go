@@ -71,6 +71,7 @@ var (
 	L10nSpeaker_Bio              = i18n.Key("table.speaker.Speaker_Bio", "Biography")
 	L10nSpeaker_PhotoKey         = i18n.Key("table.speaker.Speaker_PhotoKey", "Photo")
 	L10nSpeaker_PhotoName        = i18n.Key("table.speaker.Speaker_PhotoName", "Photo Name")
+	L10nSpeaker_Locale           = i18n.Key("table.speaker.Speaker_Locale", "Language of mail")
 	L10nSpeaker_CreatedAt        = i18n.Key("table.speaker.Speaker_CreatedAt", "Created At")
 	L10nTalk                     = i18n.Key("table.talk", "Talk")
 	L10nTalk_Id                  = i18n.Key("table.talk.Talk_Id", "Id")
@@ -256,6 +257,7 @@ var l10n = map[string]i18n.TKer{
 	"table.speaker.bio":                L10nSpeaker_Bio,
 	"table.speaker.photo_key":          L10nSpeaker_PhotoKey,
 	"table.speaker.photo_name":         L10nSpeaker_PhotoName,
+	"table.speaker.locale":             L10nSpeaker_Locale,
 	"table.speaker.created_at":         L10nSpeaker_CreatedAt,
 	"table.talk":                       L10nTalk,
 	"table.talk.id":                    L10nTalk_Id,

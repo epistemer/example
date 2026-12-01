@@ -70,11 +70,13 @@ CREATE TABLE speaker (
     bio        text        NOT NULL DEFAULT '',
     photo_key  text,
     photo_name text,
+    locale     text        NOT NULL DEFAULT '',
     created_at timestamptz NOT NULL DEFAULT now()
 );
 COMMENT ON TABLE speaker IS 'Speaker';
 COMMENT ON COLUMN speaker.bio IS 'Biography';
 COMMENT ON COLUMN speaker.photo_key IS 'Photo';
+COMMENT ON COLUMN speaker.locale IS 'Language of mail';
 
 CREATE TABLE talk (
     id               bigserial    PRIMARY KEY,

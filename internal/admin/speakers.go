@@ -11,6 +11,7 @@ import (
 
 	"github.com/epistemer/errors"
 	"github.com/epistemer/i18n"
+	"github.com/epistemer/models/option"
 	"github.com/epistemer/ui"
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/components"
@@ -35,9 +36,10 @@ var (
 	L10nDeleteSpeakerQ = i18n.Key("page.speakers.delete_question", "Delete this speaker?")
 	L10nImport         = i18n.Key("page.speakers.import", "Import speakers")
 	L10nImportCSV      = i18n.Key("page.speakers.import_csv", "Speakers (CSV)")
-	L10nImportCSVHelp  = i18n.Key("page.speakers.import_csv_help", "Columns: name, email, country. A first line of headings is skipped.")
+	L10nImportCSVHelp  = i18n.Key("page.speakers.import_csv_help", "Columns: name, email, country, and optionally the language of mail (a locale code such as ar). A first line of headings is skipped.")
 	L10nImportPhotos   = i18n.Key("page.speakers.import_photos", "Photos")
 	L10nImportPhotosH  = i18n.Key("page.speakers.import_photos_help", "Named after the speaker's email address, such as ada@example.org.png.")
+	L10nLocaleHelp     = i18n.Key("page.speakers.locale_help", "The language of the mail sent to the speaker. Empty uses the default language.")
 	L10nImported       = i18n.Key("page.speakers.imported", "Speakers imported: %d, photos: %d.")
 )
 
@@ -51,12 +53,13 @@ type SpeakerForm struct {
 	Website *forms.Field[string]
 	Bio     *forms.Field[string]
 	Photo   *forms.Field[files.Upload]
+	Locale  *forms.Field[string]
 	Consent *forms.Field[bool]
 }
 
 // NewSpeakerForm takes the photo the speaker has, if any: forms needs the
 // stored files when the form is declared, to accept their keys back.
-func NewSpeakerForm(photo []files.Stored) *SpeakerForm {
+func NewSpeakerForm(photo []files.Stored, locales []option.SelectOption) *SpeakerForm {
 	f := &SpeakerForm{Form: forms.New()}
 	f.Name = f.Text("name").Label(models.L10nSpeaker_Name).Required().Is(rule.MaxLen(120))
 	f.Email = f.Text("email").Label(models.L10nSpeaker_Email).Required().Is(rule.Email())
@@ -66,6 +69,7 @@ func NewSpeakerForm(photo []files.Stored) *SpeakerForm {
 	f.Bio = f.Text("bio").Hint(forms.KindMultiline).Label(models.L10nSpeaker_Bio).Is(rule.MaxLen(1500))
 	f.Photo = f.Upload("photo", photo).Label(models.L10nSpeaker_PhotoKey).Help(L10nPhotoHelp).
 		Is(rule.Files(rule.MaxSize(2<<20), rule.ContentType("image/png", "image/jpeg", "image/webp")))
+	f.Locale = f.Text("locale").Label(models.L10nSpeaker_Locale).Help(L10nLocaleHelp).Options(locales...)
 	f.Consent = f.Checkbox("consent").Label(L10nConsent).Required()
 	return f
 }
@@ -87,6 +91,7 @@ func (f *SpeakerForm) Fill(s models.Speaker) {
 	f.Country.Set(s.Country)
 	f.Website.SetPtr(s.Website)
 	f.Bio.Set(s.Bio)
+	f.Locale.Set(s.Locale)
 	f.Consent.Set(true)
 }
 
@@ -94,7 +99,7 @@ func (f *SpeakerForm) Fill(s models.Speaker) {
 // of files to delete once the row is saved.
 func (f *SpeakerForm) save(ctx context.Context, fs *confab.Files, old models.Speaker) (confab.SpeakerInput, []string, error) {
 	in := confab.SpeakerInput{
-		Name: f.Name.Value(), Email: f.Email.Value(), Country: f.Country.Value(), Bio: f.Bio.Value(),
+		Name: f.Name.Value(), Email: f.Email.Value(), Country: f.Country.Value(), Bio: f.Bio.Value(), Locale: f.Locale.Value(),
 		Phone: f.Phone.Ptr(), Website: f.Website.Ptr(),
 	}
 	up := f.Photo.Value()
@@ -121,6 +126,15 @@ func (f *SpeakerForm) fail(err error) {
 		return
 	}
 	f.Form.Fail(err)
+}
+
+// newSpeakerForm offers the translator's locales for the mail's language.
+func (h *H) newSpeakerForm(photo []files.Stored) *SpeakerForm {
+	var locales []option.SelectOption
+	for _, l := range h.Tr.Locales() {
+		locales = append(locales, option.Static(l.Code, l.NativeName))
+	}
+	return NewSpeakerForm(photo, locales)
 }
 
 // The speakers table and its actions.
@@ -228,7 +242,7 @@ func (h *H) SpeakersSearch(w http.ResponseWriter, r *http.Request) error {
 //h:search
 //h:desc New speaker
 func (h *H) SpeakersNew(w http.ResponseWriter, r *http.Request) error {
-	return h.page(w, r, http.StatusOK, L10nNewSpeaker, speakerFormPage(NewSpeakerForm(nil), 0))
+	return h.page(w, r, http.StatusOK, L10nNewSpeaker, speakerFormPage(h.newSpeakerForm(nil), 0))
 }
 
 //h:key speakers.create
@@ -253,7 +267,7 @@ func (h *H) SpeakersEdit(w http.ResponseWriter, r *http.Request, id ids.SpeakerI
 	if err != nil {
 		return err
 	}
-	f := NewSpeakerForm(storedPhoto(s))
+	f := h.newSpeakerForm(storedPhoto(s))
 	f.Fill(s)
 	return h.page(w, r, http.StatusOK, i18n.Static(s.Name), speakerFormPage(f, id))
 }
@@ -279,7 +293,7 @@ func (h *H) saveSpeaker(w http.ResponseWriter, r *http.Request, id ids.SpeakerID
 	if id != 0 {
 		title = i18n.Static(old.Name)
 	}
-	f := NewSpeakerForm(storedPhoto(old))
+	f := h.newSpeakerForm(storedPhoto(old))
 	if !f.Submit(ctx, r) {
 		var big *http.MaxBytesError
 		if errors.As(f.Err(), &big) {
@@ -399,6 +413,9 @@ func (h *H) SpeakersImportPost(w http.ResponseWriter, r *http.Request) error {
 			continue
 		}
 		in := confab.SpeakerInput{Name: rec[0], Email: rec[1], Country: strings.ToUpper(rec[2])}
+		if len(rec) > 3 {
+			in.Locale = strings.TrimSpace(rec[3])
+		}
 		if p, ok := photos[strings.ToLower(in.Email)]; ok {
 			stored, err := h.Files.PutPhoto(ctx, p)
 			if err != nil {

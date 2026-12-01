@@ -133,3 +133,18 @@ func EnsureGroup(ctx context.Context, ac *access.Access, name string, perms ...*
 	}
 	return g, nil
 }
+
+// UserLocale is the language of the mail auth sends a user (authmessages'
+// Locale): a speaker's own, "" for staff and for a speaker who has none,
+// which falls back to the request's language and then the default.
+func (s *Store) UserLocale(ctx context.Context, u auth.UserID) (string, error) {
+	sid, ok := SpeakerOf(u)
+	if !ok {
+		return "", nil
+	}
+	sp, err := s.GetSpeaker(ctx, int64(sid))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return sp.Locale, err
+}

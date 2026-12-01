@@ -15,7 +15,7 @@ func TestFormsAreLabelled(t *testing.T) {
 	formstest.AssertLabelled(t, NewSignInForm().Form)
 	formstest.AssertLabelled(t, NewCodeForm().Form)
 	formstest.AssertLabelled(t, NewEventForm().Form)
-	formstest.AssertLabelled(t, NewSpeakerForm(nil).Form)
+	formstest.AssertLabelled(t, NewSpeakerForm(nil, nil).Form)
 	formstest.AssertLabelled(t, NewTalkForm(nil, speakerLabels{}, nil).Form)
 	formstest.AssertLabelled(t, NewImportForm().Form)
 	formstest.AssertLabelled(t, NewSettingsForm().Form)

@@ -53,7 +53,7 @@ func TestSignInCodeReachesOutboxDir(t *testing.T) {
 	if err := seedArabic(tr); err != nil {
 		t.Fatal(err)
 	}
-	m, sender, closeOutbox, err := openMessages(s, authmessages.Links{}, tr, quiet)
+	m, sender, closeOutbox, err := openMessages(s, authmessages.Links{}, nil, tr, quiet)
 	if err != nil {
 		t.Fatal(err)
 	}

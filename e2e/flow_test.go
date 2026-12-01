@@ -150,3 +150,33 @@ func TestSpeakerProfile(t *testing.T) {
 		t.Errorf("the tabs went with the swap:\n%s", got)
 	}
 }
+
+// TestSpeakerLocaleForm is F61: a speaker's language of mail is a select of
+// the translator's locales on the speaker form, and it is kept.
+func TestSpeakerLocaleForm(t *testing.T) {
+	a := start(t)
+	ctx := browser(t)
+	signIn(t, ctx, a)
+
+	if err := chromedp.Do(ctx, chromedp.Navigate(a.URL+"/admin/speakers/new"), chromedp.WaitVisible(`select[name=locale]`)); err != nil {
+		t.Fatal(err)
+	}
+	opts, err := chromedp.Run(ctx, chromedp.Evaluate[string](
+		`[...document.querySelectorAll('select[name=locale] option')].map(o => o.value).join(',')`))
+	if err != nil || !strings.Contains(opts, "ar") || !strings.Contains(opts, "en") {
+		t.Fatalf("the locale choices: %q (%v)", opts, err)
+	}
+	set(t, ctx, `input[name=name]`, "Noor Locale")
+	set(t, ctx, `input[name=email]`, "noor@example.org")
+	set(t, ctx, `input[name=country]`, "EG")
+	set(t, ctx, `select[name=locale]`, "ar")
+	if err := chromedp.Do(ctx,
+		chromedp.Click(`input[name=consent]`),
+		chromedp.Click(`main form button[type=submit]`),
+	); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctx, `document.body.innerText.includes('The speaker was saved.')`)
+	// Saved: the edit form that the redirect landed on shows it.
+	waitFor(t, ctx, `document.querySelector('select[name=locale]').value === 'ar'`)
+}
