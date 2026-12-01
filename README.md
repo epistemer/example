@@ -238,7 +238,11 @@ errors from the domain (`Field.Fail`), and the rules `MinLen`, `MaxLen`,
   colours, call-for-papers rules), an sqlc enum as a setting, secrets,
   three commands with their own scope.
 
-Not yet: passkeys, an OpenID Connect provider, authenticator apps,
-step-up before a dangerous action (`auth.Within`), invitations and
-recovery, ui's catalogue of stories, an end-to-end test through a browser
-client. They are the next iteration.
+Since iteration 3 (people), every auth flow runs here: a speaker portal
+with resource scope, staff invitations, recovery, passkeys, an authenticator
+app, an OpenID Connect provider (a local one in `internal/devidp`), step-up
+before a dangerous action (`auth.Within`), an activity page fed by auth's and
+messages' recorders, and partner API keys (`X-API-Key`, created at
+`/admin/api-keys`). Browser tests for each are in `e2e/`. What each found is
+in [docs/findings.md](docs/findings.md); the next iteration is background
+work (a job, templated emails, a second file store).

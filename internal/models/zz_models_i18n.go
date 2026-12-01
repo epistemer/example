@@ -131,6 +131,43 @@ var (
 	L10nTalkView_EventId         = i18n.Key("table.talk_view.TalkView_EventId", "Event")
 	L10nTalkView_EventName       = i18n.Key("table.talk_view.TalkView_EventName", "Event")
 	L10nTalkView_CreatedAt       = i18n.Key("table.talk_view.TalkView_CreatedAt", "Created At")
+	L10nActivity                 = i18n.Key("table.activity", "Activity")
+	L10nActivity_Id              = i18n.Key("table.activity.Activity_Id", "Id")
+	L10nActivity_At              = i18n.Key("table.activity.Activity_At", "At")
+	L10nActivity_Source          = i18n.Key("table.activity.Activity_Source", "Source")
+	L10nActivity_Kind            = i18n.Key("table.activity.Activity_Kind", "Kind")
+	L10nActivity_Subject         = i18n.Key("table.activity.Activity_Subject", "Subject")
+	L10nActivity_Method          = i18n.Key("table.activity.Activity_Method", "Method")
+	L10nActivity_Reason          = i18n.Key("table.activity.Activity_Reason", "Reason")
+	L10nActivity_Addr            = i18n.Key("table.activity.Activity_Addr", "Addr")
+	L10nActivityView             = i18n.Key("table.activity_view", "Activity")
+	L10nActivityView_Id          = i18n.Key("table.activity_view.ActivityView_Id", "Id")
+	L10nActivityView_At          = i18n.Key("table.activity_view.ActivityView_At", "When")
+	L10nActivityView_Source      = i18n.Key("table.activity_view.ActivityView_Source", "Source")
+	L10nActivityView_Kind        = i18n.Key("table.activity_view.ActivityView_Kind", "Kind")
+	L10nActivityView_Subject     = i18n.Key("table.activity_view.ActivityView_Subject", "User or message")
+	L10nActivityView_Method      = i18n.Key("table.activity_view.ActivityView_Method", "Method")
+	L10nActivityView_Reason      = i18n.Key("table.activity_view.ActivityView_Reason", "Reason")
+	L10nActivityView_Addr        = i18n.Key("table.activity_view.ActivityView_Addr", "Address")
+	L10nApiKey                   = i18n.Key("table.api_key", "API key")
+	L10nApiKey_Id                = i18n.Key("table.api_key.ApiKey_Id", "Id")
+	L10nApiKey_Prefix            = i18n.Key("table.api_key.ApiKey_Prefix", "Prefix")
+	L10nApiKey_SecretHash        = i18n.Key("table.api_key.ApiKey_SecretHash", "Secret Hash")
+	L10nApiKey_Name              = i18n.Key("table.api_key.ApiKey_Name", "Name")
+	L10nApiKey_Owner             = i18n.Key("table.api_key.ApiKey_Owner", "Owner")
+	L10nApiKey_Scopes            = i18n.Key("table.api_key.ApiKey_Scopes", "Scopes")
+	L10nApiKey_CreatedAt         = i18n.Key("table.api_key.ApiKey_CreatedAt", "Created At")
+	L10nApiKey_LastUsedAt        = i18n.Key("table.api_key.ApiKey_LastUsedAt", "Last Used At")
+	L10nApiKey_RevokedAt         = i18n.Key("table.api_key.ApiKey_RevokedAt", "Revoked At")
+	L10nApiKeyView               = i18n.Key("table.api_key_view", "API keys")
+	L10nApiKeyView_Id            = i18n.Key("table.api_key_view.ApiKeyView_Id", "Id")
+	L10nApiKeyView_Name          = i18n.Key("table.api_key_view.ApiKeyView_Name", "Name")
+	L10nApiKeyView_Prefix        = i18n.Key("table.api_key_view.ApiKeyView_Prefix", "Key")
+	L10nApiKeyView_Owner         = i18n.Key("table.api_key_view.ApiKeyView_Owner", "Created by")
+	L10nApiKeyView_Scopes        = i18n.Key("table.api_key_view.ApiKeyView_Scopes", "Scopes")
+	L10nApiKeyView_Status        = i18n.Key("table.api_key_view.ApiKeyView_Status", "Status")
+	L10nApiKeyView_CreatedAt     = i18n.Key("table.api_key_view.ApiKeyView_CreatedAt", "Created At")
+	L10nApiKeyView_LastUsedAt    = i18n.Key("table.api_key_view.ApiKeyView_LastUsedAt", "Last Used At")
 )
 
 // l10n holds every label that has a path.
@@ -261,6 +298,43 @@ var l10n = map[string]i18n.TKer{
 	"table.talk_view.event_id":         L10nTalkView_EventId,
 	"table.talk_view.event_name":       L10nTalkView_EventName,
 	"table.talk_view.created_at":       L10nTalkView_CreatedAt,
+	"table.activity":                   L10nActivity,
+	"table.activity.id":                L10nActivity_Id,
+	"table.activity.at":                L10nActivity_At,
+	"table.activity.source":            L10nActivity_Source,
+	"table.activity.kind":              L10nActivity_Kind,
+	"table.activity.subject":           L10nActivity_Subject,
+	"table.activity.method":            L10nActivity_Method,
+	"table.activity.reason":            L10nActivity_Reason,
+	"table.activity.addr":              L10nActivity_Addr,
+	"table.activity_view":              L10nActivityView,
+	"table.activity_view.id":           L10nActivityView_Id,
+	"table.activity_view.at":           L10nActivityView_At,
+	"table.activity_view.source":       L10nActivityView_Source,
+	"table.activity_view.kind":         L10nActivityView_Kind,
+	"table.activity_view.subject":      L10nActivityView_Subject,
+	"table.activity_view.method":       L10nActivityView_Method,
+	"table.activity_view.reason":       L10nActivityView_Reason,
+	"table.activity_view.addr":         L10nActivityView_Addr,
+	"table.api_key":                    L10nApiKey,
+	"table.api_key.id":                 L10nApiKey_Id,
+	"table.api_key.prefix":             L10nApiKey_Prefix,
+	"table.api_key.secret_hash":        L10nApiKey_SecretHash,
+	"table.api_key.name":               L10nApiKey_Name,
+	"table.api_key.owner":              L10nApiKey_Owner,
+	"table.api_key.scopes":             L10nApiKey_Scopes,
+	"table.api_key.created_at":         L10nApiKey_CreatedAt,
+	"table.api_key.last_used_at":       L10nApiKey_LastUsedAt,
+	"table.api_key.revoked_at":         L10nApiKey_RevokedAt,
+	"table.api_key_view":               L10nApiKeyView,
+	"table.api_key_view.id":            L10nApiKeyView_Id,
+	"table.api_key_view.name":          L10nApiKeyView_Name,
+	"table.api_key_view.prefix":        L10nApiKeyView_Prefix,
+	"table.api_key_view.owner":         L10nApiKeyView_Owner,
+	"table.api_key_view.scopes":        L10nApiKeyView_Scopes,
+	"table.api_key_view.status":        L10nApiKeyView_Status,
+	"table.api_key_view.created_at":    L10nApiKeyView_CreatedAt,
+	"table.api_key_view.last_used_at":  L10nApiKeyView_LastUsedAt,
 }
 
 // L10n returns the label at path, or nil when there is none.

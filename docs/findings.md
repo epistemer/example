@@ -865,3 +865,63 @@ Three new routes' links in the same edit as their directives failed
 `handlers gen` again, and the generate dance (stub the links, generate,
 put them back) is a script of 20 lines in `/tmp`. The ask of F37 stands,
 and it is now the most repeated finding of the iteration.
+
+## I3, part C: the activity page and partner API keys (2026-12-01)
+
+Built: `internal/confab/activity.go` (auth's `Recorder` and messages'
+`Recorder`, both into one `activity` table), `internal/admin/activity.go`
+(a table over `activity_view`, newest first, searchable, filtered by source
+and by when) and `internal/admin/apikeys.go` with `internal/api/keyguard.go`
+and `internal/confab/apikeys.go` (create, show once, list, revoke; a key on
+the `X-API-Key` header reaches the permission routes its scopes name and its
+owner still holds). `e2e/keys_test.go` drives both, and `TestPasskey` and
+`TestProviderIdentity` now press "remove" and "unlink".
+
+### F56 — auth has no API keys, so Confab wrote its own (friction, medium; auth, handlers) — Decision on the board
+
+The skill's "Out of v0.3" says it and handlers' backlog item 3 waits on it;
+Confab is the app asking. What it needed, and wrote in 190 lines, is small
+but all security-sensitive: a random key with a public prefix and a hashed
+secret (a fast hash, since the secret is 256 random bits), shown once,
+revocable, listed without its secret, with last use; a scope that is the
+*least* of what the key names and what its owner still holds (checked each
+request, so a demoted owner demotes the key); a guard that refuses a key on a
+session route and answers 401 for a wrong key and 403 for a missing scope;
+and a separate header, since `Authorization` is the bearer carrier's. None of
+it is the app's business logic. The default of the Decision: `auth/apikey`
+(nested module, bbolt, protobuf records) with `Create`, `Verify`, `Revoke`,
+`List`, `authguard` admitting a key by option, and `authtest` fakes.
+
+### F57 — `handlers vet -strict` pushes a one-route permission onto another's (observation; handlers) — closed
+
+The activity page wanted its own permission (`activity.read`); `-strict`
+warns "used by this route only", so the page took `settings.manage`. The
+warning is the vet's design (a permission is for a group of routes), and
+reusing one is fine here. Recorded because an audit page is exactly where a
+permission of its own would be right.
+
+### F58 — messages' event doesn't say for whom (friction, low; messages) — Decision on the board
+
+The activity page shows `auth.sign_in_code.sent` from messages' `Recorder`
+beside `session.created` from auth's, and can't join them: `messages.Event`
+has the message id, the kind, the channel, the state and the reason, and
+neither the user nor anything the sender passed. The address is left out on
+purpose (PII), so the row says a sign-in code was sent and not to whom. The
+default of the Decision: a send option `messages.WithSubject(id string)`
+(an opaque tag the sender chooses, stored in the record and copied to the
+`Event`), which `authmessages` sets to the user id. Additive.
+
+### F37, again (three more times, I3 part C)
+
+A new route's links in the templates and the Go code in the edit that
+declares it, three times (the activity page, the keys page, its row actions).
+What works without editing and restoring the links: a temporary
+`adminroutes/stub_tmp.go` declaring the builders and `L10n` variables the code
+names, `make generate`, then delete the stub. Ten lines and mechanical,
+which is the case for `gen` doing it.
+
+### F53, looked at again
+
+F53 isn't a ui bug: htmx's boost applies to every form in a boosted subtree,
+and `hx-boost="false"` is the documented way out. Nothing in ui or htmz to
+fix; the ui skill says it.

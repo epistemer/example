@@ -63,6 +63,14 @@ func Stories() []catalog.Story {
 				return publicEventBody(e, nil, nil)
 			}},
 		}},
+		{Name: "confab/api-keys", Variants: []catalog.Variant{
+			{Name: "empty", Render: func(context.Context) templ.Component {
+				return keysPageBody(NewKeyForm(keyScopes()), "", templ.NopComponent)
+			}},
+			{Name: "just-created", Render: func(context.Context) templ.Component {
+				return keysPageBody(NewKeyForm(keyScopes()), "cfk_abcdefgh_exampleexampleexampleexampleexampleexa", templ.NopComponent)
+			}},
+		}},
 		{Name: "confab/speaker-overview", Variants: []catalog.Variant{
 			{Name: "full", Render: func(context.Context) templ.Component {
 				web := "https://example.org"

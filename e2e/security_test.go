@@ -143,6 +143,24 @@ func TestPasskey(t *testing.T) {
 			t.Fatalf("the security page doesn't list the passkey:\n%s", got)
 		}
 	})
+
+	t.Run("remove it", func(t *testing.T) {
+		const remove = `form[action^="/admin/account/factors/"][action$="/remove"] button[type=submit]`
+		before, err := chromedp.Run(ctx, chromedp.Evaluate[int](`document.querySelectorAll('form[action^="/admin/account/factors/"]').length`))
+		if err != nil || before == 0 {
+			t.Fatalf("no factor to remove (%d): %v", before, err)
+		}
+		if err := chromedp.Do(ctx, chromedp.WaitVisible(remove), chromedp.Click(remove)); err != nil {
+			t.Fatal(err)
+		}
+		waitFor(t, ctx, `document.body.innerText.includes('The second factor was removed.')`)
+		waitFor(t, ctx, `document.querySelectorAll('form[action^="/admin/account/factors/"]').length === `+fmt.Sprint(before-1))
+
+		// With the passkey gone the second proof is the emailed code again.
+		signOut(t, ctx, a)
+		passwordStep(t, ctx, a)
+		waitFor(t, ctx, `location.pathname === '/admin/sign-in/code'`)
+	})
 }
 
 func TestTOTP(t *testing.T) {
@@ -230,6 +248,18 @@ func TestProviderIdentity(t *testing.T) {
 		t.Fatal(err)
 	}
 	dashboard(t, ctx)
+
+	// Unlink it from the security page: the identity goes from the list, and
+	// the provider signs no one in any more.
+	if err := chromedp.Do(ctx,
+		chromedp.Navigate(a.URL+"/admin/account/security"),
+		chromedp.WaitVisible(`form[action^="/admin/account/identities/"][action$="/unlink"] button[type=submit]`),
+		chromedp.Click(`form[action^="/admin/account/identities/"][action$="/unlink"] button[type=submit]`),
+	); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctx, `document.body.innerText.includes('The sign-in was unlinked.')`)
+	waitFor(t, ctx, `!document.body.innerText.includes('ada@provider.example')`)
 
 	// An identity no staff member holds signs no one in.
 	signOut(t, ctx, a)

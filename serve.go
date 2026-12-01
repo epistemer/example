@@ -91,7 +91,7 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	}
 	h := &admin.H{Store: store, Files: files, Access: ac, Theme: th, Tr: tr, Settings: s, Flash: middleware.NewFlash(flashOpts...)}
 
-	m, sender, closeOutbox, err := openMessages(s, mailLinks(s.ServerPublicURL()), tr, slog.Default())
+	m, sender, closeOutbox, err := openMessages(s, mailLinks(s.ServerPublicURL()), tr, slog.Default(), messages.WithRecorder(confab.MessageActivity{S: store}))
 	if err != nil {
 		return err
 	}
@@ -122,6 +122,8 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 			return auth.Policy{AllowUnverified: true, TrustDevices: true}
 		}),
 		auth.WithReject(h.ErrorPage),
+		// Every decision auth makes, for the activity page.
+		auth.WithRecorder(confab.AuthActivity{S: store}),
 	)
 	if err != nil {
 		return err
@@ -155,7 +157,7 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	}
 	apiMux := http.NewServeMux()
 	apiSrv := &api.Server{Auth: a, Store: store, Files: files}
-	apiroutes.Mount(apiMux, guard, spec, func(rt *openapi.Router) {
+	apiroutes.Mount(apiMux, &api.KeyGuard{Guard: guard, Store: store, Access: ac}, spec, func(rt *openapi.Router) {
 		api.HandlerWithOptions(
 			api.NewStrictHandlerWithOptions(apiSrv, nil, api.StrictHTTPServerOptions{
 				RequestErrorHandlerFunc:  rt.RequestError,

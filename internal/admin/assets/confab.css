@@ -2,3 +2,6 @@
 
 .confab-locales { display: flex; gap: var(--ui-space-1, 0.25rem); }
 .confab-public { max-inline-size: 60rem; margin-inline: auto; padding: 2rem 1rem; }
+
+/* A freshly made API key: shown once, easy to select. */
+.confab-key { display: block; margin-block: var(--ui-space-2, 0.5rem); padding: var(--ui-space-2, 0.5rem); font-family: monospace; overflow-wrap: anywhere; user-select: all; }

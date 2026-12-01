@@ -1,0 +1,55 @@
+package confab
+
+import (
+	"context"
+	"log/slog"
+	"time"
+
+	"github.com/epistemer/auth"
+	"github.com/epistemer/messages"
+
+	"github.com/epistemer/example/internal/models"
+)
+
+// The activity page's two feeds (neozp roadmap I3, part C): auth's Recorder,
+// for every decision auth makes, and messages' Recorder, for the terminal
+// state of every message. Both write the activity table. Neither event holds
+// a secret, and messages' address is left out: only the kind, the channel,
+// the state and the fixed reason.
+
+const recordTimeout = 5 * time.Second
+
+// AuthActivity is auth's Recorder.
+type AuthActivity struct{ S *Store }
+
+var _ auth.Recorder = AuthActivity{}
+
+func (a AuthActivity) Record(ctx context.Context, e auth.Event) {
+	// The request may end first (a sign-out redirect), but the row must land.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
+	defer cancel()
+	addr := ""
+	if e.Client.Addr.IsValid() {
+		addr = e.Client.Addr.String()
+	}
+	if err := a.S.RecordActivity(ctx, models.RecordActivityParams{
+		At: e.At, Source: "auth", Kind: e.Kind, Subject: string(e.User), Method: e.Method, Reason: e.Reason, Addr: addr,
+	}); err != nil {
+		slog.ErrorContext(ctx, "activity: auth event not recorded", "kind", e.Kind, "err", err)
+	}
+}
+
+// MessageActivity is messages' Recorder.
+type MessageActivity struct{ S *Store }
+
+var _ messages.Recorder = MessageActivity{}
+
+func (m MessageActivity) Record(ctx context.Context, e messages.Event) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
+	defer cancel()
+	if err := m.S.RecordActivity(ctx, models.RecordActivityParams{
+		At: e.At, Source: "messages", Kind: e.Kind + "." + string(e.State), Subject: string(e.ID), Method: e.Channel.String(), Reason: e.Reason,
+	}); err != nil {
+		slog.ErrorContext(ctx, "activity: message event not recorded", "kind", e.Kind, "err", err)
+	}
+}

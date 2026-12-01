@@ -95,14 +95,25 @@ func signIn(t *testing.T, ctx context.Context, a *app) {
 func signInAs(t *testing.T, ctx context.Context, a *app, email, password string) {
 	t.Helper()
 	since := time.Now()
-	if err := chromedp.Do(ctx,
-		chromedp.Navigate(a.URL+"/admin/sign-in"),
-		chromedp.WaitVisible(`input[name=email]`),
-		chromedp.SendKeys(`input[name=email]`, email),
-		chromedp.SendKeys(`input[name=password]`, password),
-		chromedp.Click(`form[action="/admin/sign-in"] button[type=submit]`),
-		chromedp.WaitVisible(`input[name=code]`),
-	); err != nil {
+	// The first page Chrome loads on a cold runner sometimes goes away under
+	// chromedp ("Could not find node with given id"); the sign-in starts again.
+	var err error
+	for attempt := 0; attempt < 3; attempt++ {
+		// (Not a child context with a timeout: cancelling one closes the tab.)
+		err = chromedp.Do(ctx,
+			chromedp.Navigate(a.URL+"/admin/sign-in"),
+			chromedp.WaitVisible(`input[name=email]`),
+			chromedp.SetValue(`input[name=email]`, email),
+			chromedp.SetValue(`input[name=password]`, password),
+			chromedp.Click(`form[action="/admin/sign-in"] button[type=submit]`),
+			chromedp.WaitVisible(`input[name=code]`),
+		)
+		if err == nil || ctx.Err() != nil {
+			break
+		}
+		t.Logf("sign-in attempt %d: %v", attempt+1, err)
+	}
+	if err != nil {
 		t.Fatal(err)
 	}
 	m := code.FindStringSubmatch(mail(t, a, "Your sign-in code", since))

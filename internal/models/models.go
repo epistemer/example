@@ -277,6 +277,59 @@ func AllTalkTopicValues() []TalkTopic {
 	}
 }
 
+type Activity struct {
+	ID      int64
+	At      time.Time
+	Source  string
+	Kind    string
+	Subject string
+	Method  string
+	Reason  string
+	Addr    string
+}
+
+// Activity
+type ActivityView struct {
+	ID int64
+	// When
+	At     time.Time
+	Source string
+	Kind   string
+	// User or message
+	Subject string
+	Method  string
+	Reason  string
+	// Address
+	Addr string
+}
+
+// API key
+type ApiKey struct {
+	ID         int64
+	Prefix     string
+	SecretHash []byte
+	Name       string
+	Owner      string
+	Scopes     []string
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
+	RevokedAt  *time.Time
+}
+
+// API keys
+type ApiKeyView struct {
+	ID   int64
+	Name string
+	// Key
+	Prefix string
+	// Created by
+	Owner      string
+	Scopes     string
+	Status     string
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
+}
+
 // Event
 type Event struct {
 	ID      int64

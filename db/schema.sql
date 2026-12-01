@@ -142,3 +142,50 @@ COMMENT ON COLUMN talk_view.speaker_id IS 'Speaker';
 COMMENT ON COLUMN talk_view.speaker_name IS 'Speaker';
 COMMENT ON COLUMN talk_view.event_id IS 'Event';
 COMMENT ON COLUMN talk_view.event_name IS 'Event';
+
+-- The activity page (neozp roadmap I3, part C): what auth's Recorder and
+-- messages' Recorder report, one row each. Append-only; nothing here is a
+-- secret (auth's events and messages' records never hold one).
+CREATE TABLE activity (
+    id      bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    at      timestamptz NOT NULL,
+    source  text NOT NULL CHECK (source IN ('auth', 'messages')),
+    kind    text NOT NULL,
+    subject text NOT NULL DEFAULT '',
+    method  text NOT NULL DEFAULT '',
+    reason  text NOT NULL DEFAULT '',
+    addr    text NOT NULL DEFAULT ''
+);
+CREATE INDEX activity_at ON activity (at DESC);
+
+CREATE VIEW activity_view AS
+SELECT id, at, source, kind, subject, method, reason, addr FROM activity;
+COMMENT ON VIEW activity_view IS 'Activity';
+COMMENT ON COLUMN activity_view.at IS 'When';
+COMMENT ON COLUMN activity_view.subject IS 'User or message';
+COMMENT ON COLUMN activity_view.addr IS 'Address';
+
+-- Partner API keys: a key is "cfk_<prefix>_<secret>". The prefix finds the
+-- row, the secret is 256 random bits and only its SHA-256 is kept. A key
+-- carries the permissions it may use (never more than its owner holds).
+CREATE TABLE api_key (
+    id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    prefix       text NOT NULL UNIQUE,
+    secret_hash  bytea NOT NULL,
+    name         text NOT NULL,
+    owner        text NOT NULL,
+    scopes       text[] NOT NULL,
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    last_used_at timestamptz,
+    revoked_at   timestamptz
+);
+COMMENT ON TABLE api_key IS 'API key';
+
+CREATE VIEW api_key_view AS
+SELECT id, name, prefix, owner, array_to_string(scopes, ', ') AS scopes,
+       (CASE WHEN revoked_at IS NOT NULL THEN 'revoked' ELSE 'active' END)::text AS status,
+       created_at, last_used_at
+FROM api_key;
+COMMENT ON VIEW api_key_view IS 'API keys';
+COMMENT ON COLUMN api_key_view.prefix IS 'Key';
+COMMENT ON COLUMN api_key_view.owner IS 'Created by';

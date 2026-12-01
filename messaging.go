@@ -28,7 +28,7 @@ type messagingConfig interface {
 // and returns the delivery loop with auth's Sender on top of it. links builds the
 // URLs of the recovery and invitation messages. close closes the
 // outbox file; call it after Run returns or Flush.
-func openMessages(cfg messagingConfig, links authmessages.Links, tr *i18n.Translator, log *slog.Logger) (m *messages.Messages, sender auth.Sender, close func() error, err error) {
+func openMessages(cfg messagingConfig, links authmessages.Links, tr *i18n.Translator, log *slog.Logger, opts ...messages.Option) (m *messages.Messages, sender auth.Sender, close func() error, err error) {
 	db, err := messages.OpenOutbox(cfg)
 	if err != nil {
 		return nil, nil, nil, err
@@ -42,10 +42,10 @@ func openMessages(cfg messagingConfig, links authmessages.Links, tr *i18n.Transl
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	m, err = messages.New(db, cfg, tr,
+	m, err = messages.New(db, cfg, tr, append([]messages.Option{
 		messages.WithTransport(messages.Email, email),
 		messages.WithLogger(log),
-	)
+	}, opts...)...)
 	if err != nil {
 		return nil, nil, nil, err
 	}

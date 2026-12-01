@@ -2,6 +2,36 @@
   "domain": "labels/v1",
   "labels": [
     {
+      "key": "route.activity",
+      "path": "route.activity",
+      "text": "Activity",
+      "var": "L10nActivity"
+    },
+    {
+      "key": "route.api_keys",
+      "path": "route.api_keys",
+      "text": "API keys",
+      "var": "L10nApiKeys"
+    },
+    {
+      "key": "route.api_keys.create",
+      "path": "route.api_keys.create",
+      "text": "Create an API key",
+      "var": "L10nApiKeysCreate"
+    },
+    {
+      "key": "route.api_keys.revoke",
+      "path": "route.api_keys.revoke",
+      "text": "Revoke an API key",
+      "var": "L10nApiKeysRevoke"
+    },
+    {
+      "key": "route_param.api_keys.revoke.id",
+      "path": "route_param.api_keys.revoke.id",
+      "text": "Key number",
+      "var": "L10nApiKeysRevokeId"
+    },
+    {
       "key": "route.events",
       "path": "route.events",
       "text": "Events",

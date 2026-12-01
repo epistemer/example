@@ -10,6 +10,69 @@
   "prefix": "/admin",
   "routes": [
     {
+      "key": "activity",
+      "method": "GET",
+      "pattern": "/activity",
+      "name": "Activity",
+      "var": "L10nActivity",
+      "text": "Activity",
+      "auth": "permission",
+      "view": true,
+      "search": true,
+      "params": [],
+      "permission": "settings.manage"
+    },
+    {
+      "key": "api_keys",
+      "method": "GET",
+      "pattern": "/api-keys",
+      "name": "ApiKeys",
+      "var": "L10nApiKeys",
+      "text": "API keys",
+      "auth": "permission",
+      "view": true,
+      "search": true,
+      "params": [],
+      "permission": "api_keys.manage"
+    },
+    {
+      "key": "api_keys.create",
+      "method": "POST",
+      "pattern": "/api-keys",
+      "name": "ApiKeysCreate",
+      "var": "L10nApiKeysCreate",
+      "text": "Create an API key",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [],
+      "permission": "api_keys.manage"
+    },
+    {
+      "key": "api_keys.revoke",
+      "method": "POST",
+      "pattern": "/api-keys/{id}/revoke",
+      "name": "ApiKeysRevoke",
+      "var": "L10nApiKeysRevoke",
+      "text": "Revoke an API key",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [
+        {
+          "name": "id",
+          "go": "id",
+          "var": "L10nApiKeysRevokeId",
+          "type": "int64",
+          "import": "",
+          "parse": "int64",
+          "kind": "segment",
+          "label": "Key number"
+        }
+      ],
+      "permission": "api_keys.manage"
+    },
+    {
       "key": "events",
       "method": "GET",
       "pattern": "/events",
@@ -1357,6 +1420,18 @@
   ],
   "permissions": [
     {
+      "key": "settings.manage",
+      "var": "PermSettingsManage",
+      "text": "Change settings",
+      "level": "verified"
+    },
+    {
+      "key": "api_keys.manage",
+      "var": "PermApiKeysManage",
+      "text": "Manage API keys",
+      "level": "verified"
+    },
+    {
       "key": "events.manage",
       "var": "PermEventsManage",
       "text": "Manage events",
@@ -1372,12 +1447,6 @@
       "key": "translations.manage",
       "var": "PermTranslationsManage",
       "text": "Edit translations",
-      "level": "verified"
-    },
-    {
-      "key": "settings.manage",
-      "var": "PermSettingsManage",
-      "text": "Change settings",
       "level": "verified"
     },
     {
