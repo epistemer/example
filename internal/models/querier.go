@@ -17,6 +17,7 @@ type Querier interface {
 	CreateTalkFile(ctx context.Context, arg CreateTalkFileParams) error
 	CreateTicketTier(ctx context.Context, arg CreateTicketTierParams) error
 	DeleteEvent(ctx context.Context, id int64) error
+	DeletePendingStaff(ctx context.Context, id string) (int64, error)
 	DeleteSpeaker(ctx context.Context, id int64) error
 	DeleteTalk(ctx context.Context, id int64) error
 	DeleteTalkFile(ctx context.Context, arg DeleteTalkFileParams) error
@@ -37,6 +38,7 @@ type Querier interface {
 	GetUser(ctx context.Context, id string) (Staff, error)
 	GetUserByEmail(ctx context.Context, lower string) (Staff, error)
 	ListEventOptions(ctx context.Context) ([]ListEventOptionsRow, error)
+	ListPendingStaff(ctx context.Context) ([]Staff, error)
 	// Talk files (slides)
 	ListTalkFiles(ctx context.Context, talkID int64) ([]TalkFile, error)
 	ListTicketTiers(ctx context.Context, eventID int64) ([]TicketTier, error)
@@ -47,6 +49,7 @@ type Querier interface {
 	RevokeAPIKey(ctx context.Context, id int64) (int64, error)
 	SearchSpeakers(ctx context.Context, arg SearchSpeakersParams) ([]SearchSpeakersRow, error)
 	SetEventStatus(ctx context.Context, arg SetEventStatusParams) error
+	SetStaffPending(ctx context.Context, arg SetStaffPendingParams) error
 	SetTalkState(ctx context.Context, arg SetTalkStateParams) error
 	SetTalksState(ctx context.Context, arg SetTalksStateParams) (int64, error)
 	TouchAPIKey(ctx context.Context, arg TouchAPIKeyParams) error

@@ -10,6 +10,15 @@ SELECT * FROM staff WHERE lower(email) = lower($1);
 INSERT INTO staff (id, email, name) VALUES ($1, $2, $3)
 ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, name = EXCLUDED.name;
 
+-- name: SetStaffPending :exec
+UPDATE staff SET pending = $2 WHERE id = $1 AND pending <> $2;
+
+-- name: ListPendingStaff :many
+SELECT * FROM staff WHERE pending ORDER BY created_at, id;
+
+-- name: DeletePendingStaff :execrows
+DELETE FROM staff WHERE id = $1 AND pending;
+
 -- Events
 
 -- name: GetEvent :one

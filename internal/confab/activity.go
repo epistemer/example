@@ -32,6 +32,14 @@ func (a AuthActivity) Record(ctx context.Context, e auth.Event) {
 	if e.Client.Addr.IsValid() {
 		addr = e.Client.Addr.String()
 	}
+	// An invitee who has set a password, or signed in, has accepted: the
+	// invitation can no longer be withdrawn (F76). Only staff rows have the
+	// flag; the update touches none for anyone else.
+	if (e.Kind == "password.set" || e.Kind == "session.created") && e.User != "" {
+		if err := a.S.SetStaffPending(ctx, models.SetStaffPendingParams{ID: string(e.User), Pending: false}); err != nil {
+			slog.ErrorContext(ctx, "staff: invitation not marked accepted", "user", e.User, "err", err)
+		}
+	}
 	if err := a.S.RecordActivity(ctx, models.RecordActivityParams{
 		At: e.At, Source: "auth", Kind: e.Kind, Subject: string(e.User), Method: e.Method, Reason: e.Reason, Addr: addr,
 	}); err != nil {

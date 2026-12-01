@@ -1191,6 +1191,69 @@
       "maxBody": 67108864
     },
     {
+      "key": "staff.pending",
+      "method": "GET",
+      "pattern": "/staff/pending",
+      "name": "StaffPending",
+      "var": "L10nStaffPending",
+      "text": "Pending invitations",
+      "auth": "permission",
+      "view": true,
+      "search": false,
+      "params": [],
+      "permission": "staff.manage"
+    },
+    {
+      "key": "staff.reinvite",
+      "method": "POST",
+      "pattern": "/staff/{id}/reinvite",
+      "name": "StaffReinvite",
+      "var": "L10nStaffReinvite",
+      "text": "Send an invitation again",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [
+        {
+          "name": "id",
+          "go": "id",
+          "var": "L10nStaffReinviteId",
+          "type": "ids.StaffID",
+          "import": "github.com/epistemer/example/internal/ids",
+          "parse": "text",
+          "kind": "segment",
+          "label": "Staff member",
+          "alias": "ids"
+        }
+      ],
+      "permission": "staff.manage"
+    },
+    {
+      "key": "staff.remove",
+      "method": "POST",
+      "pattern": "/staff/{id}/remove",
+      "name": "StaffRemove",
+      "var": "L10nStaffRemove",
+      "text": "Withdraw an invitation",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [
+        {
+          "name": "id",
+          "go": "id",
+          "var": "L10nStaffRemoveId",
+          "type": "ids.StaffID",
+          "import": "github.com/epistemer/example/internal/ids",
+          "parse": "text",
+          "kind": "segment",
+          "label": "Staff member",
+          "alias": "ids"
+        }
+      ],
+      "permission": "staff.manage"
+    },
+    {
       "key": "talks",
       "method": "GET",
       "pattern": "/talks",

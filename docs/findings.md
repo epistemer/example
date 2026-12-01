@@ -1219,5 +1219,33 @@ now checks the client and the address and keeps the identity it authorised.
 - **One shell for two populations** and **`Invite` partial failure**: a staff
   invitation that fails after the staff row is written leaves an address
   nobody can invite again (Confab has no way to delete a staff row, and none
-  for a re-invite). Open (F76, low, Confab): a re-invite action for a staff
-  member who hasn't accepted.
+  for a re-invite). F76 (low, Confab): a re-invite action for a staff
+  member who hasn't accepted. Closed 2026-12-01, below.
+
+### F76 closed: pending invitations (2026-12-01)
+
+`/admin/staff/pending` lists the staff invitations nobody has accepted, with
+**Send again** and **Withdraw**, both POSTs (neozp D9) needing `staff.manage`.
+
+- **"Pending" is Confab's own flag** (`staff.pending`): set when an invitation
+  is made (before the group join and `Invite`, so a half-made one is listed
+  too) and cleared by `AuthActivity` on auth's `password.set` or
+  `session.created` for that user. auth has no way to ask whether an invitee
+  has accepted, so the app keeps the fact itself.
+- **Scope is the invitation's rule:** the caller sees and manages only invitees
+  whose groups they could invite into (`mayManageInvitee`); root's stay out
+  of a manager's reach.
+- **Withdrawing** follows auth's order for deleting a user: the staff row
+  (only while still pending, so an acceptance in between wins), then
+  `access.RemoveUser`, then `Auth.DeleteUser`, which also drops the links. The
+  address can then be invited again; an accepted invitee is refused with 409.
+- **Sending again** makes a new invitation; auth can't withdraw the earlier
+  link, which stays valid until it expires and goes to the same address.
+- No step-up: it is the invite's own authority, no stronger.
+- Tests: `TestPendingStaff` (store, the recorder's hook), the scope table in
+  `internal/admin/invite_test.go`, and `TestPendingInvitations` (resend, the
+  confirmation, withdraw, re-invite, an accepted invitee refused).
+- F37 again: the two new routes were linked from the code that declares them,
+  so `handlers gen` refused, and the links went out and back in (a Decision on
+  the board).
+

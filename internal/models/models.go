@@ -433,6 +433,7 @@ type Staff struct {
 	Email     string
 	Name      string
 	Disabled  bool
+	Pending   bool
 	CreatedAt time.Time
 }
 

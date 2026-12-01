@@ -12,6 +12,9 @@ CREATE TABLE staff (
     email      text        NOT NULL UNIQUE,
     name       text        NOT NULL,
     disabled   boolean     NOT NULL DEFAULT false,
+    -- true from an invitation until the invitee sets a password or signs in:
+    -- such a row may be re-invited or removed (F76).
+    pending    boolean     NOT NULL DEFAULT false,
     created_at timestamptz NOT NULL DEFAULT now()
 );
 COMMENT ON TABLE staff IS 'Staff member';

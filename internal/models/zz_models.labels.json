@@ -152,6 +152,12 @@
       "var": "L10nStaff_Disabled"
     },
     {
+      "key": "table.staff.Staff_Pending",
+      "path": "table.staff.pending",
+      "text": "Pending",
+      "var": "L10nStaff_Pending"
+    },
+    {
       "key": "table.staff.Staff_CreatedAt",
       "path": "table.staff.created_at",
       "text": "Created At",
