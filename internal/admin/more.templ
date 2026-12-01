@@ -1,7 +1,6 @@
 package admin
 
 import (
-
 	"github.com/epistemer/auth"
 	"github.com/epistemer/i18n"
 	"github.com/epistemer/ui/components"
@@ -76,7 +75,6 @@ templ accountPage(sess *auth.Session, sessions []auth.Session) {
 		}
 	}
 }
-
 
 templ settingsPage(f *SettingsForm) {
 	@layout.PageHeader(adminroutes.L10nSettingsEdit)
