@@ -1113,15 +1113,23 @@ no-referrer`. The two cookie-carried sites also sit behind
 `http.CrossOriginProtection`, beside SameSite=Lax.
 `TestAddingAFactorNeedsAFreshProof`.
 
-### F68 — an enrolment's flow cookie isn't bound to the session that began it (security, medium; auth) — open
+### F68 — an enrolment's flow cookie isn't bound to the session that began it (security, medium; auth) — closed 2026-12-01
 
 The OIDC callback finishes an enrolment from the flow cookie alone. If the
 enroller signs out between the redirect and the callback, whoever returns
 from the provider with that cookie in the browser links their identity to the
-enroller's account. Confab now refuses the enrolment's end when no session is
+enroller's account. Confab refuses the enrolment's end when no session is
 present, but it can't say whose session: `auth.Flow` doesn't expose the
-flow's user. *Would help:* `Finish` of an enrolment refusing a session other
-than the one `Enroll` was given. A Decision for auth on the board.
+flow's user.
+
+*Resolution:* the signed-out case was already refused by auth (`Finish` needs
+the flow's own session, and the flow dies with it). What was open was another
+live session adding a proof to the flow: `Challenge` and `Prove` only checked
+the flow's session was live. auth v0.4.1 (A30, auth#40) binds them: another
+session is `ErrFlowExpired`, and an `Enroll` flow's proofs need the session
+(`ErrNoSession`). Confab moved onto v0.4.1; its own check stays as a second
+line. A `StepUp` flow with no session still proves (auth's §7 tests); whether
+it should need one is a Decision on the board.
 
 ### F69 — a speaker's edit could overwrite an organiser's change (bug, medium; Confab) — closed 2026-12-01
 
