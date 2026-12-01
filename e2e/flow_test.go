@@ -46,9 +46,9 @@ func TestOrganiserFlow(t *testing.T) {
 			t.Fatal(err)
 		}
 		waitFor(t, ctx, `location.pathname.endsWith('/edit')`)
-		if s := text(t, ctx); !strings.Contains(s, "The event was created.") {
-			t.Fatalf("no toast after creating the event:\n%s", s)
-		}
+		// The toast comes with the page the redirect lands on, and a script
+		// shows it, so look until it is there.
+		waitFor(t, ctx, `document.body.innerText.includes('The event was created.')`)
 	})
 
 	t.Run("publish it from the list", func(t *testing.T) {

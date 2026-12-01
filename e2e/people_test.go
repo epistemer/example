@@ -149,12 +149,31 @@ func TestSpeakerPortal(t *testing.T) {
 		t.Fatal(err)
 	}
 	set(t, mei, `input[name=title]`, "Right to left, by design (revised)")
+	// The page arrived by a boosted swap: let htmx settle it before the click,
+	// which lands where the button was a moment ago.
+	waitFor(t, mei, `!document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling, .htmx-added')`)
+	time.Sleep(200 * time.Millisecond)
+	// The save is a POST and a redirect, a new document: a marker on this
+	// one says when the browser has left it, before the talk is read back.
+	_, _ = chromedp.Run(mei, chromedp.Evaluate[bool](`(window.__before = true)`))
 	if err := chromedp.Do(mei, chromedp.Click(`main form button[type=submit]`)); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, mei, `document.body.innerText.includes('Your talk was saved.')`)
-	if v, err := chromedp.Run(mei, chromedp.Value(`input[name=title]`)); err != nil || v != "Right to left, by design (revised)" {
-		t.Fatalf("the title after saving: %q %v", v, err)
+	// The toast shows for a moment, so the proof is the talk itself: load it
+	// again until the saved title is there.
+	waitFor(t, mei, `!window.__before`)
+	saved := false
+	for deadline := time.Now().Add(15 * time.Second); time.Now().Before(deadline); time.Sleep(300 * time.Millisecond) {
+		if err := chromedp.Do(mei, chromedp.Navigate(a.URL+"/portal/talks/3"), chromedp.WaitVisible(`input[name=title]`)); err != nil {
+			t.Fatal(err)
+		}
+		if v, err := chromedp.Run(mei, chromedp.Value(`input[name=title]`)); err == nil && v == "Right to left, by design (revised)" {
+			saved = true
+			break
+		}
+	}
+	if !saved {
+		t.Fatalf("the title wasn't saved:\n%s", text(t, mei))
 	}
 
 	// Another speaker's talk answers as a talk that doesn't exist, to read

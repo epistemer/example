@@ -19,10 +19,10 @@ require (
 	github.com/epistemer/auth/authschema v0.3.0
 	github.com/epistemer/auth/oidc v0.3.0
 	github.com/epistemer/auth/passkey v0.3.0
-	github.com/epistemer/cfgx v0.3.1
+	github.com/epistemer/cfgx v0.4.1
 	github.com/epistemer/errors v0.2.0
 	github.com/epistemer/genx v0.2.0
-	github.com/epistemer/handlers v0.5.0
+	github.com/epistemer/handlers v0.5.2
 	github.com/epistemer/handlers/authguard v0.5.0
 	github.com/epistemer/handlers/openapi v0.5.0
 	github.com/epistemer/i18n v0.4.0
@@ -58,7 +58,7 @@ require (
 	github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc // indirect
 	github.com/dprotaso/go-yit v0.0.0-20220510233725-9ba8df137936 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
-	github.com/epistemer/handlers/cmd v0.5.0 // indirect
+	github.com/epistemer/handlers/cmd v0.5.2 // indirect
 	github.com/epistemer/htmz/embed v0.1.0 // indirect
 	github.com/fatih/color v1.19.0 // indirect
 	github.com/fatih/structtag v1.2.0 // indirect
