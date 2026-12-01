@@ -3,7 +3,7 @@
 include dev.env
 export
 
-.PHONY: db generate migrate seed serve check test
+.PHONY: db generate migrate seed serve check test e2e
 
 db:
 	docker compose up -d
@@ -28,6 +28,12 @@ seed:
 serve:
 	go run . serve
 
-# CI adds TESTFLAGS='-race -count=1'.
+# CI adds TESTFLAGS='-race -count=1'. The browser test in e2e skips itself
+# unless CONFAB_E2E is set: make e2e.
 test:
 	go test $(TESTFLAGS) ./...
+
+# The browser test: builds the app, runs it against a throwaway database next
+# to dev.env's, and drives Chrome (chromedp). Needs `make db` and Chrome.
+e2e:
+	CONFAB_E2E=1 go test -count=1 -v ./e2e/...
