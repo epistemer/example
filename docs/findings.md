@@ -680,3 +680,24 @@ it, follows the tab and searches the embedded table.
   needed an id, a prefix or a workaround. A table's `Sort` column has to be
   one of its sortable columns, and a mistake panics when the package loads,
   which the browser test and the unit tests both saw at once.
+
+### ui catalogue stories for Confab's components (I2) — closed 2026-12-01
+
+`internal/admin/stories.go` has Confab's own components as ui catalogue
+stories (status badge, error body, error toast, form errors, a speaker's
+overview, the locale picker, the public event body). `TestStories` runs
+`catalogtest.Check` with `confab.css`, so each story's golden, ids, names and
+selectors are checked in `make test` (and so in CI), and `confab.css`'s two
+rules must be selected by a story. Two pages had to give up a part to be
+storied: the app bar's language buttons (`localePicker`) and the public
+page's `<main>` (`publicEventBody`), because the shell and the document need
+a request and a theme a story doesn't have. No new package finding.
+
+- **F46 — a story renders in a bare context (friction, low; ui).** A
+  `catalog.Variant`'s `Render` gets `context.Background()`, so a component
+  that reads the translator or the request (`i18n.Codes(ctx)`, the actions
+  gate) renders its empty case: `confab/locale-picker` is a form with no
+  buttons, and no variant shows Arabic. *Would help:* `Variant.Context`
+  (or catalogtest's option) giving each variant a context, so an app can
+  provide its translator, locale and gate. An API addition: ui's call.
+

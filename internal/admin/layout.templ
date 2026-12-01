@@ -37,6 +37,20 @@ templ navItem(r *http.Request, to ui.Link, label i18n.Ter) {
 	}
 }
 
+// localePicker is the app bar's language buttons: a POST, since choosing a
+// language writes a cookie (neozp D9).
+templ localePicker() {
+	<form method="post" action={ templ.SafeURL(adminroutes.Locale().URL()) } class="confab-locales">
+		for _, l := range i18n.Codes(ctx) {
+			if l.Code != i18n.Code(ctx).Code {
+				@elements.Button().Variant(elements.Ghost).Size(elements.Small).Submit().Attrs(templ.Attributes{"name": "code", "value": l.Code, "lang": l.Code}) {
+					{ l.NativeName }
+				}
+			}
+		}
+	</form>
+}
+
 templ shell(h *H, r *http.Request, title i18n.Ter, body templ.Component) {
 	@layout.Document(title).Head(themeHead(ctx), appCSS()).ColorScheme(layout.ColorSchemeOf(r)).BodyAttrs(templ.Attributes{"hx-boost": "true"}) {
 		@layout.App() {
@@ -57,15 +71,7 @@ templ shell(h *H, r *http.Request, title i18n.Ter, body templ.Component) {
 			}
 			@layout.AppBar {
 				@h.Palette.Element()
-				<form method="post" action={ templ.SafeURL(adminroutes.Locale().URL()) } class="confab-locales">
-					for _, l := range i18n.Codes(ctx) {
-						if l.Code != i18n.Code(ctx).Code {
-							@elements.Button().Variant(elements.Ghost).Size(elements.Small).Submit().Attrs(templ.Attributes{"name": "code", "value": l.Code, "lang": l.Code}) {
-								{ l.NativeName }
-							}
-						}
-					}
-				</form>
+				@localePicker()
 				@layout.ColorSchemeMenu(layout.ColorSchemeOf(r))
 				<form method="post" action={ templ.SafeURL(adminroutes.SignOut().URL()) }>
 					@elements.Button().Variant(elements.Ghost).Submit() {

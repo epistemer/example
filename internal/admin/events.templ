@@ -87,54 +87,59 @@ templ eventFormPage(f *EventForm, id ids.EventID) {
 
 templ publicEventPage(r *http.Request, e models.Event, tiers []confab.Tier, talks []models.PublicScheduleRow) {
 	@layout.Document(i18n.Static(e.Name)).Head(themeHead(ctx), appCSS()).ColorScheme(layout.ColorSchemeOf(r)) {
-		<main class="confab-public">
-			@layout.PageHeader(i18n.Static(e.Name)).Description(i18n.Static(e.Summary))
-			@components.DetailList() {
-				@components.DetailRow(models.L10nEvent_StartsOn) {
-					@elements.Date(e.StartsOn)
-				}
-				@components.DetailRow(models.L10nEvent_EndsOn) {
-					@elements.Date(e.EndsOn)
-				}
-				@components.DetailRow(L10nVenue) {
-					if e.Online {
-						{ L10nOnlineEvent.T(ctx) }
-					} else {
-						{ deref(e.VenueName) }, { deref(e.VenueCity) }
-					}
-				}
-			}
-			@elements.Heading(2) {
-				{ L10nTickets.T(ctx) }
-			}
-			@components.DetailList() {
-				for _, t := range tiers {
-					@components.DetailRow(i18n.Static(t.Name)) {
-						@elements.Amount(money(t.Price, e.Currency))
-					}
-				}
-			}
-			@elements.Heading(2) {
-				{ L10nSchedule.T(ctx) }
-			}
-			if len(talks) == 0 {
-				<p>{ L10nNoSchedule.T(ctx) }</p>
-			}
-			for _, t := range talks {
-				@elements.Card() {
-					@elements.CardHeader {
-						{ t.Title }
-					}
-					@elements.CardBody {
-						<p>
-							@elements.DateTime(t.StartsAt.In(time.UTC))
-							· { L10nMinutes.T(ctx, t.DurationMinutes) } · { t.Speaker }
-						</p>
-						@enumBadge(t.Level)
-						@enumBadge(t.Format)
-					}
-				}
-			}
-		</main>
+		@publicEventBody(e, tiers, talks)
 	}
+}
+
+// publicEventBody is the programme on the public page, without the document.
+templ publicEventBody(e models.Event, tiers []confab.Tier, talks []models.PublicScheduleRow) {
+	<main class="confab-public">
+		@layout.PageHeader(i18n.Static(e.Name)).Description(i18n.Static(e.Summary))
+		@components.DetailList() {
+			@components.DetailRow(models.L10nEvent_StartsOn) {
+				@elements.Date(e.StartsOn)
+			}
+			@components.DetailRow(models.L10nEvent_EndsOn) {
+				@elements.Date(e.EndsOn)
+			}
+			@components.DetailRow(L10nVenue) {
+				if e.Online {
+					{ L10nOnlineEvent.T(ctx) }
+				} else {
+					{ deref(e.VenueName) }, { deref(e.VenueCity) }
+				}
+			}
+		}
+		@elements.Heading(2) {
+			{ L10nTickets.T(ctx) }
+		}
+		@components.DetailList() {
+			for _, t := range tiers {
+				@components.DetailRow(i18n.Static(t.Name)) {
+					@elements.Amount(money(t.Price, e.Currency))
+				}
+			}
+		}
+		@elements.Heading(2) {
+			{ L10nSchedule.T(ctx) }
+		}
+		if len(talks) == 0 {
+			<p>{ L10nNoSchedule.T(ctx) }</p>
+		}
+		for _, t := range talks {
+			@elements.Card() {
+				@elements.CardHeader {
+					{ t.Title }
+				}
+				@elements.CardBody {
+					<p>
+						@elements.DateTime(t.StartsAt.In(time.UTC))
+						· { L10nMinutes.T(ctx, t.DurationMinutes) } · { t.Speaker }
+					</p>
+					@enumBadge(t.Level)
+					@enumBadge(t.Format)
+				}
+			}
+		}
+	</main>
 }
