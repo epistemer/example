@@ -1,6 +1,8 @@
 package admin
 
 import (
+	"strconv"
+
 	"github.com/epistemer/auth"
 	"github.com/epistemer/i18n"
 	"github.com/epistemer/ui/components"
@@ -88,13 +90,23 @@ templ settingsPage(f *SettingsForm) {
 	</form>
 }
 
-templ translationsPage(locales []i18n.Locale, current i18n.Locale, table templ.Component) {
+templ translationsPage(locales []i18n.Locale, current i18n.Locale, table templ.Component, orphans int, loc ids.Locale) {
 	@layout.PageHeader(adminroutes.L10nTranslations).Description(i18n.Static(current.NativeName))
 	@components.Tabs(L10nLanguage) {
 		for _, l := range locales {
 			@components.Tab(adminroutes.Translations(ids.Locale(l.Code))).Current(l.Code == current.Code) {
 				{ l.NativeName }
 			}
+		}
+	}
+	if orphans > 0 {
+		@elements.Alert().Tone(elements.Warning) {
+			{ L10nOrphans.T(ctx) } ({ strconv.Itoa(orphans) })
+			<form method="post" action={ templ.SafeURL(adminroutes.TranslationsPrune(loc).URL()) } class="confab-inline">
+				@elements.Button().Variant(elements.Outline).Size(elements.Small).Submit().Attrs(templ.Attributes{"data-ui-confirm": L10nPruneQ.T(ctx)}) {
+					{ L10nPrune.T(ctx) }
+				}
+			</form>
 		}
 	}
 	@table

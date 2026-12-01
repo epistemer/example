@@ -15,6 +15,7 @@ var (
 	L10nStorage                        = i18n.Key("settings.storage", "Storage")
 	L10nStorageBolt                    = i18n.Key("settings.storage.bolt", "Store file: settings, translations and sign-ins")
 	L10nStorageFiles                   = i18n.Key("settings.storage.files", "Directory of uploaded files")
+	L10nStorageMaxSlideSize            = i18n.Key("settings.storage.max_slide_size", "Largest slide file a speaker may attach")
 	L10nPhotos                         = i18n.Key("settings.photos", "Speaker photo store")
 	L10nPhotosEndpoint                 = i18n.Key("settings.photos.endpoint", "S3-compatible endpoint, such as https://s3.example.org; empty keeps photos on disk")
 	L10nPhotosBucket                   = i18n.Key("settings.photos.bucket", "Bucket name")
@@ -143,6 +144,7 @@ var l10n = map[string]i18n.TKer{
 	"storage":                            L10nStorage,
 	"storage.bolt":                       L10nStorageBolt,
 	"storage.files":                      L10nStorageFiles,
+	"storage.max_slide_size":             L10nStorageMaxSlideSize,
 	"photos":                             L10nPhotos,
 	"photos.endpoint":                    L10nPhotosEndpoint,
 	"photos.bucket":                      L10nPhotosBucket,

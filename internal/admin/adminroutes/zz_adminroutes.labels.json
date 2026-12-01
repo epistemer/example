@@ -206,6 +206,18 @@
       "var": "L10nTranslationsLocale"
     },
     {
+      "key": "route.translations.prune",
+      "path": "route.translations.prune",
+      "text": "Remove the translations of keys the code no longer has",
+      "var": "L10nTranslationsPrune"
+    },
+    {
+      "key": "route_param.translations.prune.locale",
+      "path": "route_param.translations.prune.locale",
+      "text": "Language",
+      "var": "L10nTranslationsPruneLocale"
+    },
+    {
       "key": "route.translations.edit",
       "path": "route.translations.edit",
       "text": "Edit a translation",

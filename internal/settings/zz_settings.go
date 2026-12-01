@@ -4,6 +4,7 @@ package settings
 
 import (
 	"context"
+	"net/url"
 	"runtime"
 	"slices"
 	"time"
@@ -26,10 +27,11 @@ type values struct {
 	LogLevel                       string
 	LogFormat                      string
 	ServerAddr                     string
-	ServerPublicURL                string
+	ServerPublicURL                *url.URL
 	ServerShutdownTimeout          time.Duration
 	StorageBolt                    string
 	StorageFiles                   string
+	StorageMaxSlideSize            int64
 	PhotosEndpoint                 string
 	PhotosBucket                   string
 	PhotosRegion                   string
@@ -180,13 +182,12 @@ var keys = [...]engine.Key[values]{
 	},
 	{
 		Path: "server.public_url", Env: "CONFAB_SERVER_PUBLIC_URL", Flag: "server-public-url",
-		Type: "string", Desc: "Address people reach the app at", DefaultText: "http://localhost:8080", Quote: true,
-		Set:     func(v *values, raw string) error { return engine.ParseString(raw, &v.ServerPublicURL) },
-		IsSet:   func(v *values) bool { return v.ServerPublicURL != "" },
-		Show:    func(v *values) any { return v.ServerPublicURL },
-		Kind:    "string",
-		Schema:  `{"default":"http://localhost:8080","description":"Address people reach the app at","type":"string"}`,
-		Default: func(v *values) { v.ServerPublicURL = "http://localhost:8080" },
+		Type: "url", Desc: "Address people reach the app at", DefaultText: "http://localhost:8080", Quote: true,
+		Set:    func(v *values, raw string) error { return engine.ParseURL(raw, &v.ServerPublicURL) },
+		IsSet:  func(v *values) bool { return v.ServerPublicURL != nil },
+		Show:   func(v *values) any { return engine.ShowURL(v.ServerPublicURL) },
+		Kind:   "url",
+		Schema: `{"default":"http://localhost:8080","description":"Address people reach the app at","format":"uri","type":"string"}`,
 	},
 	{
 		Path: "server.shutdown_timeout", Env: "CONFAB_SERVER_SHUTDOWN_TIMEOUT", Flag: "server-shutdown-timeout",
@@ -215,6 +216,25 @@ var keys = [...]engine.Key[values]{
 		Show:   func(v *values) any { return v.StorageFiles },
 		Kind:   "path",
 		Schema: `{"default":"files","description":"Directory of uploaded files","type":"string"}`,
+	},
+	{
+		Path: "storage.max_slide_size", Env: "CONFAB_STORAGE_MAX_SLIDE_SIZE", Flag: "storage-max-slide-size",
+		Type: "bytesize", Desc: "Largest slide file a speaker may attach", DefaultText: "20MiB",
+		Set:    func(v *values, raw string) error { return engine.ParseByteSize(raw, &v.StorageMaxSlideSize) },
+		IsSet:  func(v *values) bool { return v.StorageMaxSlideSize != 0 },
+		Show:   func(v *values) any { return engine.FormatByteSize(v.StorageMaxSlideSize) },
+		Kind:   "bytesize",
+		Schema: `{"anyOf":[{"minimum":0,"type":"integer"},{"pattern":"^\\s*[0-9]+\\s*([bB]|[kKmMgGtTpP][iI]?[bB])?\\s*$","type":"string"}],"default":"20MiB","description":"Largest slide file a speaker may attach"}`,
+		Check: func(v *values) error {
+			if err := engine.AtLeast(v.StorageMaxSlideSize, 1048576, "1MiB"); err != nil {
+				return err
+			}
+			if err := engine.AtMost(v.StorageMaxSlideSize, 104857600, "100MiB"); err != nil {
+				return err
+			}
+			return nil
+		},
+		Default: func(v *values) { v.StorageMaxSlideSize = 20971520 },
 	},
 	{
 		Path: "photos.endpoint", Env: "CONFAB_PHOTOS_ENDPOINT", Flag: "photos-endpoint",
@@ -1349,6 +1369,10 @@ storage:
   # Directory of uploaded files.
   # Env CONFAB_STORAGE_FILES, flag --storage-files. Used by Serve, Seed.
   # files: "files"
+
+  # Largest slide file a speaker may attach.
+  # Env CONFAB_STORAGE_MAX_SLIDE_SIZE, flag --storage-max-slide-size. Used by Serve, Seed.
+  # max_slide_size: "20MiB"
 
 # Speaker photo store
 photos:
@@ -2771,6 +2795,7 @@ demo:
         "public_url": {
           "default": "http://localhost:8080",
           "description": "Address people reach the app at",
+          "format": "uri",
           "type": [
             "string",
             "null"
@@ -2814,6 +2839,23 @@ demo:
             "string",
             "null"
           ]
+        },
+        "max_slide_size": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "pattern": "^\\s*[0-9]+\\s*([bB]|[kKmMgGtTpP][iI]?[bB])?\\s*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "20MiB",
+          "description": "Largest slide file a speaker may attach"
         }
       },
       "type": "object"
@@ -2894,6 +2936,9 @@ demo:
   "type": "object"
 }
 `,
+	Rules: []engine.Rule{
+		{Kind: engine.AllOrNone, Group: "photos", Keys: []int{8, 11, 12}},
+	},
 	Profiles: map[string][]int{
 		"Serve":   keysServe,
 		"Migrate": keysMigrate,
@@ -2934,7 +2979,7 @@ func (g *logGroup) LogFormat() string { return g.r.cur.Load().LogFormat }
 // Server is the server group: HTTP server
 type Server interface {
 	ServerAddr() string
-	ServerPublicURL() string
+	ServerPublicURL() *url.URL
 	ServerShutdownTimeout() time.Duration
 }
 
@@ -2944,7 +2989,7 @@ type serverGroup struct{ r *root }
 func (g *serverGroup) ServerAddr() string { return g.r.cur.Load().ServerAddr }
 
 // ServerPublicURL returns server.public_url: Address people reach the app at
-func (g *serverGroup) ServerPublicURL() string { return g.r.cur.Load().ServerPublicURL }
+func (g *serverGroup) ServerPublicURL() *url.URL { return g.r.cur.Load().ServerPublicURL }
 
 // ServerShutdownTimeout returns server.shutdown_timeout: How long to wait for requests to finish when stopping
 func (g *serverGroup) ServerShutdownTimeout() time.Duration {
@@ -2955,6 +3000,7 @@ func (g *serverGroup) ServerShutdownTimeout() time.Duration {
 type Storage interface {
 	StorageBolt() string
 	StorageFiles() string
+	StorageMaxSlideSize() int64
 }
 
 type storageGroup struct{ r *root }
@@ -2964,6 +3010,9 @@ func (g *storageGroup) StorageBolt() string { return g.r.cur.Load().StorageBolt 
 
 // StorageFiles returns storage.files: Directory of uploaded files
 func (g *storageGroup) StorageFiles() string { return g.r.cur.Load().StorageFiles }
+
+// StorageMaxSlideSize returns storage.max_slide_size: Largest slide file a speaker may attach
+func (g *storageGroup) StorageMaxSlideSize() int64 { return g.r.cur.Load().StorageMaxSlideSize }
 
 // Photos is the photos group: Speaker photo store
 type Photos interface {
@@ -3539,123 +3588,123 @@ type Update struct{ e *engine.Edits[values] }
 
 // SetThemeBrandColor sets theme.brand_color: Brand colour
 func (u *Update) SetThemeBrandColor(v string) {
-	u.e.Set(51, func(c *values) { c.ThemeBrandColor = v })
+	u.e.Set(52, func(c *values) { c.ThemeBrandColor = v })
 }
 
 // ResetThemeBrandColor removes theme.brand_color's stored value.
-func (u *Update) ResetThemeBrandColor() { u.e.Reset(51) }
+func (u *Update) ResetThemeBrandColor() { u.e.Reset(52) }
 
 // SetThemeDangerColor sets theme.danger_color: Danger colour
 func (u *Update) SetThemeDangerColor(v string) {
-	u.e.Set(52, func(c *values) { c.ThemeDangerColor = v })
+	u.e.Set(53, func(c *values) { c.ThemeDangerColor = v })
 }
 
 // ResetThemeDangerColor removes theme.danger_color's stored value.
-func (u *Update) ResetThemeDangerColor() { u.e.Reset(52) }
+func (u *Update) ResetThemeDangerColor() { u.e.Reset(53) }
 
 // SetThemeWarningColor sets theme.warning_color: Warning colour
 func (u *Update) SetThemeWarningColor(v string) {
-	u.e.Set(53, func(c *values) { c.ThemeWarningColor = v })
+	u.e.Set(54, func(c *values) { c.ThemeWarningColor = v })
 }
 
 // ResetThemeWarningColor removes theme.warning_color's stored value.
-func (u *Update) ResetThemeWarningColor() { u.e.Reset(53) }
+func (u *Update) ResetThemeWarningColor() { u.e.Reset(54) }
 
 // SetThemeSuccessColor sets theme.success_color: Success colour
 func (u *Update) SetThemeSuccessColor(v string) {
-	u.e.Set(54, func(c *values) { c.ThemeSuccessColor = v })
+	u.e.Set(55, func(c *values) { c.ThemeSuccessColor = v })
 }
 
 // ResetThemeSuccessColor removes theme.success_color's stored value.
-func (u *Update) ResetThemeSuccessColor() { u.e.Reset(54) }
+func (u *Update) ResetThemeSuccessColor() { u.e.Reset(55) }
 
 // SetThemeInfoColor sets theme.info_color: Information colour
 func (u *Update) SetThemeInfoColor(v string) {
-	u.e.Set(55, func(c *values) { c.ThemeInfoColor = v })
+	u.e.Set(56, func(c *values) { c.ThemeInfoColor = v })
 }
 
 // ResetThemeInfoColor removes theme.info_color's stored value.
-func (u *Update) ResetThemeInfoColor() { u.e.Reset(55) }
+func (u *Update) ResetThemeInfoColor() { u.e.Reset(56) }
 
 // SetThemeFontSans sets theme.font_sans: Text font
 func (u *Update) SetThemeFontSans(v string) {
-	u.e.Set(56, func(c *values) { c.ThemeFontSans = v })
+	u.e.Set(57, func(c *values) { c.ThemeFontSans = v })
 }
 
 // ResetThemeFontSans removes theme.font_sans's stored value.
-func (u *Update) ResetThemeFontSans() { u.e.Reset(56) }
+func (u *Update) ResetThemeFontSans() { u.e.Reset(57) }
 
 // SetThemeFontMono sets theme.font_mono: Code font
 func (u *Update) SetThemeFontMono(v string) {
-	u.e.Set(57, func(c *values) { c.ThemeFontMono = v })
+	u.e.Set(58, func(c *values) { c.ThemeFontMono = v })
 }
 
 // ResetThemeFontMono removes theme.font_mono's stored value.
-func (u *Update) ResetThemeFontMono() { u.e.Reset(57) }
+func (u *Update) ResetThemeFontMono() { u.e.Reset(58) }
 
 // SetThemeRadius sets theme.radius: Corner radius
 func (u *Update) SetThemeRadius(v string) {
-	u.e.Set(58, func(c *values) { c.ThemeRadius = v })
+	u.e.Set(59, func(c *values) { c.ThemeRadius = v })
 }
 
 // ResetThemeRadius removes theme.radius's stored value.
-func (u *Update) ResetThemeRadius() { u.e.Reset(58) }
+func (u *Update) ResetThemeRadius() { u.e.Reset(59) }
 
 // SetI18nDefaultLocale sets i18n.default_locale: Locale for visitors without a chosen locale; empty means the source locale
 func (u *Update) SetI18nDefaultLocale(v string) {
-	u.e.Set(59, func(c *values) { c.I18nDefaultLocale = v })
+	u.e.Set(60, func(c *values) { c.I18nDefaultLocale = v })
 }
 
 // ResetI18nDefaultLocale removes i18n.default_locale's stored value.
-func (u *Update) ResetI18nDefaultLocale() { u.e.Reset(59) }
+func (u *Update) ResetI18nDefaultLocale() { u.e.Reset(60) }
 
 // SetMessagesEmailFromName sets messages.email.from.name: Sender From display name
 func (u *Update) SetMessagesEmailFromName(v string) {
-	u.e.Set(68, func(c *values) { c.MessagesEmailFromName = v })
+	u.e.Set(69, func(c *values) { c.MessagesEmailFromName = v })
 }
 
 // ResetMessagesEmailFromName removes messages.email.from.name's stored value.
-func (u *Update) ResetMessagesEmailFromName() { u.e.Reset(68) }
+func (u *Update) ResetMessagesEmailFromName() { u.e.Reset(69) }
 
 // SetCFPClosed sets cfp.closed: Refuse new talks
 func (u *Update) SetCFPClosed(v bool) {
-	u.e.Set(80, func(c *values) { c.CFPClosed = v })
+	u.e.Set(81, func(c *values) { c.CFPClosed = v })
 }
 
 // ResetCFPClosed removes cfp.closed's stored value.
-func (u *Update) ResetCFPClosed() { u.e.Reset(80) }
+func (u *Update) ResetCFPClosed() { u.e.Reset(81) }
 
 // SetCFPClosesAt sets cfp.closes_at: When the call for papers closes by itself (empty: never)
 func (u *Update) SetCFPClosesAt(v time.Time) {
-	u.e.Set(81, func(c *values) { c.CFPClosesAt = v })
+	u.e.Set(82, func(c *values) { c.CFPClosesAt = v })
 }
 
 // ResetCFPClosesAt removes cfp.closes_at's stored value.
-func (u *Update) ResetCFPClosesAt() { u.e.Reset(81) }
+func (u *Update) ResetCFPClosesAt() { u.e.Reset(82) }
 
 // SetCFPMaxTalks sets cfp.max_talks: Talks a speaker may give at one event
 func (u *Update) SetCFPMaxTalks(v int) {
-	u.e.Set(82, func(c *values) { c.CFPMaxTalks = v })
+	u.e.Set(83, func(c *values) { c.CFPMaxTalks = v })
 }
 
 // ResetCFPMaxTalks removes cfp.max_talks's stored value.
-func (u *Update) ResetCFPMaxTalks() { u.e.Reset(82) }
+func (u *Update) ResetCFPMaxTalks() { u.e.Reset(83) }
 
 // SetCFPDefaultLevel sets cfp.default_level: Level a new talk starts at
 func (u *Update) SetCFPDefaultLevel(v models.TalkLevel) {
-	u.e.Set(83, func(c *values) { c.CFPDefaultLevel = v })
+	u.e.Set(84, func(c *values) { c.CFPDefaultLevel = v })
 }
 
 // ResetCFPDefaultLevel removes cfp.default_level's stored value.
-func (u *Update) ResetCFPDefaultLevel() { u.e.Reset(83) }
+func (u *Update) ResetCFPDefaultLevel() { u.e.Reset(84) }
 
 // SetCFPDefaultDuration sets cfp.default_duration: Length a new talk starts at
 func (u *Update) SetCFPDefaultDuration(v time.Duration) {
-	u.e.Set(84, func(c *values) { c.CFPDefaultDuration = v })
+	u.e.Set(85, func(c *values) { c.CFPDefaultDuration = v })
 }
 
 // ResetCFPDefaultDuration removes cfp.default_duration's stored value.
-func (u *Update) ResetCFPDefaultDuration() { u.e.Reset(84) }
+func (u *Update) ResetCFPDefaultDuration() { u.e.Reset(85) }
 
 // Key names a mutable setting, for Change.Has.
 type Key string
@@ -3724,14 +3773,15 @@ type LogValues struct {
 // ServerValues holds the server settings, for Test.
 type ServerValues struct {
 	Addr            string
-	PublicURL       string
+	PublicURL       *url.URL
 	ShutdownTimeout time.Duration
 }
 
 // StorageValues holds the storage settings, for Test.
 type StorageValues struct {
-	Bolt  string
-	Files string
+	Bolt         string
+	Files        string
+	MaxSlideSize int64
 }
 
 // PhotosValues holds the photos settings, for Test.
@@ -3950,6 +4000,7 @@ func (tv *Values) load(v *values) {
 	tv.Server.ShutdownTimeout = v.ServerShutdownTimeout
 	tv.Storage.Bolt = v.StorageBolt
 	tv.Storage.Files = v.StorageFiles
+	tv.Storage.MaxSlideSize = v.StorageMaxSlideSize
 	tv.Photos.Endpoint = v.PhotosEndpoint
 	tv.Photos.Bucket = v.PhotosBucket
 	tv.Photos.Region = v.PhotosRegion
@@ -4042,6 +4093,7 @@ func (tv *Values) store(v *values) {
 	v.ServerShutdownTimeout = tv.Server.ShutdownTimeout
 	v.StorageBolt = tv.Storage.Bolt
 	v.StorageFiles = tv.Storage.Files
+	v.StorageMaxSlideSize = tv.Storage.MaxSlideSize
 	v.PhotosEndpoint = tv.Photos.Endpoint
 	v.PhotosBucket = tv.Photos.Bucket
 	v.PhotosRegion = tv.Photos.Region
@@ -4201,7 +4253,7 @@ type Serve struct {
 // them. The slice is a copy.
 func (c *Serve) Args() []string { return slices.Clone(c.args) }
 
-var keysServe = []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84}
+var keysServe = []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85}
 
 func newServe(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Serve {
 	r := &root{cur: s, w: w}
@@ -4294,7 +4346,7 @@ type Migrate struct {
 // them. The slice is a copy.
 func (c *Migrate) Args() []string { return slices.Clone(c.args) }
 
-var keysMigrate = []int{0, 1, 12}
+var keysMigrate = []int{0, 1, 13}
 
 func newMigrate(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Migrate {
 	r := &root{cur: s}
@@ -4334,7 +4386,7 @@ type Seed struct {
 // them. The slice is a copy.
 func (c *Seed) Args() []string { return slices.Clone(c.args) }
 
-var keysSeed = []int{0, 1, 5, 6, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 85, 86, 87}
+var keysSeed = []int{0, 1, 5, 6, 7, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 86, 87, 88}
 
 func newSeed(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Seed {
 	r := &root{cur: s, w: w}

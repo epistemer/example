@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/epistemer/auth"
 	"github.com/epistemer/auth/access"
@@ -29,6 +30,10 @@ type KeyGuard struct {
 
 	once  sync.Once
 	perms map[string]*access.Perm
+
+	// Wrong keys per client; the zero value lets ten a minute through.
+	limitOnce sync.Once
+	limit     *failureLimiter
 }
 
 var _ handlers.Guard = (*KeyGuard)(nil)
@@ -52,8 +57,18 @@ func (g *KeyGuard) verify(r *http.Request) (*models.ApiKey, error) {
 	if key == "" {
 		return nil, nil
 	}
+	g.limitOnce.Do(func() {
+		if g.limit == nil {
+			g.limit = newFailureLimiter(10, time.Minute)
+		}
+	})
+	who := client(r)
+	if wait := g.limit.retry(who); wait > 0 {
+		return nil, ErrKeyRateLimited.With(retryAfter(wait))
+	}
 	k, err := g.Store.VerifyAPIKey(r.Context(), key)
 	if errors.Is(err, confab.ErrKeyInvalid) {
+		g.limit.fail(who)
 		return nil, auth.ErrNoSession // 401 for a wrong key, as for no session
 	}
 	if err != nil {

@@ -32,7 +32,7 @@ var (
 	L10nTalkDeleted   = i18n.Key("page.talks.deleted", "The talk was deleted.")
 	L10nDeleteTalkQ   = i18n.Key("page.talks.delete_question", "Delete this talk and its slides?")
 	L10nSlides        = i18n.Key("page.talks.slides", "Slides")
-	L10nSlidesHelp    = i18n.Key("page.talks.slides_help", "PDF, up to 20 MB each, five at most.")
+	L10nSlidesHelp    = i18n.Key("page.talks.slides_help", "PDF, five at most. The size limit is a setting.")
 	L10nTopicsHelp    = i18n.Key("page.talks.topics_help", "Up to three.")
 	L10nStartsAtHelp  = i18n.Key("page.talks.starts_at_help", "In UTC. Leave empty until the schedule is made.")
 	L10nDurationLabel = i18n.Key("page.talks.duration", "Duration (minutes)")
@@ -104,7 +104,8 @@ type TalkForm struct {
 	Slides   *forms.Field[files.Upload]
 }
 
-func NewTalkForm(events []option.SelectOption, speakers listing.Labeler, slides []files.Stored) *TalkForm {
+// maxSlide is the settings' storage.max_slide_size, in bytes.
+func NewTalkForm(events []option.SelectOption, speakers listing.Labeler, slides []files.Stored, maxSlide int64) *TalkForm {
 	f := &TalkForm{Form: forms.New()}
 	f.Event = f.Number[int64]("event").Label(models.L10nTalk_EventId).Required().Options(events...)
 	f.Speaker = f.Number[int64]("speaker").Label(models.L10nTalk_SpeakerId).Required().
@@ -129,7 +130,7 @@ func NewTalkForm(events []option.SelectOption, speakers listing.Labeler, slides 
 	// Lightning talks aren't recorded: the question doesn't arise.
 	f.Recorded = f.Bool("recorded").Label(models.L10nTalk_Recorded).When(forms.Not(f.Format.Eq(models.TalkFormatLightning)))
 	f.Slides = f.Uploads("slides", slides).Label(L10nSlides).Help(L10nSlidesHelp).
-		Is(rule.Files(rule.MinSize(5), rule.MaxSize(20<<20), rule.ContentType("application/pdf")), rule.MaxFiles(5))
+		Is(rule.Files(rule.MinSize(5), rule.MaxSize(maxSlide), rule.ContentType("application/pdf")), rule.MaxFiles(5))
 	return f
 }
 
@@ -264,7 +265,7 @@ func (h *H) newTalkForm(ctx context.Context, talk ids.TalkID) (*TalkForm, error)
 			slides = append(slides, files.Stored{Key: f.Key, Name: f.Name, Href: adminroutes.File(f.Key)})
 		}
 	}
-	return NewTalkForm(eventOptions(evs), h.speakerSource(), slides), nil
+	return NewTalkForm(eventOptions(evs), h.speakerSource(), slides, h.Settings.StorageMaxSlideSize()), nil
 }
 
 //h:key talks.new

@@ -20,7 +20,7 @@ HTTP server.
 | Key | Description | Type | Default | Env | Flag | Used by |
 |-----|-------------|------|---------|-----|------|---------|
 | `server.addr` | Address to listen on. | string | `localhost:8080` | `CONFAB_SERVER_ADDR` | `--server-addr` | Serve |
-| `server.public_url` | Address people reach the app at. | string | `http://localhost:8080` | `CONFAB_SERVER_PUBLIC_URL` | `--server-public-url` | Serve |
+| `server.public_url` | Address people reach the app at. | url | `http://localhost:8080` | `CONFAB_SERVER_PUBLIC_URL` | `--server-public-url` | Serve |
 | `server.shutdown_timeout` | How long to wait for requests to finish when stopping. | duration | `10s` | `CONFAB_SERVER_SHUTDOWN_TIMEOUT` | `--server-shutdown-timeout` | Serve |
 
 ## `storage`
@@ -31,6 +31,7 @@ Storage.
 |-----|-------------|------|---------|-----|------|---------|
 | `storage.bolt` | Store file: settings, translations and sign-ins. | path | `confab.db` | `CONFAB_STORAGE_BOLT` | `--storage-bolt` | Serve, Seed |
 | `storage.files` | Directory of uploaded files. | path | `files` | `CONFAB_STORAGE_FILES` | `--storage-files` | Serve, Seed |
+| `storage.max_slide_size` | Largest slide file a speaker may attach. | bytesize | `20MiB` | `CONFAB_STORAGE_MAX_SLIDE_SIZE` | `--storage-max-slide-size` | Serve, Seed |
 
 ## `photos`
 
@@ -301,3 +302,7 @@ Demo data.
 | `demo.email` | Organiser's email address. | string | `ada@confab.example` | `CONFAB_DEMO_EMAIL` | `--demo-email` | Seed |
 | `demo.name` | Organiser's name. | string | `Ada Organiser` | `CONFAB_DEMO_NAME` | `--demo-name` | Seed |
 | `demo.password` | Organiser's password. Required. | secret |  | `CONFAB_DEMO_PASSWORD` or `CONFAB_DEMO_PASSWORD_FILE` |  | Seed |
+
+## Rules
+
+- Either all of `photos.endpoint`, `photos.access_key`, `photos.secret_key` are set, or none.

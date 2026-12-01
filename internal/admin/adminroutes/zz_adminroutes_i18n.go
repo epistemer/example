@@ -39,6 +39,8 @@ var (
 	L10nSettingsSave            = i18n.Key("route.settings.save", "Save the settings")
 	L10nTranslations            = i18n.Key("route.translations", "Translations")
 	L10nTranslationsLocale      = i18n.Key("route_param.translations.locale", "Language")
+	L10nTranslationsPrune       = i18n.Key("route.translations.prune", "Remove the translations of keys the code no longer has")
+	L10nTranslationsPruneLocale = i18n.Key("route_param.translations.prune.locale", "Language")
 	L10nTranslationsEdit        = i18n.Key("route.translations.edit", "Edit a translation")
 	L10nTranslationsEditLocale  = i18n.Key("route_param.translations.edit.locale", "Language")
 	L10nTranslationsEditKey     = i18n.Key("route_param.translations.edit.key", "Key")
@@ -168,6 +170,8 @@ var l10n = map[string]i18n.TKer{
 	"route.settings.save":                   L10nSettingsSave,
 	"route.translations":                    L10nTranslations,
 	"route_param.translations.locale":       L10nTranslationsLocale,
+	"route.translations.prune":              L10nTranslationsPrune,
+	"route_param.translations.prune.locale": L10nTranslationsPruneLocale,
 	"route.translations.edit":               L10nTranslationsEdit,
 	"route_param.translations.edit.locale":  L10nTranslationsEditLocale,
 	"route_param.translations.edit.key":     L10nTranslationsEditKey,
