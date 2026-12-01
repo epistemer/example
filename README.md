@@ -74,6 +74,10 @@ against the neozp versions `go.mod` requires (the tags):
 3. `make migrate`, which applies `db/schema.sql` to a PostgreSQL 16 service
    on `dev.env`'s port, as `make db` does locally.
 4. `make test TESTFLAGS='-race -count=1'`, with `dev.env`'s settings.
+5. `make e2e`: the browser tests in `e2e/`. Each builds the app, runs
+   `migrate`, `seed` and `serve` against a database of its own beside
+   `dev.env`'s, and drives Chrome through chromedp. ubuntu-latest has Chrome;
+   locally it needs `make db` and a Chrome or Chromium.
 
 **Nightly** (`nightly.yml`) runs the same job at 03:17 UTC, and on demand
 with `gh workflow run nightly.yml`. First it moves every `github.com/epistemer`

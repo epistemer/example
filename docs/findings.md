@@ -1021,3 +1021,63 @@ is the pattern the job table makes possible: a reconcile job that makes the
 reminders match the talks' states, safe to repeat. Not built; the jobs brief
 lists it as the use case that decides whether jobs need a "run every N" kind
 beside "run at".
+
+## Closing I2, and moving onto this session's releases (2026-12-01)
+
+Versions: cfgx v0.4.1 (v0.4.0's protobuf store, then F45's wording) and
+handlers v0.5.2 (and `cmd` v0.5.2; `authguard` and `openapi` have no newer
+tag). Every other neozp module is at the tag it was.
+
+### F45 — `seed` can't run beside `serve`, and the error tells a settings user what to do (friction, low; cfgx) — closed 2026-12-01
+
+neozp roadmap I2's check: can two commands of one app share the bbolt file?
+They can't, as cfgx's interface §7.3 says: `serve` holds `confab.db`, and
+`seed` started while it runs stops in about a second with `confab.db: store
+is held by a running process; change settings through the application`. Run
+`seed` first (it is idempotent) or stop `serve`.
+
+The finding was the wording: it was written for `config set`, where "through
+the application" is the way out; for `seed` the way out is to stop the
+server. Closed in cfgx v0.4.1: "...; stop it, or change settings through the
+application". The prefix is the same.
+
+### The browser tests (I2) — closed 2026-12-01
+
+`e2e/` drives the built app in headless Chrome with chromedp: sign in with
+the password and the emailed code (read from the `dir` transport's outbox),
+create an online event, publish it from the list (an htmx PATCH that swaps
+the row) and accept a seeded talk (an htmx POST), then the later iterations'
+flows. Each test runs against a throwaway database beside `dev.env`'s, so it
+never touches a developer's data: `make e2e`, and a CI step after `make
+test`. GitHub's ubuntu-24.04 runners forbid the user namespaces Chrome's
+sandbox needs, so CI sets `CONFAB_E2E_NO_SANDBOX`.
+
+What it taught about writing browser tests against ui (no package finding):
+
+- A row action sits in a popover menu, so a test opens `<row>-actions` first.
+- ui's date inputs take a value set by script (`input` and `change` events).
+- A page that arrives by a boosted swap is still settling when its fields
+  are visible: a click straight after `WaitVisible` sometimes lands where the
+  button was and submits nothing (one run in six on the portal test). Wait
+  for `.htmx-request`, `.htmx-swapping`, `.htmx-settling` and `.htmx-added`
+  to go before the click.
+- A toast is shown by script after the page loads, so a test waits for its
+  text (and the proof of a save is the saved record, not the toast).
+
+### cfgx v0.4.0's upgrade of a real store — checked 2026-12-01
+
+The check messages v0.3.0 had, on Confab's own file. Confab at cfgx v0.3.1
+migrated, seeded and served, and an organiser changed the call for papers'
+`max_talks` three times through the settings page. That store had format `1`
+and, among others: 13 stored settings, 14 history entries (three of them
+`cfp.max_talks`), 831 i18n catalog values with 14 Arabic translations, a
+session, a credential and five grants. A copy of `confab.db` was opened by
+Confab at cfgx v0.4.1 (`serve`), the organiser signed in with the old
+password and saw `max_talks` = 5, and changed it to 6.
+
+The new file has `cfgx/meta/format` = `2`, 13 settings, `cfp.max_talks` with
+four history entries (the three old ones, and the new change), every other
+history bucket as before, the same catalog and translations, and auth's
+records and grants unchanged (the first sign-in on the new binary added a
+second session). Nothing was refused or dropped.
+
