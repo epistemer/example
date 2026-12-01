@@ -77,6 +77,9 @@ var (
 	L10nAccountTOTPFinish       = i18n.Key("route.account.totp_finish", "Check the first authenticator code")
 	L10nAccountFactorRemove     = i18n.Key("route.account.factor_remove", "Remove a second factor")
 	L10nAccountFactorRemoveId   = i18n.Key("route_param.account.factor_remove.id", "Factor")
+	L10nAccountPushKey          = i18n.Key("route.account.push_key", "The public key a browser subscribes with")
+	L10nAccountPushSubscribe    = i18n.Key("route.account.push_subscribe", "Subscribe this browser to talk notifications")
+	L10nAccountPushUnsubscribe  = i18n.Key("route.account.push_unsubscribe", "Stop talk notifications in this browser")
 	L10nAccountDeviceForget     = i18n.Key("route.account.device_forget", "Forget a remembered browser")
 	L10nAccountDeviceForgetId   = i18n.Key("route_param.account.device_forget.id", "Device")
 	L10nAccountOIDCLink         = i18n.Key("route.account.oidc_link", "Link the identity provider to your account")
@@ -203,6 +206,9 @@ var l10n = map[string]i18n.TKer{
 	"route.account.totp_finish":             L10nAccountTOTPFinish,
 	"route.account.factor_remove":           L10nAccountFactorRemove,
 	"route_param.account.factor_remove.id":  L10nAccountFactorRemoveId,
+	"route.account.push_key":                L10nAccountPushKey,
+	"route.account.push_subscribe":          L10nAccountPushSubscribe,
+	"route.account.push_unsubscribe":        L10nAccountPushUnsubscribe,
 	"route.account.device_forget":           L10nAccountDeviceForget,
 	"route_param.account.device_forget.id":  L10nAccountDeviceForgetId,
 	"route.account.oidc_link":               L10nAccountOIDCLink,

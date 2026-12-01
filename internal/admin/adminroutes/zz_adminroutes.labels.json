@@ -434,6 +434,24 @@
       "var": "L10nAccountFactorRemoveId"
     },
     {
+      "key": "route.account.push_key",
+      "path": "route.account.push_key",
+      "text": "The public key a browser subscribes with",
+      "var": "L10nAccountPushKey"
+    },
+    {
+      "key": "route.account.push_subscribe",
+      "path": "route.account.push_subscribe",
+      "text": "Subscribe this browser to talk notifications",
+      "var": "L10nAccountPushSubscribe"
+    },
+    {
+      "key": "route.account.push_unsubscribe",
+      "path": "route.account.push_unsubscribe",
+      "text": "Stop talk notifications in this browser",
+      "var": "L10nAccountPushUnsubscribe"
+    },
+    {
       "key": "route.account.device_forget",
       "path": "route.account.device_forget",
       "text": "Forget a remembered browser",

@@ -51,6 +51,12 @@ var (
 	L10nRecovery        = i18n.Key("page.security.recovery", "Recovery codes")
 	L10nRecoveryHelp    = i18n.Key("page.security.recovery_help", "Keep these somewhere safe: each works once, and they're shown only now.")
 	L10nDone            = i18n.Key("page.security.done", "Done")
+	L10nPush            = i18n.Key("page.security.push", "Notifications")
+	L10nPushHelp        = i18n.Key("page.security.push_help", "Get a notification in this browser when a talk is submitted.")
+	L10nPushToggle      = i18n.Key("page.security.push_toggle", "Turn notifications on or off in this browser")
+	L10nPushOn          = i18n.Key("page.security.push_on", "Notifications are on in this browser.")
+	L10nPushOff         = i18n.Key("page.security.push_off", "Notifications are off in this browser.")
+	L10nPushDenied      = i18n.Key("page.security.push_denied", "The browser didn't allow notifications.")
 	L10nDevices         = i18n.Key("page.security.devices", "Remembered browsers")
 	L10nNoDevices       = i18n.Key("page.security.no_devices", "No browser is remembered: every sign-in asks for a second proof.")
 	L10nDeviceUsed      = i18n.Key("page.security.device_used", "Last used")
@@ -503,6 +509,57 @@ func (h *H) AccountFactorRemove(w http.ResponseWriter, r *http.Request, id strin
 		return err
 	}
 	return h.back(w, r, L10nFactorGone)
+}
+
+// ---- Web Push (messages/webpush) ----
+
+//h:key account.push_key
+//h:method GET
+//h:path /account/push/key
+//h:perm talks.manage Manage talks
+//h:desc The public key a browser subscribes with
+func (h *H) AccountPushKey(w http.ResponseWriter, r *http.Request) error {
+	return reply(w, map[string]string{"key": h.Settings.MessagesWebPushVAPIDPublicKey()})
+}
+
+//h:key account.push_subscribe
+//h:method POST
+//h:path /account/push
+//h:perm talks.manage Manage talks
+//h:desc Subscribe this browser to talk notifications
+func (h *H) AccountPushSubscribe(w http.ResponseWriter, r *http.Request) error {
+	sess, _ := auth.From(r.Context())
+	raw, err := credential(r)
+	if err != nil {
+		return err
+	}
+	if err := h.Store.Subscribe(r.Context(), string(sess.User), raw); err != nil {
+		return err
+	}
+	return reply(w, map[string]bool{"ok": true})
+}
+
+//h:key account.push_unsubscribe
+//h:method POST
+//h:path /account/push/unsubscribe
+//h:perm talks.manage Manage talks
+//h:desc Stop talk notifications in this browser
+func (h *H) AccountPushUnsubscribe(w http.ResponseWriter, r *http.Request) error {
+	sess, _ := auth.From(r.Context())
+	raw, err := credential(r)
+	if err != nil {
+		return err
+	}
+	var body struct {
+		Endpoint string `json:"endpoint"`
+	}
+	if err := json.Unmarshal(raw, &body); err != nil || body.Endpoint == "" {
+		return confab.ErrBadSubscription
+	}
+	if err := h.Store.Unsubscribe(r.Context(), string(sess.User), body.Endpoint); err != nil {
+		return err
+	}
+	return reply(w, map[string]bool{"ok": true})
 }
 
 //h:key account.device_forget

@@ -391,6 +391,15 @@ type Job struct {
 	FinishedAt  *time.Time
 }
 
+// Push subscription
+type PushSubscription struct {
+	ID           int64
+	UserID       string
+	Endpoint     string
+	Subscription string
+	CreatedAt    time.Time
+}
+
 // Reminder message
 type Reminder struct {
 	Kind      string

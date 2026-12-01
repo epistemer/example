@@ -891,6 +891,45 @@
       ]
     },
     {
+      "key": "account.push_key",
+      "method": "GET",
+      "pattern": "/account/push/key",
+      "name": "AccountPushKey",
+      "var": "L10nAccountPushKey",
+      "text": "The public key a browser subscribes with",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [],
+      "permission": "talks.manage"
+    },
+    {
+      "key": "account.push_subscribe",
+      "method": "POST",
+      "pattern": "/account/push",
+      "name": "AccountPushSubscribe",
+      "var": "L10nAccountPushSubscribe",
+      "text": "Subscribe this browser to talk notifications",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [],
+      "permission": "talks.manage"
+    },
+    {
+      "key": "account.push_unsubscribe",
+      "method": "POST",
+      "pattern": "/account/push/unsubscribe",
+      "name": "AccountPushUnsubscribe",
+      "var": "L10nAccountPushUnsubscribe",
+      "text": "Stop talk notifications in this browser",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [],
+      "permission": "talks.manage"
+    },
+    {
       "key": "account.device_forget",
       "method": "POST",
       "pattern": "/account/devices/{id}/forget",

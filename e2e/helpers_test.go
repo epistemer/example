@@ -232,3 +232,6 @@ func waitFor(t *testing.T, ctx context.Context, expr string) {
 	}
 	t.Fatalf("still false after 20s: %s", expr)
 }
+
+// globOutbox lists the dev transport's files.
+func globOutbox(a *app) ([]string, error) { return filepath.Glob(filepath.Join(a.Dir, "outbox", "*")) }

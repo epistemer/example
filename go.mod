@@ -60,6 +60,7 @@ require (
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/epistemer/handlers/cmd v0.5.3 // indirect
 	github.com/epistemer/htmz/embed v0.1.0 // indirect
+	github.com/epistemer/messages/webpush v0.1.0 // indirect
 	github.com/fatih/color v1.19.0 // indirect
 	github.com/fatih/structtag v1.2.0 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect

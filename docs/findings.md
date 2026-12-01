@@ -1274,3 +1274,71 @@ two-stage `make generate` again (handlers' type-check runs before models'
 labels exist), and the reminder test needed the messages clock for the
 closing date, since its window is checked against that clock.
 
+
+## Iteration 5: the surface Confab hadn't used (2026-12-01)
+
+neozp's D2 gate asks that Confab use each package's whole surface, and
+[the measure](https://github.com/epistemer/neozp/blob/main/docs/surface-coverage-2026-12-01.md)
+listed what it didn't. Iteration 5 builds the parts of that list a
+conference organiser would really use, with released APIs only.
+
+### Built (closed)
+
+- **Recovery codes at sign-in** (`auth.RecoveryCode`, `MethodRecoveryCode`):
+  a user who holds a second factor and has lost it signs in with the password
+  and one of the codes shown at enrolment; each works once. A form of its own
+  on the code page, `POST /sign-in/recovery`. `TestRecoveryCodeAndDevices`
+  proves a code works and a spent one is refused.
+- **Remembered browsers** (`Auth.Devices`, `ForgetDevice`): the security page
+  lists them with when they were last used and expire, and "Forget" is a POST.
+  Forgetting one brings the second proof back (same test).
+- **ui/remote for speakers**: the hand-written `SearchSpeakers` query, its
+  `speakerLabels` and its search handler are one `remote.New(...)` of speaker
+  views (`h.speakerSource()`), which labels the talk form's select, the talks
+  table's filter and the palette, and is the search route's whole handler.
+- **messages/smtp**: `TestSMTPDelivery` runs the app with the SMTP transport
+  against an in-test server on the loopback (no TLS, which `smtp` allows only
+  for a loopback host without credentials) and signs in with the code it
+  received; the dev outbox stays empty.
+- **messages/webpush**: staff subscribe a browser on the security page
+  (`push.js`, `sw.js`; the key, subscribe and unsubscribe routes), a submitted
+  talk pushes a notification to every subscribed browser, and a push service
+  that answers 410 has the subscription removed by messages' Recorder.
+  `TestWebPush` has a fake push service that holds the subscription's keys and
+  decrypts the RFC 8291 body, so it checks the VAPID header, `aes128gcm`, TTL,
+  and what the notification says.
+
+### F77 — Web Push's keys are required by every command that uses the messages group (friction, low; messagesschema) — Decision on the board
+
+`messagesschema.WebPush()` marks the VAPID keys and the contact URI
+`Required()`, and the generated settings then require them from `serve`,
+`seed` and anything else that uses the group, though only `serve` pushes. An
+app that wants push as an option has no way to leave it off: omitting the
+group stops `webpush.Config` from being satisfied, and a deployment without
+push must still invent a key pair. Confab put a development pair in
+`dev.env`; the browser tests get it from the environment too.
+
+*Would help:* the subgroup not marking its keys required, with `webpush.New`
+refusing a missing key (so a deployment that sends push fails when it starts),
+or an `Optional()` on the group. A schema addition in messagesschema: epistemer's
+call.
+
+### F78 — a remote source's label is one column (friction, low; ui/remote)
+
+The hand-written search answered "Name <email>" so two speakers with the same
+name could be told apart; `remote.New(list, key, label)` takes one label
+column. The search still matches both columns (`Search(sc.Name, sc.Email)`),
+but a suggestion reads as the name alone.
+
+*Would help:* a label built from the row (`remote.Label(func(R) string)`), or
+a second column joined in brackets. An API addition: epistemer's call.
+
+### F79 — SMS has no flow worth building here (observation; auth, messages)
+
+`MethodSMSCode` makes a phone a second factor and `messages.SMS` a channel, and
+the speaker has a `phone` column. Confab does not use it: a conference tool's
+speakers already receive mail, the second factors it offers (a passkey, an
+authenticator app, recovery codes) are stronger than a text, and a fake SMS
+transport would test the plumbing without any behaviour a person could have
+an opinion about. Left unused on purpose: the measure should count it as a
+feature Confab shouldn't use, not a gap.

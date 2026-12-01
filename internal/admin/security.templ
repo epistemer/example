@@ -73,6 +73,14 @@ templ securityPage(factors []auth.FactorInfo, ids []auth.IdentityInfo, provider 
 			{ L10nAddTOTP.T(ctx) }
 		}
 	</form>
+	<div data-push>
+		@elements.Heading(2) {
+			{ L10nPush.T(ctx) }
+		}
+		<p>{ L10nPushHelp.T(ctx) }</p>
+		<button type="button" class="ui-button" data-variant="outline" data-push-toggle data-key={ adminroutes.AccountPushKey().URL() } data-subscribe={ adminroutes.AccountPushSubscribe().URL() } data-unsubscribe={ adminroutes.AccountPushUnsubscribe().URL() } data-worker={ adminroutes.Prefix + "/assets/sw.js" } data-on={ L10nPushOn.T(ctx) } data-off={ L10nPushOff.T(ctx) } data-denied={ L10nPushDenied.T(ctx) }>{ L10nPushToggle.T(ctx) }</button>
+		<p role="status" data-push-status></p>
+	</div>
 	@elements.Heading(2) {
 		{ L10nDevices.T(ctx) }
 	}

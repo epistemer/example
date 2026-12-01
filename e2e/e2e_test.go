@@ -28,6 +28,7 @@ type app struct {
 	Email    string
 	Password string
 	IdP      *idp
+	DB       string // the throwaway database's URL
 }
 
 // start builds and runs the app, and returns where it listens.
@@ -80,6 +81,7 @@ func start(t *testing.T, extraEnv ...string) *app {
 	_, port, _ := net.SplitHostPort(addr)
 	a := &app{URL: "http://localhost:" + port, Dir: dir, Email: "ada@confab.example", Password: "e2e-password-that-is-long-enough"}
 	a.IdP = newIdP(t)
+	a.DB = u.String()
 	env := append(os.Environ(),
 		"CONFAB_AUTH_PASSKEY_DOMAIN=localhost",
 		"CONFAB_AUTH_PASSKEY_ORIGINS="+a.URL,

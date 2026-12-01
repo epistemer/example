@@ -9,6 +9,7 @@ import (
 	"github.com/epistemer/i18n"
 	"github.com/epistemer/messages"
 	"github.com/epistemer/messages/authmessages"
+	"github.com/epistemer/messages/webpush"
 	"github.com/epistemer/messages/wire"
 
 	"github.com/epistemer/example/internal/admin"
@@ -21,6 +22,7 @@ type messagingConfig interface {
 	messages.Config
 	messages.OutboxConfig
 	wire.EmailConfig
+	webpush.Config
 }
 
 // openMessages opens the outbox, its own bbolt file (messages.outbox), so a
@@ -43,8 +45,13 @@ func openMessages(cfg messagingConfig, links authmessages.Links, locale authmess
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	push, err := webpush.New(cfg)
+	if err != nil {
+		return nil, nil, nil, err
+	}
 	m, err = messages.New(db, cfg, tr, append([]messages.Option{
 		messages.WithTransport(messages.Email, email),
+		messages.WithTransport(messages.Push, push),
 		messages.WithLogger(log),
 	}, opts...)...)
 	if err != nil {

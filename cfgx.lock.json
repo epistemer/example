@@ -1058,6 +1058,33 @@
             }
           ],
           "name": "smtp"
+        },
+        {
+          "desc": "Web Push VAPID delivery",
+          "goName": "WebPush",
+          "keys": [
+            {
+              "desc": "VAPID P-256 public key, base64url-encoded",
+              "goName": "VAPIDPublicKey",
+              "kind": "string",
+              "name": "vapid_public_key",
+              "required": true
+            },
+            {
+              "desc": "VAPID P-256 private key, base64url-encoded",
+              "goName": "VAPIDPrivateKey",
+              "kind": "secret",
+              "name": "vapid_private_key",
+              "required": true
+            },
+            {
+              "desc": "VAPID contact URI (mailto: or https:)",
+              "kind": "string",
+              "name": "subscriber",
+              "required": true
+            }
+          ],
+          "name": "webpush"
         }
       ],
       "keys": [
