@@ -91,8 +91,8 @@ func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (int64
 }
 
 const createSpeaker = `-- name: CreateSpeaker :one
-INSERT INTO speaker (name, email, phone, country, website, bio, photo_key, photo_name)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO speaker (name, email, phone, country, website, bio, photo_key, photo_name, locale)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING id
 `
 
@@ -105,6 +105,7 @@ type CreateSpeakerParams struct {
 	Bio       string
 	PhotoKey  *string
 	PhotoName *string
+	Locale    string
 }
 
 func (q *Queries) CreateSpeaker(ctx context.Context, arg CreateSpeakerParams) (int64, error) {
@@ -117,6 +118,7 @@ func (q *Queries) CreateSpeaker(ctx context.Context, arg CreateSpeakerParams) (i
 		arg.Bio,
 		arg.PhotoKey,
 		arg.PhotoName,
+		arg.Locale,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -384,7 +386,7 @@ func (q *Queries) GetEventBySlug(ctx context.Context, slug string) (Event, error
 
 const getSpeaker = `-- name: GetSpeaker :one
 
-SELECT id, name, email, phone, country, website, bio, photo_key, photo_name, created_at FROM speaker WHERE id = $1
+SELECT id, name, email, phone, country, website, bio, photo_key, photo_name, locale, created_at FROM speaker WHERE id = $1
 `
 
 // Speakers
@@ -401,13 +403,14 @@ func (q *Queries) GetSpeaker(ctx context.Context, id int64) (Speaker, error) {
 		&i.Bio,
 		&i.PhotoKey,
 		&i.PhotoName,
+		&i.Locale,
 		&i.CreatedAt,
 	)
 	return i, err
 }
 
 const getSpeakerByEmail = `-- name: GetSpeakerByEmail :one
-SELECT id, name, email, phone, country, website, bio, photo_key, photo_name, created_at FROM speaker WHERE lower(email) = lower($1)
+SELECT id, name, email, phone, country, website, bio, photo_key, photo_name, locale, created_at FROM speaker WHERE lower(email) = lower($1)
 `
 
 func (q *Queries) GetSpeakerByEmail(ctx context.Context, lower string) (Speaker, error) {
@@ -423,6 +426,7 @@ func (q *Queries) GetSpeakerByEmail(ctx context.Context, lower string) (Speaker,
 		&i.Bio,
 		&i.PhotoKey,
 		&i.PhotoName,
+		&i.Locale,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -987,7 +991,7 @@ func (q *Queries) UpdateOwnTalk(ctx context.Context, arg UpdateOwnTalkParams) (i
 
 const updateSpeaker = `-- name: UpdateSpeaker :exec
 UPDATE speaker SET name = $2, email = $3, phone = $4, country = $5, website = $6,
-    bio = $7, photo_key = $8, photo_name = $9
+    bio = $7, photo_key = $8, photo_name = $9, locale = $10
 WHERE id = $1
 `
 
@@ -1001,6 +1005,7 @@ type UpdateSpeakerParams struct {
 	Bio       string
 	PhotoKey  *string
 	PhotoName *string
+	Locale    string
 }
 
 func (q *Queries) UpdateSpeaker(ctx context.Context, arg UpdateSpeakerParams) error {
@@ -1014,6 +1019,7 @@ func (q *Queries) UpdateSpeaker(ctx context.Context, arg UpdateSpeakerParams) er
 		arg.Bio,
 		arg.PhotoKey,
 		arg.PhotoName,
+		arg.Locale,
 	)
 	return err
 }

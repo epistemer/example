@@ -234,6 +234,7 @@ func (s *Store) Tiers(ctx context.Context, id ids.EventID) ([]Tier, error) {
 
 type SpeakerInput struct {
 	Name, Email, Country, Bio string
+	Locale                    string // the language of mail to the speaker; "" is the default language
 	Phone, Website            *string
 	Photo                     *StoredFile // nil: none
 }
@@ -244,7 +245,7 @@ func (s *Store) CreateSpeaker(ctx context.Context, in SpeakerInput) (ids.Speaker
 	key, name := in.photo()
 	id, err := s.Queries.CreateSpeaker(ctx, models.CreateSpeakerParams{
 		Name: in.Name, Email: in.Email, Phone: in.Phone, Country: in.Country,
-		Website: in.Website, Bio: in.Bio, PhotoKey: key, PhotoName: name,
+		Website: in.Website, Bio: in.Bio, PhotoKey: key, PhotoName: name, Locale: in.Locale,
 	})
 	if unique(err, "speaker_email_key") {
 		return 0, ErrEmailTaken
@@ -259,7 +260,7 @@ func (s *Store) UpdateSpeaker(ctx context.Context, id ids.SpeakerID, in SpeakerI
 	key, name := in.photo()
 	err := s.Queries.UpdateSpeaker(ctx, models.UpdateSpeakerParams{
 		ID: int64(id), Name: in.Name, Email: in.Email, Phone: in.Phone, Country: in.Country,
-		Website: in.Website, Bio: in.Bio, PhotoKey: key, PhotoName: name,
+		Website: in.Website, Bio: in.Bio, PhotoKey: key, PhotoName: name, Locale: in.Locale,
 	})
 	if unique(err, "speaker_email_key") {
 		return ErrEmailTaken

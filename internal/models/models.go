@@ -412,6 +412,8 @@ type Speaker struct {
 	// Photo
 	PhotoKey  *string
 	PhotoName *string
+	// Language of mail
+	Locale    string
 	CreatedAt time.Time
 }
 

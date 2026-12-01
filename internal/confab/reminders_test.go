@@ -50,6 +50,17 @@ func newMail(t *testing.T) *mail {
 	clk := messagestest.NewClock(time.Now())
 	out := messagestest.New()
 	tr := i18ntest.New(t, i18n.Locale{Code: "en"})
+	if err := tr.CreateLocale(i18n.Locale{Code: "ar", NativeName: "العربية", RTL: true}); err != nil {
+		t.Fatal(err)
+	}
+	for key, text := range map[string]string{
+		confab.L10nTalkReminderSubject.K(): "محاضرتك في %s تقترب",
+		confab.L10nCFPClosingSubject.K():   "يُغلق باب الأوراق في %s",
+	} {
+		if err := tr.Set("ar", key, text); err != nil {
+			t.Fatal(err)
+		}
+	}
 	m, err := messages.New(db, mailCfg{}, tr, messages.WithClock(clk.Now), messages.WithTransport(messages.Email, out))
 	if err != nil {
 		t.Fatal(err)

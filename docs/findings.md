@@ -478,7 +478,7 @@ gone (neozp roadmap I1).
 | F32 | dropped, then met again | see F33 |
 | F36 | closed | epistemer decided the default (2026-11-29): `palette.Page`'s shell takes the request (ui A12, v0.8.0); `pageRequest` deleted |
 
-### F33 — a change to sqlc's options breaks the pipeline in two places (friction, medium; genx + models + handlers + cfgx)
+### F33 — a change to sqlc's options breaks the pipeline in two places (friction, medium; genx + models + handlers + cfgx) — half a Decision on the board (genx: producers after generators), half documented (genx#17)
 
 Switching sqlc to `emit_pointers_for_null_types` and overrides changed
 every nullable type. `go tool genx` then failed twice before any of models'
@@ -499,7 +499,7 @@ them ("exists and isn't in genx.lock"), until the lock was mended by hand.
 their inputs import, or a way to declare that dependency; and
 `genx run <producer>…` (G1, dropped on 2026-11-24) after all.
 
-### F34 — a toast carried across a redirect is always "info" (friction, low; ui)
+### F34 — a toast carried across a redirect is always "info" (friction, low; ui) — Decision on the board
 
 `Reply.Toast(msg)` takes no tone, and Reply flashes it at level `info`.
 "The event was saved" used to be a success alert; now it's an
@@ -508,7 +508,7 @@ their inputs import, or a way to declare that dependency; and
 *Would help:* a tone on `Toast` (or `Reply.Success(msg)`), passed to the
 flash's level.
 
-### F35 — an app that finds a locale missing has no public error to return (friction, low; i18n)
+### F35 — an app that finds a locale missing has no public error to return (friction, low; i18n) — Decision on the board
 
 `Translator.Locale(code)` answers with a bool. The documented
 `ErrUnknownLocale` is the bare variable, which isn't public (i18n §8.5),
@@ -532,7 +532,7 @@ inside `Page`.
 `func(r *http.Request, title i18n.Ter, body templ.Component) templ.Component`.
 This is a change to ui A10's locked signature, so epistemer decides it.
 
-### F37 — linking a new route in the edit that declares it (friction, low; handlers)
+### F37 — linking a new route in the edit that declares it (friction, low; handlers) — Decision on the board
 
 The palette's three routes were declared and linked (`adminroutes.PaletteSearch()`
 in `NewPalette`) in one edit. `handlers gen` refuses, as A6 says, and the
@@ -597,7 +597,7 @@ uses the store directly); a command that only sends mail would need
 
 *Would help:* `from.name` not Mutable by default, or an option to choose.
 
-### F42 — authmessages ships English only (friction, low; authmessages + i18n) — open
+### F42 — authmessages ships English only (friction, low; authmessages + i18n) — Decision on the board
 
 The eight kinds render `messages.auth.<kind>.{subject,text}` from the
 keys' English defaults. An Arabic reader of Confab got an English sign-in
@@ -729,7 +729,7 @@ handlers v0.5.1 and messages v0.3.0. What was built:
   everyone else's and 403 on the admin, recovery with a refused weak
   password and the old password stopping), and a store test of the scope.
 
-### F47 — auth has no permission on one resource, so the portal's scope is the app's (friction, medium; auth) — open
+### F47 — auth has no permission on one resource, so the portal's scope is the app's (friction, medium; auth) — Decision on the board
 
 I3's premise ("resource scope has a real app asking for it") holds: a
 speaker may edit talk 3 and not talk 4. auth's permissions are on kinds of
@@ -743,7 +743,7 @@ only the evaluation.
 *Would help:* `ac.CanOn(p, auth.Resource{Kind: "talk", ID: "3"})` in
 `Require`, asking an app-supplied `Owner` for who owns it.
 
-### F48 — a second routes package repeats the first's plumbing (friction, low; handlers, ui) — open
+### F48 — a second routes package repeats the first's plumbing (friction, low; handlers, ui) — closed 2026-12-01 (the recipe is in the handlers skill, handlers#37; the helper alternative would be an API and is not requested)
 
 The portal needed its own error page, middleware (the actions gate, the label
 cache, the theme and flash values), render helpers, and a shell. The shell
@@ -812,7 +812,7 @@ What each package gave, and what the app wrote:
   for the flow's purpose (`flowOf`), the choice of the next page, and the
   redirect through the step-up.
 
-### F52 — nothing in a route's directives asks for a fresh proof (friction, medium; handlers)
+### F52 — nothing in a route's directives asks for a fresh proof (friction, medium; handlers) — Decision on the board
 
 `auth.Within(d)` is a `Requirement` for `Require`, but a route's
 `//h:` directives name a permission and a level (`//h:auth session`), not a
@@ -838,7 +838,7 @@ provider's host refuses. The fix is `hx-boost="false"` on such a form
 (three here), which ui's skill now says: a form a script owns, or whose
 answer leaves the site, opts out of the boost. No API change.
 
-### F54 — an app writes the WebAuthn glue and the QR code itself (friction, medium; auth/passkey, ui)
+### F54 — an app writes the WebAuthn glue and the QR code itself (friction, medium; auth/passkey, ui) — Decision on the board
 
 `webauthn.js` is 70 lines every app with passkeys would write: three calls
 (options, `navigator.credentials.get/create`, post the answer), the JSON
@@ -973,7 +973,7 @@ limit. The default of the Decision: the age limit counts from the first
 attempt (or the due date only once `Attempts > 0`); `NotAfter` stays the
 deadline for a message that is useless late.
 
-### F61 — a speaker has no locale, so a reminder is in the default language (friction, low; app)
+### F61 — a speaker has no locale, so a reminder is in the default language (friction, low; app) — closed 2026-12-01
 
 `messages.Recipient.Locale` takes the recipient's language; the speaker row has
 none, so every reminder is in English. A `locale` column on `speaker`, set from
@@ -1256,4 +1256,21 @@ now checks the client and the address and keeps the identity it authorised.
 - F37 again: the two new routes were linked from the code that declares them,
   so `handlers gen` refused, and the links went out and back in (a Decision on
   the board).
+
+### F61, closed (2026-12-01)
+
+A speaker has a language of mail: `speaker.locale` (empty is the default
+language), a select of the translator's locales on the speaker form, an
+optional fourth column in the speakers CSV, and a seeded Arabic-speaking
+speaker. It is the `messages.Recipient.Locale` of the talk and call-for-papers
+reminders, and `Store.UserLocale` is authmessages' `WithLocale` lookup, so the
+invitation, recovery and sign-in mails of a speaker are in their language too
+(a staff member has none, so the request's language applies). Tests: the
+column and lookup, an Arabic subject for both reminders, and the form in the
+browser.
+
+Two frictions on the way, neither new: adding the column's label needed F33's
+two-stage `make generate` again (handlers' type-check runs before models'
+labels exist), and the reminder test needed the messages clock for the
+closing date, since its window is checked against that clock.
 

@@ -74,13 +74,13 @@ WHERE name ILIKE '%' || sqlc.arg(q)::text || '%' OR email ILIKE '%' || sqlc.arg(
 ORDER BY name, id LIMIT sqlc.arg(lim);
 
 -- name: CreateSpeaker :one
-INSERT INTO speaker (name, email, phone, country, website, bio, photo_key, photo_name)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO speaker (name, email, phone, country, website, bio, photo_key, photo_name, locale)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING id;
 
 -- name: UpdateSpeaker :exec
 UPDATE speaker SET name = $2, email = $3, phone = $4, country = $5, website = $6,
-    bio = $7, photo_key = $8, photo_name = $9
+    bio = $7, photo_key = $8, photo_name = $9, locale = $10
 WHERE id = $1;
 
 -- name: DeleteSpeaker :exec

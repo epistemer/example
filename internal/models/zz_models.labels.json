@@ -398,6 +398,12 @@
       "var": "L10nSpeaker_PhotoName"
     },
     {
+      "key": "table.speaker.Speaker_Locale",
+      "path": "table.speaker.locale",
+      "text": "Language of mail",
+      "var": "L10nSpeaker_Locale"
+    },
+    {
       "key": "table.speaker.Speaker_CreatedAt",
       "path": "table.speaker.created_at",
       "text": "Created At",

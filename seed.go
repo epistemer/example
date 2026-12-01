@@ -31,7 +31,7 @@ func seed(ctx context.Context, s *settings.Seed, log *logrus.Logger) error {
 	}
 	defer store.Close()
 
-	m, sender, closeOutbox, err := openMessages(s, authmessages.Links{}, nil, slog.Default())
+	m, sender, closeOutbox, err := openMessages(s, authmessages.Links{}, nil, nil, slog.Default())
 	if err != nil {
 		return err
 	}
@@ -100,7 +100,7 @@ func seed(ctx context.Context, s *settings.Seed, log *logrus.Logger) error {
 		return err
 	}
 	people := []confab.SpeakerInput{
-		{Name: "Layla Hassan", Email: "layla@example.org", Country: "EG", Bio: "Builds payment systems in Go."},
+		{Name: "Layla Hassan", Email: "layla@example.org", Country: "EG", Locale: "ar", Bio: "Builds payment systems in Go."},
 		{Name: "Tomás Ruiz", Email: "tomas@example.org", Country: "ES", Bio: "Database person; likes query plans."},
 		{Name: "Mei Chen", Email: "mei@example.org", Country: "SG", Bio: "Designs interfaces that read right to left and left to right."},
 		{Name: "Ola Nordmann", Email: "ola@example.org", Country: "NO", Bio: "Runs the platform team."},
