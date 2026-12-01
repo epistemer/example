@@ -609,6 +609,8 @@ authmessages' source.
 *Would help:* authmessages shipping translations for the locales i18n
 seeds, or a labels/v1 file listing its keys for genx.
 
+*Status (2026-12-01):* a labels file needs new API (messages' ownership.md reserves shipped keys and exported names; genx has no module-shipped producers), so it is a Ready Decision on the neozp board, "messages: F42, how authmessages publishes its keys", with a default. Shipped translations stay out, as people edit them in the running app. Until then the keys table in messages' interface.md §9 lists all sixteen.
+
 ### F43 — Run stops with the server's context, before in-flight requests finish (friction, low; messages) — closed 2026-11-29
 
 Serve runs `m.Run(ctx)` on the context a signal cancels, as the guide
