@@ -5,6 +5,7 @@
       "uses": [
         "server",
         "storage",
+        "photos",
         "db",
         "auth",
         "security",
@@ -133,6 +134,39 @@
         }
       ],
       "name": "storage"
+    },
+    {
+      "desc": "Speaker photo store",
+      "keys": [
+        {
+          "desc": "S3-compatible endpoint, such as https://s3.example.org; empty keeps photos on disk",
+          "kind": "string",
+          "name": "endpoint"
+        },
+        {
+          "default": "confab-photos",
+          "desc": "Bucket name",
+          "kind": "string",
+          "name": "bucket"
+        },
+        {
+          "default": "us-east-1",
+          "desc": "Region the requests are signed for",
+          "kind": "string",
+          "name": "region"
+        },
+        {
+          "desc": "Access key id",
+          "kind": "string",
+          "name": "access_key"
+        },
+        {
+          "desc": "Secret access key",
+          "kind": "secret",
+          "name": "secret_key"
+        }
+      ],
+      "name": "photos"
     },
     {
       "desc": "Database",
@@ -1127,6 +1161,18 @@
           "kind": "bool",
           "mutable": true,
           "name": "closed"
+        },
+        {
+          "desc": "When the call for papers closes by itself (empty: never)",
+          "kind": "text",
+          "mutable": true,
+          "name": "closes_at",
+          "type": {
+            "kind": "struct",
+            "name": "Time",
+            "path": "time",
+            "pkg": "time"
+          }
         },
         {
           "checks": [

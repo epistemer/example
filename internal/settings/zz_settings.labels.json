@@ -92,6 +92,42 @@
       "var": "L10nStorageFiles"
     },
     {
+      "key": "settings.photos",
+      "path": "photos",
+      "text": "Speaker photo store",
+      "var": "L10nPhotos"
+    },
+    {
+      "key": "settings.photos.endpoint",
+      "path": "photos.endpoint",
+      "text": "S3-compatible endpoint, such as https://s3.example.org; empty keeps photos on disk",
+      "var": "L10nPhotosEndpoint"
+    },
+    {
+      "key": "settings.photos.bucket",
+      "path": "photos.bucket",
+      "text": "Bucket name",
+      "var": "L10nPhotosBucket"
+    },
+    {
+      "key": "settings.photos.region",
+      "path": "photos.region",
+      "text": "Region the requests are signed for",
+      "var": "L10nPhotosRegion"
+    },
+    {
+      "key": "settings.photos.access_key",
+      "path": "photos.access_key",
+      "text": "Access key id",
+      "var": "L10nPhotosAccessKey"
+    },
+    {
+      "key": "settings.photos.secret_key",
+      "path": "photos.secret_key",
+      "text": "Secret access key",
+      "var": "L10nPhotosSecretKey"
+    },
+    {
       "key": "settings.db",
       "path": "db",
       "text": "Database",
@@ -655,6 +691,12 @@
       "path": "cfp.closed",
       "text": "Refuse new talks",
       "var": "L10nCFPClosed"
+    },
+    {
+      "key": "settings.cfp.closes_at",
+      "path": "cfp.closes_at",
+      "text": "When the call for papers closes by itself (empty: never)",
+      "var": "L10nCFPClosesAt"
     },
     {
       "key": "settings.cfp.max_talks",

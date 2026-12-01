@@ -32,6 +32,18 @@ Storage.
 | `storage.bolt` | Store file: settings, translations and sign-ins. | path | `confab.db` | `CONFAB_STORAGE_BOLT` | `--storage-bolt` | Serve, Seed |
 | `storage.files` | Directory of uploaded files. | path | `files` | `CONFAB_STORAGE_FILES` | `--storage-files` | Serve, Seed |
 
+## `photos`
+
+Speaker photo store.
+
+| Key | Description | Type | Default | Env | Flag | Used by |
+|-----|-------------|------|---------|-----|------|---------|
+| `photos.endpoint` | S3-compatible endpoint, such as https://s3.example.org; empty keeps photos on disk. | string |  | `CONFAB_PHOTOS_ENDPOINT` | `--photos-endpoint` | Serve |
+| `photos.bucket` | Bucket name. | string | `confab-photos` | `CONFAB_PHOTOS_BUCKET` | `--photos-bucket` | Serve |
+| `photos.region` | Region the requests are signed for. | string | `us-east-1` | `CONFAB_PHOTOS_REGION` | `--photos-region` | Serve |
+| `photos.access_key` | Access key id. | string |  | `CONFAB_PHOTOS_ACCESS_KEY` | `--photos-access-key` | Serve |
+| `photos.secret_key` | Secret access key. | secret |  | `CONFAB_PHOTOS_SECRET_KEY` or `CONFAB_PHOTOS_SECRET_KEY_FILE` |  | Serve |
+
 ## `db`
 
 Database.
@@ -265,6 +277,7 @@ Call for papers.
 | Key | Description | Type | Default | Env | Flag | Used by |
 |-----|-------------|------|---------|-----|------|---------|
 | `cfp.closed` | Refuse new talks. | bool |  | `CONFAB_CFP_CLOSED` | `--cfp-closed` | Serve |
+| `cfp.closes_at` | When the call for papers closes by itself (empty: never). | time |  | `CONFAB_CFP_CLOSES_AT` | `--cfp-closes-at` | Serve |
 | `cfp.max_talks` | Talks a speaker may give at one event. | int | `3` | `CONFAB_CFP_MAX_TALKS` | `--cfp-max-talks` | Serve |
 | `cfp.default_level` | Level a new talk starts at. | one of `beginner`, `intermediate`, `advanced` | `beginner` | `CONFAB_CFP_DEFAULT_LEVEL` | `--cfp-default-level` | Serve |
 | `cfp.default_duration` | Length a new talk starts at. | duration | `30m0s` | `CONFAB_CFP_DEFAULT_DURATION` | `--cfp-default-duration` | Serve |

@@ -49,6 +49,7 @@ type H struct {
 	Routes   *handlers.Table   // every route, for the palette
 	Palette  *palette.Palette  // the top bar's search (ui/palette)
 	Flash    *middleware.Flash // carries a toast across a redirect
+	Wake     chan<- struct{}   // wakes the job runner after a job is scheduled
 
 	// The talks table filters by speaker through a Labeler that reads the
 	// database, so Check builds it at startup, once the store exists, as
@@ -56,6 +57,15 @@ type H struct {
 	talksOnce sync.Once
 	talks     *tables.Table[models.TalkView]
 	talksView *components.TableView[models.TalkView]
+}
+
+// WakeJobs tells the job runner something was scheduled, so a job due now
+// doesn't wait for its next poll.
+func (h *H) WakeJobs() {
+	select {
+	case h.Wake <- struct{}{}:
+	default:
+	}
 }
 
 // Check builds the tables that need the store and checks every table, so

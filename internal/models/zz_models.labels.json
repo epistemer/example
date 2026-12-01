@@ -978,6 +978,108 @@
       "path": "table.api_key_view.last_used_at",
       "text": "Last Used At",
       "var": "L10nApiKeyView_LastUsedAt"
+    },
+    {
+      "key": "table.job",
+      "path": "table.job",
+      "text": "Scheduled job",
+      "var": "L10nJob"
+    },
+    {
+      "key": "table.job.Job_Id",
+      "path": "table.job.id",
+      "text": "Id",
+      "var": "L10nJob_Id"
+    },
+    {
+      "key": "table.job.Job_Name",
+      "path": "table.job.name",
+      "text": "Name",
+      "var": "L10nJob_Name"
+    },
+    {
+      "key": "table.job.Job_Key",
+      "path": "table.job.key",
+      "text": "Key",
+      "var": "L10nJob_Key"
+    },
+    {
+      "key": "table.job.Job_RunAt",
+      "path": "table.job.run_at",
+      "text": "Run At",
+      "var": "L10nJob_RunAt"
+    },
+    {
+      "key": "table.job.Job_State",
+      "path": "table.job.state",
+      "text": "State",
+      "var": "L10nJob_State"
+    },
+    {
+      "key": "table.job.Job_Attempts",
+      "path": "table.job.attempts",
+      "text": "Attempts",
+      "var": "L10nJob_Attempts"
+    },
+    {
+      "key": "table.job.Job_MaxAttempts",
+      "path": "table.job.max_attempts",
+      "text": "Max Attempts",
+      "var": "L10nJob_MaxAttempts"
+    },
+    {
+      "key": "table.job.Job_LockedUntil",
+      "path": "table.job.locked_until",
+      "text": "Locked Until",
+      "var": "L10nJob_LockedUntil"
+    },
+    {
+      "key": "table.job.Job_LastError",
+      "path": "table.job.last_error",
+      "text": "Last Error",
+      "var": "L10nJob_LastError"
+    },
+    {
+      "key": "table.job.Job_CreatedAt",
+      "path": "table.job.created_at",
+      "text": "Created At",
+      "var": "L10nJob_CreatedAt"
+    },
+    {
+      "key": "table.job.Job_FinishedAt",
+      "path": "table.job.finished_at",
+      "text": "Finished At",
+      "var": "L10nJob_FinishedAt"
+    },
+    {
+      "key": "table.reminder",
+      "path": "table.reminder",
+      "text": "Reminder message",
+      "var": "L10nReminder"
+    },
+    {
+      "key": "table.reminder.Reminder_Kind",
+      "path": "table.reminder.kind",
+      "text": "Kind",
+      "var": "L10nReminder_Kind"
+    },
+    {
+      "key": "table.reminder.Reminder_Ref",
+      "path": "table.reminder.ref",
+      "text": "Ref",
+      "var": "L10nReminder_Ref"
+    },
+    {
+      "key": "table.reminder.Reminder_MessageId",
+      "path": "table.reminder.message_id",
+      "text": "Message Id",
+      "var": "L10nReminder_MessageId"
+    },
+    {
+      "key": "table.reminder.Reminder_CreatedAt",
+      "path": "table.reminder.created_at",
+      "text": "Created At",
+      "var": "L10nReminder_CreatedAt"
     }
   ],
   "package": {

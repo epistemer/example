@@ -31,7 +31,7 @@ type app struct {
 }
 
 // start builds and runs the app, and returns where it listens.
-func start(t *testing.T) *app {
+func start(t *testing.T, extraEnv ...string) *app {
 	t.Helper()
 	if os.Getenv("CONFAB_E2E") == "" {
 		t.Skip("set CONFAB_E2E=1 (needs PostgreSQL and Chrome): make e2e")
@@ -96,6 +96,7 @@ func start(t *testing.T) *app {
 		"CONFAB_DEMO_EMAIL="+a.Email,
 		"CONFAB_DEMO_PASSWORD="+a.Password,
 	)
+	env = append(env, extraEnv...)
 	run := func(args ...string) *exec.Cmd {
 		c := exec.Command(bin, args...)
 		c.Dir = dir

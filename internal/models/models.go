@@ -376,6 +376,29 @@ type EventView struct {
 	CreatedAt time.Time
 }
 
+// Scheduled job
+type Job struct {
+	ID          int64
+	Name        string
+	Key         string
+	RunAt       time.Time
+	State       string
+	Attempts    int32
+	MaxAttempts int32
+	LockedUntil *time.Time
+	LastError   string
+	CreatedAt   time.Time
+	FinishedAt  *time.Time
+}
+
+// Reminder message
+type Reminder struct {
+	Kind      string
+	Ref       int64
+	MessageID string
+	CreatedAt time.Time
+}
+
 // Speaker
 type Speaker struct {
 	ID      int64

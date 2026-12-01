@@ -925,3 +925,99 @@ which is the case for `gen` doing it.
 F53 isn't a ui bug: htmx's boost applies to every form in a boosted subtree,
 and `hx-boost="false"` is the documented way out. Nothing in ui or htmz to
 fix; the ui skill says it.
+
+## Iteration 4: background work (2026-12-01)
+
+Confab hand-wrote what jobs and files will be, as messages' outbox was
+hand-written first (neozp D5), so their briefs can cite code:
+
+- **A scheduler** (`internal/confab/jobs.go`, table `job`): one row per
+  (name, key), claimed with `FOR UPDATE SKIP LOCKED` and a lease, retried with
+  backoff, run at its date; `JobRunner.Run` sleeps until the next job is
+  due. It runs two jobs: closing the call for papers at `cfp.closes_at` (a new
+  mutable setting), and a notice to speakers with talks still waiting, three
+  days before.
+- **Reminders through messages** (`reminders.go`, table `reminder`): a talk
+  accepted gets a message with `NotBefore` a week before its event and
+  `NotAfter` its last day, cancelled if the talk is no longer accepted; the
+  closing notice is sent by the job.
+- **A second storage backend** (`s3.go`): speaker photos in an S3-compatible
+  bucket, signed by a hand-written Signature Version 4 client, tested against
+  `internal/s3fake`, which re-derives the signature on its own.
+
+Tests: `jobs_test.go` (a job runs once at its date; retries with growing
+delays then fails; a lease ends and another runner takes over; four runners
+over forty jobs run each once), `reminders_test.go`, `s3_test.go`, and three
+browser tests (`TestCFPClosesAtItsDate`, `TestSpeakerPhotoGoesToS3`, and the
+earlier ones unchanged).
+
+### F59 — a job's effect on settings is per replica (observation; cfgx, jobs)
+
+The `job` table is shared, so any replica may claim `cfp.close`, but its
+effect is `Settings.Update(SetCFPClosed(true))`, and cfgx's runtime settings
+are per instance (interface §7.3): only the replica that ran the job refuses
+new talks. `cfp.closes_at` has the same limit: it is saved on the replica the
+organiser reached. With one process (D2's premise until v1) nothing shows;
+with two, the state a job changes must live in the database. The jobs brief
+says so: a job's effect belongs in shared state, and the CFP's own state
+(`closed`, `closes_at`) would move to Postgres.
+
+### F60 — `retry.max_age` counts from the due date even before a first attempt (friction, low; messages) — Decision on the board
+
+A reminder due while the delivery loop wasn't running (a restart, an outage)
+is judged late when the loop returns: `now >= FirstDueAt + max_age` makes it
+`Failed` with reason `retry_limit_exceeded` before any attempt was made. With
+the default 24 h, an outage longer than a day fails every message that fell
+due meanwhile, untried. The test saw it by advancing the clock past a one-hour
+limit. The default of the Decision: the age limit counts from the first
+attempt (or the due date only once `Attempts > 0`); `NotAfter` stays the
+deadline for a message that is useless late.
+
+### F61 — a speaker has no locale, so a reminder is in the default language (friction, low; app)
+
+`messages.Recipient.Locale` takes the recipient's language; the speaker row has
+none, so every reminder is in English. A `locale` column on `speaker`, set from
+the language of the request that created or edited the speaker (and the
+portal's cookie), is the app's to add. Left out of I4; recorded for I5.
+
+### F62 — the key is the only record of where a file lives (observation; files)
+
+A photo's key starts `p-`, and that prefix is how `Open` and `Delete` choose
+between the disk and the bucket. Nothing else in the database says which
+backend holds a file, so changing the store behind a key means rewriting
+keys. The files brief's `File` metadata (backend, size, checksum, scope)
+answers this; the hand-written seam shows why `Store` needs to be chosen per
+key, not per `Files`.
+
+### F63 — an object in memory is the whole of the S3 client's design (observation; files)
+
+`S3.Put` and `S3.Get` hold the object (S3 wants `Content-Length` before the
+body, and the signature hashes the payload); `PutPhoto` caps a photo at 4 MiB
+to bound it, and `Open` returns a `bytes.Reader` so `http.ServeContent` can
+seek. A slide of 20 MiB or a video would need what the brief proposes:
+`OpenRange(offset, length)`, a streamed multipart upload, and a presigned
+redirect for large reads. SigV4 itself was about 60 lines and its fake server
+about 40 (it re-derives the signature, so the client's was checked, not
+mirrored).
+
+### F64 — a reminder is sent at least once, and `Send` has no way to say "once" (friction, medium; messages) — Decision on the board
+
+`RemindCFPClosing` sends, then records the message id in `reminder`; a crash
+between the two sends the notice again when the job retries. The same holds
+for `SyncTalkReminders`. `Cancel` of a message already claimed or sent answers
+`ErrNotQueued`, which the app ignores. What would close it is a key on `Send`:
+`messages.Once(key)` returns the first message's id when the key was used
+within retention, so the job needs no table to be safe to repeat. The default
+of the Decision: `Once(key string)` as a `Send` option, additive, the key kept
+in the outbox's record for the retention window.
+
+### F65 — the database and the outbox are two stores with no transaction between them (observation; messages, jobs)
+
+`SetState` commits the talk's state, then queues the reminder; a failure
+between leaves a decision without its reminder (the error reaches the caller,
+which logs it). Saving the settings schedules the job after cfgx's update
+commits. Neither can be one transaction (Postgres, bbolt, bbolt). What helps
+is the pattern the job table makes possible: a reconcile job that makes the
+reminders match the talks' states, safe to repeat. Not built; the jobs brief
+lists it as the use case that decides whether jobs need a "run every N" kind
+beside "run at".
