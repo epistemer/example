@@ -47,7 +47,15 @@ selects messages' `dir` transport (`messages.email.transport=dir`,
 `messages.dir.path=outbox`); set `smtp` and the `messages.smtp.*` keys to
 send real mail. Codes never reach the log, and never touch the outbox's
 own bbolt file, `messages.db` next to `confab.db`. Tick "Remember this
-device" to skip the code next time.
+device" to skip the code next time (the security page lists such browsers
+and forgets them), and keep the recovery codes shown when you add an
+authenticator app or a passkey: each signs you in once if you lose it.
+
+Staff can turn on notifications in the browser on the security page: a
+submitted talk is pushed to every subscribed browser through messages'
+`webpush` transport. `dev.env` holds a VAPID key pair for local development
+only (`messages.webpush.*`); a deployment generates its own, and every
+command that uses the messages settings needs them.
 
 The API lives at `/api/v1` (spec: [api/openapi.yaml](api/openapi.yaml)):
 
