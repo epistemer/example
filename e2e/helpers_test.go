@@ -17,7 +17,15 @@ var code = regexp.MustCompile(`sign-in code is ([0-9]{6})`)
 // browser returns a Chrome tab context that ends with the test.
 func browser(t *testing.T) context.Context {
 	t.Helper()
-	ctx, cancel := chromedp.NewContext(context.Background())
+	opts := chromedp.DefaultExecAllocatorOptions[:]
+	if os.Getenv("CONFAB_E2E_NO_SANDBOX") != "" {
+		// GitHub's ubuntu-24.04 runners forbid the unprivileged user
+		// namespaces Chrome's sandbox needs; the runner is thrown away.
+		opts = append(opts, chromedp.NoSandbox)
+	}
+	ctx, cancel := chromedp.NewExecAllocator(context.Background(), opts...)
+	t.Cleanup(cancel)
+	ctx, cancel = chromedp.NewContext(ctx)
 	t.Cleanup(cancel)
 	ctx, cancel = context.WithTimeout(ctx, 90*time.Second)
 	t.Cleanup(cancel)
