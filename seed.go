@@ -8,6 +8,7 @@ import (
 	"github.com/epistemer/auth"
 	"github.com/epistemer/auth/access"
 	"github.com/epistemer/errors"
+	"github.com/epistemer/messages/authmessages"
 	"github.com/shopspring/decimal"
 	"github.com/sirupsen/logrus"
 
@@ -30,7 +31,7 @@ func seed(ctx context.Context, s *settings.Seed, log *logrus.Logger) error {
 	}
 	defer store.Close()
 
-	m, sender, closeOutbox, err := openMessages(s, nil, slog.Default())
+	m, sender, closeOutbox, err := openMessages(s, authmessages.Links{}, nil, slog.Default())
 	if err != nil {
 		return err
 	}

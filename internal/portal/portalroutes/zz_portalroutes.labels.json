@@ -1,0 +1,40 @@
+{
+  "domain": "labels/v1",
+  "labels": [
+    {
+      "key": "route.my",
+      "path": "route.my",
+      "text": "My talks",
+      "var": "L10nMy"
+    },
+    {
+      "key": "route.my.talk",
+      "path": "route.my.talk",
+      "text": "Edit my talk",
+      "var": "L10nMyTalk"
+    },
+    {
+      "key": "route_param.my.talk.id",
+      "path": "route_param.my.talk.id",
+      "text": "Talk number",
+      "var": "L10nMyTalkId"
+    },
+    {
+      "key": "route.my.talk_save",
+      "path": "route.my.talk_save",
+      "text": "Save my talk",
+      "var": "L10nMyTalkSave"
+    },
+    {
+      "key": "route_param.my.talk_save.id",
+      "path": "route_param.my.talk_save.id",
+      "text": "Talk number",
+      "var": "L10nMyTalkSaveId"
+    }
+  ],
+  "package": {
+    "dir": "internal/portal/portalroutes",
+    "name": "portalroutes"
+  },
+  "producer": "handlers"
+}

@@ -12,6 +12,7 @@ var (
 	PermStaff              = access.Permission("staff", "Use the back office", auth.Unverified)
 	PermTranslationsManage = access.Permission("translations.manage", "Edit translations")
 	PermSettingsManage     = access.Permission("settings.manage", "Change settings")
+	PermStaffManage        = access.Permission("staff.manage", "Invite staff")
 	PermSpeakersManage     = access.Permission("speakers.manage", "Manage speakers")
 	PermTalksManage        = access.Permission("talks.manage", "Manage talks")
 	PermTalksReview        = access.Permission("talks.review", "Review talks")

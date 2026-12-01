@@ -154,6 +154,7 @@ func speakerActions(ctx context.Context, s models.SpeakerView) []actions.Item {
 	}
 	return actions.Resolve(ctx,
 		EditSpeaker.To(adminroutes.SpeakersEdit(id)),
+		InviteSpeaker.To(adminroutes.SpeakersInvite(id)),
 		DeleteSpeaker.To(adminroutes.SpeakersDelete(id)).Unless(busy),
 	)
 }

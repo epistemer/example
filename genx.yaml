@@ -21,6 +21,12 @@ producers:
     emits:
       - internal/admin/adminroutes/zz_adminroutes.routes.json
 
+  - name: portal-routes
+    run:   [go, tool, handlers, gen, -prefix, /portal, -out, internal/portal/portalroutes, ./internal/portal]
+    check: [go, tool, handlers, gen, -check, -prefix, /portal, -out, internal/portal/portalroutes, ./internal/portal]
+    emits:
+      - internal/portal/portalroutes/zz_portalroutes.routes.json
+
   - name: api-routes
     run:   [go, tool, handlers, openapi, -key-prefix, api, -out, internal/api/apiroutes, api/openapi.yaml]
     check: [go, tool, handlers, openapi, -check, -key-prefix, api, -out, internal/api/apiroutes, api/openapi.yaml]

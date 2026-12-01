@@ -15,13 +15,18 @@ import (
 // fails this test until it's added here on purpose.
 func TestPublicRoutes(t *testing.T) {
 	handlerstest.AssertPublic(t, adminroutes.Routes,
-		"sign_in", "sign_in.password", "sign_in.code", "sign_in.verify", "event_page", "locale")
+		"sign_in", "sign_in.password", "sign_in.code", "sign_in.verify", "event_page", "locale",
+		// Invitation and recovery: the links' GETs write nothing, and their
+		// POSTs hold the token or the flow cookie (neozp D10).
+		"accept", "accept.start", "password", "password.set",
+		"recover", "recover.send", "recover.link", "recover.follow")
 	handlerstest.AssertPublic(t, apiroutes.Routes, "api.sign_in", "api.refresh", "api.get_schedule")
 }
 
 func TestTables(t *testing.T) {
 	tablestest.Check(t, EventsTable)
 	tablestest.Check(t, SpeakersTable)
+	tablestest.Check(t, SpeakerTalksTable)
 	tablestest.Check(t, TranslationsTable)
 	h := &H{}
 	tablestest.Check(t, h.talksTable())

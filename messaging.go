@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"log/slog"
+	"net/url"
 
 	"github.com/epistemer/auth"
 	"github.com/epistemer/i18n"
@@ -10,6 +12,7 @@ import (
 	"github.com/epistemer/messages/wire"
 
 	"github.com/epistemer/example/internal/admin"
+	"github.com/epistemer/example/internal/admin/adminroutes"
 )
 
 // messagingConfig is what openMessages reads: messages's own settings, the
@@ -22,10 +25,10 @@ type messagingConfig interface {
 
 // openMessages opens the outbox, its own bbolt file (messages.outbox), so a
 // Send never runs inside one of the store's transactions,
-// and returns the delivery loop with auth's Sender on top of it. Confab has
-// no recovery or invitation routes yet, so Links is empty. close closes the
+// and returns the delivery loop with auth's Sender on top of it. links builds the
+// URLs of the recovery and invitation messages. close closes the
 // outbox file; call it after Run returns or Flush.
-func openMessages(cfg messagingConfig, tr *i18n.Translator, log *slog.Logger) (m *messages.Messages, sender auth.Sender, close func() error, err error) {
+func openMessages(cfg messagingConfig, links authmessages.Links, tr *i18n.Translator, log *slog.Logger) (m *messages.Messages, sender auth.Sender, close func() error, err error) {
 	db, err := messages.OpenOutbox(cfg)
 	if err != nil {
 		return nil, nil, nil, err
@@ -46,9 +49,32 @@ func openMessages(cfg messagingConfig, tr *i18n.Translator, log *slog.Logger) (m
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	sender, err = authmessages.New(m, authmessages.Links{}, authmessages.WithTitle(admin.L10nBrand))
+	sender, err = authmessages.New(m, links, authmessages.WithTitle(admin.L10nBrand))
 	if err != nil {
 		return nil, nil, nil, err
 	}
 	return m, sender, db.Close, nil
+}
+
+// mailLinks are the URLs the recovery and invitation mails carry: pages of
+// the admin whose GET writes nothing (a mail scanner fetches it) and whose
+// POST button does the work. base is where people reach the app.
+func mailLinks(base string) authmessages.Links {
+	link := func(l interface{ URL() string }, token string) (string, error) {
+		u, err := url.Parse(base)
+		if err != nil {
+			return "", err
+		}
+		u = u.JoinPath(l.URL())
+		u.RawQuery = url.Values{"token": {token}}.Encode()
+		return u.String(), nil
+	}
+	return authmessages.Links{
+		Recovery: func(_ context.Context, token string) (string, error) {
+			return link(adminroutes.RecoverLink(), token)
+		},
+		Invitation: func(_ context.Context, token string) (string, error) {
+			return link(adminroutes.Accept(), token)
+		},
+	}
 }

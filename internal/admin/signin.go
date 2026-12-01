@@ -11,6 +11,8 @@ import (
 	"github.com/epistemer/ui/forms/rule"
 
 	"github.com/epistemer/example/internal/admin/adminroutes"
+	"github.com/epistemer/example/internal/confab"
+	"github.com/epistemer/example/internal/portal/portalroutes"
 )
 
 var (
@@ -142,7 +144,12 @@ func (h *H) finish(w http.ResponseWriter, r *http.Request, token string, remembe
 		return err
 	}
 	res.Write(w)
-	http.Redirect(w, r, adminroutes.Dashboard().URL(), http.StatusSeeOther)
+	// A speaker's home is the portal; the admin's dashboard would refuse them.
+	home := adminroutes.Dashboard().URL()
+	if _, ok := confab.SpeakerOf(res.Session.User); ok {
+		home = portalroutes.My().URL()
+	}
+	http.Redirect(w, r, home, http.StatusSeeOther)
 	return nil
 }
 

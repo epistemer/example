@@ -56,6 +56,9 @@ VALUES ($1, $2, $3, $4, $5, $6);
 -- name: GetSpeaker :one
 SELECT * FROM speaker WHERE id = $1;
 
+-- name: GetSpeakerByEmail :one
+SELECT * FROM speaker WHERE lower(email) = lower($1);
+
 -- name: SearchSpeakers :many
 SELECT id, name, email FROM speaker
 WHERE name ILIKE '%' || sqlc.arg(q)::text || '%' OR email ILIKE '%' || sqlc.arg(q)::text || '%'

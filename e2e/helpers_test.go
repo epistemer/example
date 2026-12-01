@@ -1,8 +1,11 @@
 package e2e
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"io"
+	"mime/quotedprintable"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -12,7 +15,10 @@ import (
 	"github.com/chromedp/chromedp"
 )
 
-var code = regexp.MustCompile(`sign-in code is ([0-9]{6})`)
+var (
+	code = regexp.MustCompile(`sign-in code is ([0-9]{6})`)
+	link = regexp.MustCompile(`https?://[^\s"<>]+[?&]token=[A-Za-z0-9_-]+`)
+)
 
 // browser returns a Chrome tab context that ends with the test.
 func browser(t *testing.T) context.Context {
@@ -32,46 +38,79 @@ func browser(t *testing.T) context.Context {
 	return ctx
 }
 
-// emailedCode waits for the sign-in email the dir transport writes and
-// returns its code.
-func emailedCode(t *testing.T, a *app) string {
+// mail waits for the newest message in the dir transport's outbox that was
+// written after since and has this subject, and returns it decoded.
+func mail(t *testing.T, a *app, subject string, since time.Time) string {
 	t.Helper()
 	deadline := time.Now().Add(15 * time.Second)
 	for time.Now().Before(deadline) {
 		files, _ := filepath.Glob(filepath.Join(a.Dir, "outbox", "*.eml"))
+		var best string
+		var bestTime time.Time
 		for _, f := range files {
+			fi, err := os.Stat(f)
+			if err != nil || !fi.ModTime().After(since) || !fi.ModTime().After(bestTime) {
+				continue
+			}
 			b, err := os.ReadFile(f)
 			if err != nil {
 				continue
 			}
-			// quoted-printable soft breaks can split the digits.
-			text := regexp.MustCompile(`=\r?\n`).ReplaceAll(b, nil)
-			if m := code.FindSubmatch(text); m != nil {
-				return string(m[1])
+			dec, err := io.ReadAll(quotedprintable.NewReader(bytes.NewReader(b)))
+			if err != nil || !bytes.Contains(dec, []byte("Subject: "+subject)) {
+				continue
 			}
+			best, bestTime = string(dec), fi.ModTime()
+		}
+		if best != "" {
+			return best
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	t.Fatal("no sign-in email in the outbox")
+	t.Fatalf("no %q message in the outbox", subject)
 	return ""
+}
+
+// noMail reports whether no message was written after since (it waits a
+// moment, so a message still being delivered shows).
+func noMail(a *app, since time.Time) bool {
+	time.Sleep(1500 * time.Millisecond)
+	files, _ := filepath.Glob(filepath.Join(a.Dir, "outbox", "*.eml"))
+	for _, f := range files {
+		if fi, err := os.Stat(f); err == nil && fi.ModTime().After(since) {
+			return false
+		}
+	}
+	return true
 }
 
 // signIn signs the organiser in with the password and the emailed code.
 func signIn(t *testing.T, ctx context.Context, a *app) {
 	t.Helper()
+	signInAs(t, ctx, a, a.Email, a.Password)
+}
+
+// signInAs signs a person in with their password and the emailed code, and
+// leaves the browser on the page the sign-in sent them to.
+func signInAs(t *testing.T, ctx context.Context, a *app, email, password string) {
+	t.Helper()
+	since := time.Now()
 	if err := chromedp.Do(ctx,
 		chromedp.Navigate(a.URL+"/admin/sign-in"),
 		chromedp.WaitVisible(`input[name=email]`),
-		chromedp.SendKeys(`input[name=email]`, a.Email),
-		chromedp.SendKeys(`input[name=password]`, a.Password),
+		chromedp.SendKeys(`input[name=email]`, email),
+		chromedp.SendKeys(`input[name=password]`, password),
 		chromedp.Click(`form[action="/admin/sign-in"] button[type=submit]`),
 		chromedp.WaitVisible(`input[name=code]`),
 	); err != nil {
 		t.Fatal(err)
 	}
-	c := emailedCode(t, a)
+	m := code.FindStringSubmatch(mail(t, a, "Your sign-in code", since))
+	if m == nil {
+		t.Fatal("the sign-in email has no code")
+	}
 	if err := chromedp.Do(ctx,
-		chromedp.SendKeys(`input[name=code]`, c),
+		chromedp.SendKeys(`input[name=code]`, m[1]),
 		chromedp.Click(`form[action="/admin/sign-in/code"] button[type=submit]`),
 	); err != nil {
 		t.Fatal(err)
@@ -79,18 +118,14 @@ func signIn(t *testing.T, ctx context.Context, a *app) {
 	waitFor(t, ctx, `!location.pathname.includes('/sign-in')`)
 }
 
-// waitFor evaluates a JavaScript expression until it is true. A page that
-// navigates meanwhile just means another try.
-func waitFor(t *testing.T, ctx context.Context, expr string) {
+// linkIn is the first link with a token in a message.
+func linkIn(t *testing.T, msg string) string {
 	t.Helper()
-	deadline := time.Now().Add(20 * time.Second)
-	for time.Now().Before(deadline) {
-		if ok, err := chromedp.Run(ctx, chromedp.Evaluate[bool](expr)); err == nil && ok {
-			return
-		}
-		time.Sleep(150 * time.Millisecond)
+	l := link.FindString(msg)
+	if l == "" {
+		t.Fatalf("no link in the message:\n%s", msg)
 	}
-	t.Fatalf("still false after 20s: %s", expr)
+	return l
 }
 
 // set fills an input the way a person does: the value, then the events a
@@ -171,4 +206,18 @@ func rowOf(t *testing.T, ctx context.Context, prefix, label string) string {
 		t.Fatalf("no row for %q (%v):\n%s", label, err, text(t, ctx))
 	}
 	return id
+}
+
+// waitFor evaluates a JavaScript expression until it is true. A page that
+// navigates meanwhile just means another try.
+func waitFor(t *testing.T, ctx context.Context, expr string) {
+	t.Helper()
+	deadline := time.Now().Add(20 * time.Second)
+	for time.Now().Before(deadline) {
+		if ok, err := chromedp.Run(ctx, chromedp.Evaluate[bool](expr)); err == nil && ok {
+			return
+		}
+		time.Sleep(150 * time.Millisecond)
+	}
+	t.Fatalf("still false after 20s: %s", expr)
 }

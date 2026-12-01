@@ -26,6 +26,8 @@ import (
 	"github.com/epistemer/example/internal/api"
 	"github.com/epistemer/example/internal/api/apiroutes"
 	"github.com/epistemer/example/internal/confab"
+	"github.com/epistemer/example/internal/portal"
+	"github.com/epistemer/example/internal/portal/portalroutes"
 	"github.com/epistemer/example/internal/settings"
 )
 
@@ -71,6 +73,9 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	if err != nil {
 		return err
 	}
+	if _, err := confab.EnsureGroup(ctx, ac, confab.SpeakersGroup, portalroutes.PermPortalTalks); err != nil {
+		return err
+	}
 	th, err := theme.New(adminroutes.Prefix+"/ui/", s)
 	if err != nil {
 		return err
@@ -82,7 +87,7 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	}
 	h := &admin.H{Store: store, Files: files, Access: ac, Theme: th, Tr: tr, Settings: s, Flash: middleware.NewFlash(flashOpts...)}
 
-	m, sender, closeOutbox, err := openMessages(s, tr, slog.Default())
+	m, sender, closeOutbox, err := openMessages(s, mailLinks(s.ServerPublicURL()), tr, slog.Default())
 	if err != nil {
 		return err
 	}
@@ -92,7 +97,12 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 		// Staff may sign in with the password alone to read the dashboard;
 		// everything else needs the emailed code too, unless the browser is
 		// a remembered device.
-		auth.WithPolicy(func(context.Context, auth.User) auth.Policy {
+		auth.WithPolicy(func(_ context.Context, u auth.User) auth.Policy {
+			if _, speaker := confab.SpeakerOf(u.ID); speaker {
+				// Speakers edit their own talks only: every sign-in needs
+				// the emailed code, unless the device is remembered.
+				return auth.Policy{TrustDevices: true}
+			}
 			return auth.Policy{AllowUnverified: true, TrustDevices: true}
 		}),
 		auth.WithReject(h.ErrorPage),
@@ -110,6 +120,15 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	adminroutes.Register(mux, h, guard,
 		handlers.WithErrors(h.ErrorPage),
 		handlers.WithMiddleware(h.Middleware),
+	)
+
+	// The speakers' portal: its own routes package and mux, behind the same
+	// auth and flash. The permission opens it, the store scopes it.
+	ph := &portal.H{Store: store, Auth: a, Guard: guard, Theme: th, Tr: tr, Rules: s, Flash: h.Flash}
+	portalMux := http.NewServeMux()
+	portalroutes.Register(portalMux, ph, guard,
+		handlers.WithErrors(ph.ErrorPage),
+		handlers.WithMiddleware(ph.Middleware),
 	)
 
 	// The JSON API: its own mux and the bearer carrier, so a cookie never
@@ -135,6 +154,7 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	root := http.NewServeMux()
 	root.Handle(apiroutes.Prefix+"/", a.Load(auth.Bearer())(apiMux))
 	root.Handle(adminroutes.Prefix+"/", h.Flash.Middleware(a.Load(auth.Cookie())(mux)))
+	root.Handle(portalroutes.Prefix+"/", h.Flash.Middleware(a.Load(auth.Cookie())(portalMux)))
 	root.Handle(adminroutes.Prefix+"/ui/", th)
 	root.Handle(adminroutes.Prefix+"/assets/", admin.Assets())
 	root.Handle("GET /{$}", http.RedirectHandler(adminroutes.Dashboard().URL(), http.StatusSeeOther))

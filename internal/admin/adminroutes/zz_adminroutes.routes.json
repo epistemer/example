@@ -487,6 +487,153 @@
       "params": []
     },
     {
+      "key": "staff.invite",
+      "method": "GET",
+      "pattern": "/staff/invite",
+      "name": "StaffInvite",
+      "var": "L10nStaffInvite",
+      "text": "Invite staff",
+      "auth": "permission",
+      "view": false,
+      "search": true,
+      "params": [],
+      "permission": "staff.manage"
+    },
+    {
+      "key": "staff.invite_send",
+      "method": "POST",
+      "pattern": "/staff/invite",
+      "name": "StaffInviteSend",
+      "var": "L10nStaffInviteSend",
+      "text": "Send a staff invitation",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [],
+      "permission": "staff.manage"
+    },
+    {
+      "key": "speakers.invite",
+      "method": "POST",
+      "pattern": "/speakers/{id}/invite",
+      "name": "SpeakersInvite",
+      "var": "L10nSpeakersInvite",
+      "text": "Invite a speaker to the portal",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [
+        {
+          "name": "id",
+          "go": "id",
+          "var": "L10nSpeakersInviteId",
+          "type": "ids.SpeakerID",
+          "import": "github.com/epistemer/example/internal/ids",
+          "parse": "int64",
+          "kind": "segment",
+          "label": "Speaker number",
+          "alias": "ids"
+        }
+      ],
+      "permission": "speakers.manage"
+    },
+    {
+      "key": "accept",
+      "method": "GET",
+      "pattern": "/accept",
+      "name": "Accept",
+      "var": "L10nAccept",
+      "text": "Accept an invitation",
+      "auth": "public",
+      "view": false,
+      "search": false,
+      "params": []
+    },
+    {
+      "key": "accept.start",
+      "method": "POST",
+      "pattern": "/accept",
+      "name": "AcceptStart",
+      "var": "L10nAcceptStart",
+      "text": "Accept an invitation (the button)",
+      "auth": "public",
+      "view": false,
+      "search": false,
+      "params": []
+    },
+    {
+      "key": "password",
+      "method": "GET",
+      "pattern": "/password",
+      "name": "NewPassword",
+      "var": "L10nNewPassword",
+      "text": "Choose a password",
+      "auth": "public",
+      "view": false,
+      "search": false,
+      "params": []
+    },
+    {
+      "key": "password.set",
+      "method": "POST",
+      "pattern": "/password",
+      "name": "NewPasswordSet",
+      "var": "L10nNewPasswordSet",
+      "text": "Set the password",
+      "auth": "public",
+      "view": false,
+      "search": false,
+      "params": []
+    },
+    {
+      "key": "recover",
+      "method": "GET",
+      "pattern": "/recover",
+      "name": "Recover",
+      "var": "L10nRecover",
+      "text": "Recover an account",
+      "auth": "public",
+      "view": false,
+      "search": false,
+      "params": []
+    },
+    {
+      "key": "recover.send",
+      "method": "POST",
+      "pattern": "/recover",
+      "name": "RecoverSend",
+      "var": "L10nRecoverSend",
+      "text": "Send a recovery link",
+      "auth": "public",
+      "view": false,
+      "search": false,
+      "params": []
+    },
+    {
+      "key": "recover.link",
+      "method": "GET",
+      "pattern": "/recover/link",
+      "name": "RecoverLink",
+      "var": "L10nRecoverLink",
+      "text": "Follow a recovery link",
+      "auth": "public",
+      "view": false,
+      "search": false,
+      "params": []
+    },
+    {
+      "key": "recover.follow",
+      "method": "POST",
+      "pattern": "/recover/link",
+      "name": "RecoverFollow",
+      "var": "L10nRecoverFollow",
+      "text": "Follow a recovery link (the button)",
+      "auth": "public",
+      "view": false,
+      "search": false,
+      "params": []
+    },
+    {
       "key": "speakers.profile",
       "method": "GET",
       "pattern": "/speakers/{id}/profile",
@@ -1005,6 +1152,12 @@
       "key": "settings.manage",
       "var": "PermSettingsManage",
       "text": "Change settings",
+      "level": "verified"
+    },
+    {
+      "key": "staff.manage",
+      "var": "PermStaffManage",
+      "text": "Invite staff",
       "level": "verified"
     },
     {

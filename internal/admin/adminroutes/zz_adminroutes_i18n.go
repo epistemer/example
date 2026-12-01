@@ -44,6 +44,18 @@ var (
 	L10nTranslationsResetLocale = i18n.Key("route_param.translations.reset.locale", "Language")
 	L10nTranslationsResetKey    = i18n.Key("route_param.translations.reset.key", "Key")
 	L10nLocale                  = i18n.Key("route.locale", "Change the language")
+	L10nStaffInvite             = i18n.Key("route.staff.invite", "Invite staff")
+	L10nStaffInviteSend         = i18n.Key("route.staff.invite_send", "Send a staff invitation")
+	L10nSpeakersInvite          = i18n.Key("route.speakers.invite", "Invite a speaker to the portal")
+	L10nSpeakersInviteId        = i18n.Key("route_param.speakers.invite.id", "Speaker number")
+	L10nAccept                  = i18n.Key("route.accept", "Accept an invitation")
+	L10nAcceptStart             = i18n.Key("route.accept.start", "Accept an invitation (the button)")
+	L10nNewPassword             = i18n.Key("route.password", "Choose a password")
+	L10nNewPasswordSet          = i18n.Key("route.password.set", "Set the password")
+	L10nRecover                 = i18n.Key("route.recover", "Recover an account")
+	L10nRecoverSend             = i18n.Key("route.recover.send", "Send a recovery link")
+	L10nRecoverLink             = i18n.Key("route.recover.link", "Follow a recovery link")
+	L10nRecoverFollow           = i18n.Key("route.recover.follow", "Follow a recovery link (the button)")
 	L10nSpeakersProfile         = i18n.Key("route.speakers.profile", "A speaker's profile")
 	L10nSpeakersProfileId       = i18n.Key("route_param.speakers.profile.id", "Speaker number")
 	L10nSpeakersTalks           = i18n.Key("route.speakers.talks", "A speaker's talks")
@@ -126,6 +138,18 @@ var l10n = map[string]i18n.TKer{
 	"route_param.translations.reset.locale": L10nTranslationsResetLocale,
 	"route_param.translations.reset.key":    L10nTranslationsResetKey,
 	"route.locale":                          L10nLocale,
+	"route.staff.invite":                    L10nStaffInvite,
+	"route.staff.invite_send":               L10nStaffInviteSend,
+	"route.speakers.invite":                 L10nSpeakersInvite,
+	"route_param.speakers.invite.id":        L10nSpeakersInviteId,
+	"route.accept":                          L10nAccept,
+	"route.accept.start":                    L10nAcceptStart,
+	"route.password":                        L10nNewPassword,
+	"route.password.set":                    L10nNewPasswordSet,
+	"route.recover":                         L10nRecover,
+	"route.recover.send":                    L10nRecoverSend,
+	"route.recover.link":                    L10nRecoverLink,
+	"route.recover.follow":                  L10nRecoverFollow,
 	"route.speakers.profile":                L10nSpeakersProfile,
 	"route_param.speakers.profile.id":       L10nSpeakersProfileId,
 	"route.speakers.talks":                  L10nSpeakersTalks,
