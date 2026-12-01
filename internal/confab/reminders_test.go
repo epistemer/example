@@ -187,6 +187,17 @@ func TestCFPClosesAndRemindsItsSpeakers(t *testing.T) {
 	if n, err := x.s.RemindCFPClosing(ctx, closes); err != nil || n != 0 {
 		t.Fatalf("second reminder: %d, %v", n, err)
 	}
+	// Saving the settings again, the date unchanged, plans nothing anew: the
+	// reminder that went out isn't armed again.
+	if err := x.s.ScheduleCFP(ctx, closes); err != nil {
+		t.Fatal(err)
+	}
+	if j, err := x.s.JobOf(ctx, confab.JobCFPRemind, "cfp"); err != nil || j.State != "done" {
+		t.Fatalf("the reminder job after a save with the same date: %+v, %v", j, err)
+	}
+	if n, _ := r.RunDue(ctx); n != 0 {
+		t.Fatalf("a save ran %d job(s) again", n)
+	}
 	clk.Add(3 * 24 * time.Hour)
 	if n, _ := r.RunDue(ctx); n != 1 || c.closed.Load() != 1 {
 		t.Fatalf("closing job: ran %d, closed %d times", n, c.closed.Load())
@@ -203,5 +214,32 @@ func TestCFPClosesAndRemindsItsSpeakers(t *testing.T) {
 	}
 	if _, err := x.s.JobOf(ctx, confab.JobCFPClose, "cfp"); err == nil {
 		t.Fatal("an emptied date left the closing job")
+	}
+}
+
+// The date moves later while the closing job is already due: the job doesn't
+// close the call early, it asks to run again at the new date.
+func TestCFPClosingFollowsADateMovedLater(t *testing.T) {
+	x := newMail(t)
+	ctx := context.Background()
+	closes := time.Now().Add(time.Hour)
+	c := &cfp{closes: closes}
+	clk := &clock{t: closes.Add(time.Minute)}
+	r := &confab.JobRunner{Store: x.s, Now: clk.Now, Handlers: x.s.CFPHandlers(c, clk.Now)}
+	if err := x.s.ScheduleCFP(ctx, closes); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = x.s.ScheduleCFP(context.Background(), time.Time{}) })
+	later := closes.Add(48 * time.Hour)
+	c.closes = later // moved while the old date's job is due
+	if n, _ := r.RunDue(ctx); n == 0 {
+		t.Fatal("the due job didn't run")
+	}
+	if c.closed.Load() != 0 {
+		t.Fatal("the call closed before its new date")
+	}
+	j, err := x.s.JobOf(ctx, confab.JobCFPClose, "cfp")
+	if err != nil || j.State != "queued" || !j.RunAt.Equal(later.Truncate(time.Microsecond)) {
+		t.Fatalf("the closing job: %+v, %v; want queued at the new date", j, err)
 	}
 }

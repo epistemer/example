@@ -2,9 +2,11 @@ package confab
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"time"
 
+	"github.com/epistemer/errors"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -26,6 +28,14 @@ type Job struct {
 // JobHandler runs one job. An error retries it with a growing delay until
 // the job's attempts run out.
 type JobHandler func(ctx context.Context, j Job) error
+
+// Moved is what a handler returns when the job's date moved while it was
+// planned or running: the job is queued again for At, with its attempts
+// reset. (Schedule leaves a running job alone, so the handler is the one that
+// notices.)
+type Moved struct{ At time.Time }
+
+func (m Moved) Error() string { return "jobs: moved to " + m.At.UTC().Format(time.RFC3339) }
 
 // Schedule makes (name, key) run at runAt: a new job, or the same one moved
 // (and made fresh again if it had finished). A job being run now is left
@@ -151,6 +161,13 @@ func (r *JobRunner) RunDue(ctx context.Context) (int, error) {
 
 func (r *JobRunner) claim(ctx context.Context) (Job, bool, error) {
 	var j Job
+	// A job whose lease ended with its attempts spent (a handler that kills
+	// the process, say) has failed: it isn't claimed once more for ever.
+	if _, err := r.Store.pool.Exec(ctx, `
+		UPDATE job SET state = 'failed', locked_until = NULL, last_error = 'attempts exhausted'
+		 WHERE name = ANY($2) AND state = 'running' AND locked_until < $1 AND attempts >= max_attempts`, r.Now(), r.names()); err != nil {
+		return Job{}, false, err
+	}
 	err := r.Store.pool.QueryRow(ctx, `
 		UPDATE job SET state = 'running', attempts = attempts + 1, locked_until = $2
 		 WHERE id = (SELECT id FROM job
@@ -180,15 +197,20 @@ func (r *JobRunner) run(ctx context.Context, j Job) {
 	if !ok {
 		err = errNoHandler
 	} else {
-		err = h(ctx, j)
+		err = r.call(ctx, h, j)
 	}
 	// The outcome is written even when ctx has ended: a job that finished
-	// must not run again for want of a context.
+	// must not run again for want of a context. Each write names the attempt
+	// it is for, so a run that outlived its lease can't overwrite the claim
+	// that took the job over.
 	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
+	var moved Moved
 	switch {
 	case err == nil:
-		_, err = r.Store.pool.Exec(wctx, `UPDATE job SET state = 'done', locked_until = NULL, finished_at = $2 WHERE id = $1`, j.ID, r.Now())
+		_, err = r.Store.pool.Exec(wctx, `UPDATE job SET state = 'done', locked_until = NULL, finished_at = $2 WHERE id = $1 AND attempts = $3`, j.ID, r.Now(), j.Attempts)
+	case errors.As(err, &moved):
+		_, err = r.Store.pool.Exec(wctx, `UPDATE job SET state = 'queued', run_at = $2, attempts = 0, locked_until = NULL WHERE id = $1 AND attempts = $3`, j.ID, moved.At.Truncate(time.Microsecond), j.Attempts)
 	case ctx.Err() != nil:
 		// Shutdown interrupted it: leave it running; the lease frees it.
 		return
@@ -198,11 +220,22 @@ func (r *JobRunner) run(ctx context.Context, j Job) {
 			UPDATE job SET locked_until = NULL, last_error = $3,
 			       state = CASE WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END,
 			       run_at = CASE WHEN attempts >= max_attempts THEN run_at ELSE $2 END
-			 WHERE id = $1`, j.ID, r.Now().Add(backoff(j.Attempts)), err.Error())
+			 WHERE id = $1 AND attempts = $4`, j.ID, r.Now().Add(backoff(j.Attempts)), err.Error(), j.Attempts)
 	}
 	if err != nil {
 		r.Log.Error("jobs: record outcome", "name", j.Name, "err", err)
 	}
+}
+
+// call runs a handler, turning a panic into the job's error: a bug in one job
+// fails that job, not the server and every other job with it.
+func (r *JobRunner) call(ctx context.Context, h JobHandler, j Job) (err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			err = fmt.Errorf("jobs: %s panicked: %v", j.Name, p)
+		}
+	}()
+	return h(ctx, j)
 }
 
 var errNoHandler = errNoHandlerT{}

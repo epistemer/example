@@ -1081,3 +1081,143 @@ history bucket as before, the same catalog and translations, and auth's
 records and grants unchanged (the first sign-in on the new binary added a
 second session). Nothing was refused or dropped.
 
+
+## Cross-model review of I2–I4 (2026-12-01)
+
+example#12–#17 merged without a cross-model review. Gemini 4 Carbon (High)
+reviewed the security-bearing code in four parts (the portal, invitations and
+recovery; the API keys; the OIDC, passkey and TOTP code and the development
+provider; the S3 client, the scheduler and the reminders), and each claim was
+checked against the code before anything changed. What was real is fixed in
+this change, with a test; what wasn't, or isn't Confab's to fix, is here too.
+
+### F66 — anyone who may invite staff may invite into root (security, high; Confab) — closed 2026-12-01
+
+`groupOptions` listed every group but the speakers', root included. A staff
+member holding only `staff.manage` could invite a second account into root,
+and the posted `group` wasn't checked against the options. `groupOptionsFor`
+now lists only groups no stronger than the inviter's own (root only for a
+member of root, and no group holding a permission the inviter lacks), and
+`StaffInviteSend` refuses a group outside that list.
+`TestStaffInviteGroupsStayWithinTheInvitersOwn`.
+
+### F67 — adding a second factor needed no fresh proof (security, high; Confab) — closed 2026-12-01
+
+Removing a factor and unlinking an identity required a step-up, adding one
+didn't. A stale session could enrol its own passkey, authenticator or
+identity, then answer the step-up with it and remove the owner's. The three
+enrolments now need the same fresh proof (the passkey page's script follows a
+`stale` answer to the step-up). The authenticator's secret page and the
+recovery codes carry `Cache-Control: no-store` and `Referrer-Policy:
+no-referrer`. The two cookie-carried sites also sit behind
+`http.CrossOriginProtection`, beside SameSite=Lax.
+`TestAddingAFactorNeedsAFreshProof`.
+
+### F68 — an enrolment's flow cookie isn't bound to the session that began it (security, medium; auth) — open
+
+The OIDC callback finishes an enrolment from the flow cookie alone. If the
+enroller signs out between the redirect and the callback, whoever returns
+from the provider with that cookie in the browser links their identity to the
+enroller's account. Confab now refuses the enrolment's end when no session is
+present, but it can't say whose session: `auth.Flow` doesn't expose the
+flow's user. *Would help:* `Finish` of an enrolment refusing a session other
+than the one `Enroll` was given. A Decision for auth on the board.
+
+### F69 — a speaker's edit could overwrite an organiser's change (bug, medium; Confab) — closed 2026-12-01
+
+`EditOwnTalk` read the talk, checked its state, then ran the whole-row
+`UpdateTalk` and deleted every slide not in the list it had read: an
+organiser accepting, scheduling or adding a deck between the read and the
+write was written over. It now runs one `UpdateOwnTalk` statement that
+changes only the speaker's fields and only `WHERE state = 'submitted'`
+(`TestSpeakerScope`). `MyTalkSave` also stops showing a 404 or a failed save
+as a form error.
+
+### F70 — the API key guard (security, medium; Confab) — closed 2026-12-01
+
+- A suspended or removed owner's keys kept working while their groups
+  remained: the guard now asks the directory.
+- Every error from verifying a key was a 401, so an outage told a partner to
+  give up. Only `ErrKeyInvalid` is a 401 now, and a key of the wrong shape
+  (a NUL byte in the prefix was a database error) is refused before the
+  database sees it.
+- A valid key sent to a public route was refused with 403 while no key got
+  200; it passes now.
+- `Admit` verified the key, and wrote `last_used_at`, once per route. It
+  verifies once, and `last_used_at` is written at most once a minute and only
+  for an admitted request.
+
+### F71 — the one-time key page could lose the key (bug, low; Confab) — closed 2026-12-01
+
+The key was created, then the page rendered the table: a table-fragment
+request, or a failed listing, dropped the key for good. The page with a key
+now sets `Cache-Control: no-store` first and renders whatever happens.
+
+### F72 — the call-for-papers jobs (bug, high; Confab) — closed 2026-12-01
+
+- The settings page called `ScheduleCFP` on every save, which forgot the
+  sent notices and queued the reminder job again: saving any setting in the
+  last three days before the closing mailed every speaker a second time. It
+  does nothing when the date is unchanged.
+- A date moved while the job was running was lost (`Schedule` skips a running
+  job and the handler then found "not yet" and finished). A handler may now
+  return `Moved{At}`, and the runner queues the job again for that date.
+- A handler's panic took the server down, and a job whose lease ended on its
+  last attempt was claimed again for ever. A panic is the job's error, a
+  lease that ends with the attempts spent fails the job, and each outcome
+  names its attempt so a run that outlived its lease can't overwrite the
+  claim that replaced it.
+
+### F73 — the reminders (bug, medium; Confab) — closed 2026-12-01
+
+- `withdraw` forgot the message id before cancelling, and called any error "none": a rejected speaker's reminder could still go out. It cancels first
+  and forgets only on success or on messages' own "gone" and "not queued".
+- Two accepts at once queued two reminders, one never cancellable: the one
+  that loses the insert is cancelled.
+- One speaker's bad address stopped the closing notice for every later
+  speaker on each retry: the failures are joined and the rest are sent.
+- The closing notice named a date; it names the minute and the zone (UTC).
+
+*Not changed:* the notice goes to every speaker with a submitted talk, in any
+event, because the call for papers is one setting for the whole app; and the
+mail goes in the default locale because a speaker has no locale of its own.
+
+### F74 — the S3 client (bug, medium; Confab) — closed 2026-12-01
+
+The path went to the server in Go's encoding, which leaves `@ + : = $ & , ;`
+alone and S3 encodes: a key with one failed with `SignatureDoesNotMatch`. The
+fake server now builds the canonical path from the decoded one, as S3 does,
+and the client encodes as AWS's `UriEncode`. A key with a `..` segment or a
+leading slash is refused before it is signed, a redirect isn't followed (Go
+turned a PUT into a GET and called the answer a success), and an object past
+32 MiB is an error instead of a truncated read.
+
+### F75 — the development provider (low; Confab) — closed 2026-12-01
+
+`serve` doesn't link `internal/devidp` (`go list -deps .` has no `devidp`;
+only `tools/devidp` and the browser tests do), and auth's `oidc` refuses an
+`http://` issuer except on localhost. The provider itself redirected to any
+`redirect_uri` and took the identity at `/token`, not at `/authorize`: it
+now checks the client and the address and keeps the identity it authorised.
+
+### Reviewed and left as it is
+
+- **Any `api_keys.manage` holder may revoke any key**, and sees them all: the
+  permission is the administrator's, and a key's creator can't hold more than
+  they do. If keys should belong to their creator, that is a rule of the
+  application's, not a defect. No expiry either; a key lives until it is
+  revoked.
+- **Recovery says when a wait is in force** (the one thing `RecoverSend`
+  differs on between a known and an unknown address). auth's decoy flow for an
+  unknown address counts the same attempts, so the wait is the same for both;
+  non-wait errors are now logged instead of silently swallowed.
+- **An uninvited speaker can set a password** through recovery. The portal's
+  permission is held by the Speakers group, which the invitation joins, so
+  the account opens nothing until then.
+- **CSRF**: every cookie is SameSite=Lax and the sites now refuse a
+  cross-origin unsafe request; the API takes no cookie.
+- **One shell for two populations** and **`Invite` partial failure**: a staff
+  invitation that fails after the staff row is written leaves an address
+  nobody can invite again (Confab has no way to delete a staff row, and none
+  for a re-invite). Open (F76, low, Confab): a re-invite action for a staff
+  member who hasn't accepted.

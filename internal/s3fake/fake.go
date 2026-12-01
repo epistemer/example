@@ -113,7 +113,7 @@ func (s *Server) verify(r *http.Request, body []byte) string {
 		}
 		canon.WriteString(h + ":" + strings.TrimSpace(v) + "\n")
 	}
-	creq := r.Method + "\n" + r.URL.EscapedPath() + "\n" + r.URL.RawQuery + "\n" + canon.String() + "\n" + signedHeaders + "\n" + hex.EncodeToString(sum[:])
+	creq := r.Method + "\n" + awsPath(r.URL.Path) + "\n" + r.URL.RawQuery + "\n" + canon.String() + "\n" + signedHeaders + "\n" + hex.EncodeToString(sum[:])
 	h := sha256.Sum256([]byte(creq))
 	toSign := "AWS4-HMAC-SHA256\n" + stamp + "\n" + date + "/" + region + "/s3/aws4_request\n" + hex.EncodeToString(h[:])
 	k := mac([]byte("AWS4"+s.Secret), date)
@@ -124,6 +124,26 @@ func (s *Server) verify(r *http.Request, body []byte) string {
 		return "the signature doesn't match"
 	}
 	return ""
+}
+
+// awsPath is the canonical URI S3 builds for the decoded path it received:
+// UriEncode of every byte but A-Z a-z 0-9 - . _ ~, with "/" kept. It doesn't
+// trust the client's own encoding, as the real servers don't.
+func awsPath(p string) string {
+	const hexUpper = "0123456789ABCDEF"
+	var b strings.Builder
+	for i := 0; i < len(p); i++ {
+		c := p[i]
+		switch {
+		case c >= 'A' && c <= 'Z', c >= 'a' && c <= 'z', c >= '0' && c <= '9', c == '-', c == '.', c == '_', c == '~', c == '/':
+			b.WriteByte(c)
+		default:
+			b.WriteByte('%')
+			b.WriteByte(hexUpper[c>>4])
+			b.WriteByte(hexUpper[c&15])
+		}
+	}
+	return b.String()
 }
 
 func mac(key []byte, data string) []byte {

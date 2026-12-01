@@ -58,16 +58,38 @@ func (s *Store) NewAPIKey(ctx context.Context, owner, name string, scopes []stri
 	return id, "cfk_" + prefix + "_" + secret, nil
 }
 
+// wellFormed says a key has the shape NewAPIKey makes: 8 base32 characters,
+// then 43 of base64url. Anything else is refused before the database sees
+// it (a NUL byte in a text parameter is a database error, not a 401).
+func wellFormed(prefix, secret string) bool {
+	if len(prefix) != 8 || len(secret) != 43 {
+		return false
+	}
+	for _, c := range prefix {
+		if !(c >= 'a' && c <= 'z' || c >= '2' && c <= '7') {
+			return false
+		}
+	}
+	for _, c := range secret {
+		if !(c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-' || c == '_') {
+			return false
+		}
+	}
+	return true
+}
+
 // VerifyAPIKey answers the key's row for a key a request presented, or
 // ErrKeyInvalid for anything else: unknown, malformed, wrong secret,
-// revoked. The three look alike to the caller.
+// revoked. The four look alike to the caller; a database error is not one of
+// them. It writes nothing: UsedAPIKey records a use once the request is
+// admitted.
 func (s *Store) VerifyAPIKey(ctx context.Context, key string) (models.ApiKey, error) {
 	rest, ok := strings.CutPrefix(key, "cfk_")
 	if !ok {
 		return models.ApiKey{}, ErrKeyInvalid
 	}
 	prefix, secret, ok := strings.Cut(rest, "_")
-	if !ok || prefix == "" || secret == "" {
+	if !ok || !wellFormed(prefix, secret) {
 		return models.ApiKey{}, ErrKeyInvalid
 	}
 	k, err := s.GetAPIKeyByPrefix(ctx, prefix)
@@ -81,9 +103,18 @@ func (s *Store) VerifyAPIKey(ctx context.Context, key string) (models.ApiKey, er
 	if subtle.ConstantTimeCompare(sum[:], k.SecretHash) != 1 || k.RevokedAt != nil {
 		return models.ApiKey{}, ErrKeyInvalid
 	}
-	// last_used_at is a hint: a failed write doesn't refuse the request.
-	_ = s.TouchAPIKey(ctx, models.TouchAPIKeyParams{ID: k.ID, LastUsedAt: ptrTime(time.Now())})
 	return k, nil
+}
+
+// UsedAPIKey records that an admitted request used k, at most once a minute
+// per key: last_used_at is a hint, so a hot key doesn't serialise its
+// requests on one row, and a failed write refuses nothing.
+func (s *Store) UsedAPIKey(ctx context.Context, k models.ApiKey) {
+	now := time.Now()
+	if k.LastUsedAt != nil && now.Sub(*k.LastUsedAt) < time.Minute {
+		return
+	}
+	_ = s.TouchAPIKey(ctx, models.TouchAPIKeyParams{ID: k.ID, LastUsedAt: &now})
 }
 
 // Revoke ends a key, once: ErrNotFound for one that is gone or already ended.
@@ -97,5 +128,3 @@ func (s *Store) Revoke(ctx context.Context, id int64) error {
 	}
 	return nil
 }
-
-func ptrTime(t time.Time) *time.Time { return &t }

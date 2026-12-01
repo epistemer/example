@@ -53,7 +53,9 @@
     e.preventDefault();
     try {
       show(f, "");
-      const { options } = await json(f.action);
+      const started = await json(f.action);
+      if (started.stale) { location.assign(started.next); return; } // a step-up first
+      const { options } = started;
       const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(options.publicKey || options);
       const cred = await navigator.credentials.create({ publicKey });
       const label = new FormData(f).get("label") || "";
