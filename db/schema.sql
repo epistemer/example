@@ -224,3 +224,15 @@ CREATE TABLE reminder (
     PRIMARY KEY (kind, ref)
 );
 COMMENT ON TABLE reminder IS 'Reminder message';
+
+-- A staff member's browser, subscribed to Web Push (I5): the W3C
+-- PushSubscription JSON that messages/webpush takes as an address. A push
+-- service that answers 404 or 410 has the row removed (messages' Recorder).
+CREATE TABLE push_subscription (
+    id           bigserial   PRIMARY KEY,
+    user_id      text        NOT NULL,
+    endpoint     text        NOT NULL UNIQUE,
+    subscription text        NOT NULL,
+    created_at   timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE push_subscription IS 'Push subscription';

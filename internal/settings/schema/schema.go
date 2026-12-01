@@ -59,7 +59,7 @@ var (
 		Transport:   messages.EmailTransportDir,
 		FromAddress: "confab@confab.example",
 		FromName:    "Confab",
-	}, messagesschema.DirAt("outbox"), messagesschema.SMTP())
+	}, messagesschema.DirAt("outbox"), messagesschema.SMTP(), messagesschema.WebPush())
 )
 
 // CFP is the call for papers: settings an organiser changes in the running

@@ -15,14 +15,17 @@ import (
 )
 
 var (
-	L10nEmail      = i18n.Key("page.sign_in.email", "Email address")
-	L10nPassword   = i18n.Key("page.sign_in.password", "Password")
-	L10nRemember   = i18n.Key("page.sign_in.remember", "Remember this device")
-	L10nCode       = i18n.Key("page.sign_in.code", "Code")
-	L10nCodeHelp   = i18n.Key("page.sign_in.code_help", "We emailed you a code of six digits.")
-	L10nSignInBtn  = i18n.Key("page.sign_in.submit", "Sign in")
-	L10nVerifyBtn  = i18n.Key("page.sign_in.verify", "Verify")
-	L10nDeviceName = i18n.Key("page.sign_in.device", "Browser signed in to Confab")
+	L10nEmail        = i18n.Key("page.sign_in.email", "Email address")
+	L10nPassword     = i18n.Key("page.sign_in.password", "Password")
+	L10nRemember     = i18n.Key("page.sign_in.remember", "Remember this device")
+	L10nCode         = i18n.Key("page.sign_in.code", "Code")
+	L10nCodeHelp     = i18n.Key("page.sign_in.code_help", "We emailed you a code of six digits.")
+	L10nSignInBtn    = i18n.Key("page.sign_in.submit", "Sign in")
+	L10nVerifyBtn    = i18n.Key("page.sign_in.verify", "Verify")
+	L10nRecoveryCode = i18n.Key("page.sign_in.recovery_code", "Recovery code")
+	L10nRecoveryAsk  = i18n.Key("page.sign_in.recovery_ask", "Lost your second factor? Use one of your recovery codes. Each works once.")
+	L10nRecoveryBtn  = i18n.Key("page.sign_in.recovery_btn", "Use a recovery code")
+	L10nDeviceName   = i18n.Key("page.sign_in.device", "Browser signed in to Confab")
 )
 
 // SignInForm is the first step: who, and the password.
@@ -45,6 +48,28 @@ type CodeForm struct {
 	*forms.Form
 	Code     *forms.Field[string]
 	Remember *forms.Field[bool]
+}
+
+// RecoveryForm is the way out when the second factor is lost: one of the
+// codes shown when the first second factor was enrolled. Each works once.
+type RecoveryForm struct {
+	*forms.Form
+	Code *forms.Field[string]
+}
+
+func NewRecoveryForm() *RecoveryForm {
+	f := &RecoveryForm{Form: forms.New()}
+	f.Code = f.Text("recovery_code").Label(L10nRecoveryCode).Required().Is(rule.MaxLen(64))
+	return f
+}
+
+// recoveryForm is offered only to a user who holds a second factor: that is
+// when the flow offers a recovery code.
+func recoveryForm(f auth.Flow) *RecoveryForm {
+	if !hasOffer(f, auth.MethodRecoveryCode) {
+		return nil
+	}
+	return NewRecoveryForm()
 }
 
 var sixDigits = regexp.MustCompile(`[0-9]{6}`)
@@ -105,7 +130,7 @@ func (h *H) SignInCode(w http.ResponseWriter, r *http.Request) error {
 		http.Redirect(w, r, adminroutes.SignIn().URL(), http.StatusSeeOther)
 		return nil
 	}
-	return render(w, r, http.StatusOK, codePage(r, NewCodeForm(), hasOffer(flow, auth.MethodTOTP)))
+	return render(w, r, http.StatusOK, codePage(r, NewCodeForm(), hasOffer(flow, auth.MethodTOTP), recoveryForm(flow)))
 }
 
 //h:key sign_in.verify
@@ -122,7 +147,7 @@ func (h *H) SignInVerify(w http.ResponseWriter, r *http.Request) error {
 	totp := hasOffer(cur, auth.MethodTOTP)
 	f := NewCodeForm()
 	if !f.Submit(ctx, r) {
-		return render(w, r, http.StatusUnprocessableEntity, codePage(r, f, totp))
+		return render(w, r, http.StatusUnprocessableEntity, codePage(r, f, totp, recoveryForm(cur)))
 	}
 	// Once the user holds an authenticator app, a code to an address is no
 	// second factor: the flow offers the app's.
@@ -133,9 +158,35 @@ func (h *H) SignInVerify(w http.ResponseWriter, r *http.Request) error {
 	flow, err := h.Auth.Prove(ctx, token, proof)
 	if err != nil {
 		f.Code.Fail(err)
-		return render(w, r, handlersStatus(err), codePage(r, f, totp))
+		return render(w, r, handlersStatus(err), codePage(r, f, totp, recoveryForm(cur)))
 	}
 	return h.finish(w, r, flow.Token, f.Remember.Value())
+}
+
+//h:key sign_in.recovery
+//h:method POST
+//h:path /sign-in/recovery
+//h:auth public
+//h:desc Sign in with a recovery code
+func (h *H) SignInRecovery(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	token, cur, err := h.flowOf(r, auth.PurposeSignIn)
+	if err != nil {
+		return err
+	}
+	f := NewRecoveryForm()
+	back := func(status int) error {
+		return render(w, r, status, codePage(r, NewCodeForm(), hasOffer(cur, auth.MethodTOTP), f))
+	}
+	if !f.Submit(ctx, r) {
+		return back(http.StatusUnprocessableEntity)
+	}
+	flow, err := h.Auth.Prove(ctx, token, auth.RecoveryCode(f.Code.Value()))
+	if err != nil {
+		f.Code.Fail(err)
+		return back(handlersStatus(err))
+	}
+	return h.finish(w, r, flow.Token, false)
 }
 
 func (h *H) finish(w http.ResponseWriter, r *http.Request, token string, remember bool) error {

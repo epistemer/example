@@ -41,7 +41,7 @@ templ oidcButton(provider string) {
 
 // securityPage lists the second factors and the linked sign-ins, with a
 // form for each thing that can be added or removed.
-templ securityPage(factors []auth.FactorInfo, ids []auth.IdentityInfo, provider string) {
+templ securityPage(factors []auth.FactorInfo, ids []auth.IdentityInfo, provider string, devices []auth.DeviceInfo) {
 	@layout.PageHeader(L10nSecurity)
 	@elements.Heading(2) {
 		{ L10nFactors.T(ctx) }
@@ -73,6 +73,33 @@ templ securityPage(factors []auth.FactorInfo, ids []auth.IdentityInfo, provider 
 			{ L10nAddTOTP.T(ctx) }
 		}
 	</form>
+	<div data-push>
+		@elements.Heading(2) {
+			{ L10nPush.T(ctx) }
+		}
+		<p>{ L10nPushHelp.T(ctx) }</p>
+		<button type="button" class="ui-button" data-variant="outline" data-push-toggle data-key={ adminroutes.AccountPushKey().URL() } data-subscribe={ adminroutes.AccountPushSubscribe().URL() } data-unsubscribe={ adminroutes.AccountPushUnsubscribe().URL() } data-worker={ adminroutes.Prefix + "/assets/sw.js" } data-on={ L10nPushOn.T(ctx) } data-off={ L10nPushOff.T(ctx) } data-denied={ L10nPushDenied.T(ctx) }>{ L10nPushToggle.T(ctx) }</button>
+		<p role="status" data-push-status></p>
+	</div>
+	@elements.Heading(2) {
+		{ L10nDevices.T(ctx) }
+	}
+	if len(devices) == 0 {
+		<p>{ L10nNoDevices.T(ctx) }</p>
+	}
+	@components.DetailList() {
+		for _, d := range devices {
+			@components.DetailRow(i18n.Static(d.Label)) {
+				{ L10nDeviceUsed.T(ctx) } @elements.DateTime(d.Used)
+				· { L10nDeviceUntil.T(ctx) } @elements.DateTime(d.Expires)
+				<form method="post" action={ templ.SafeURL(adminroutes.AccountDeviceForget(string(d.ID)).URL()) } class="confab-inline">
+					@elements.Button().Variant(elements.Outline).Size(elements.Small).Submit() {
+						{ L10nForget.T(ctx) }
+					}
+				</form>
+			}
+		}
+	}
 	@elements.Heading(2) {
 		{ L10nIdentities.T(ctx) }
 	}

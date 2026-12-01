@@ -68,11 +68,6 @@ SELECT * FROM speaker WHERE id = $1;
 -- name: GetSpeakerByEmail :one
 SELECT * FROM speaker WHERE lower(email) = lower($1);
 
--- name: SearchSpeakers :many
-SELECT id, name, email FROM speaker
-WHERE name ILIKE '%' || sqlc.arg(q)::text || '%' OR email ILIKE '%' || sqlc.arg(q)::text || '%'
-ORDER BY name, id LIMIT sqlc.arg(lim);
-
 -- name: CreateSpeaker :one
 INSERT INTO speaker (name, email, phone, country, website, bio, photo_key, photo_name, locale)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)

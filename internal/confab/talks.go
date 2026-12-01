@@ -90,6 +90,7 @@ func (s *Store) SaveTalk(ctx context.Context, rules Rules, talk ids.TalkID, in T
 		return 0, nil, err
 	}
 	var dropped []string
+	var created bool
 	err := s.tx(ctx, func(q *models.Queries) error {
 		p := in.params()
 		if talk == 0 {
@@ -98,6 +99,7 @@ func (s *Store) SaveTalk(ctx context.Context, rules Rules, talk ids.TalkID, in T
 				return err
 			}
 			talk = ids.TalkID(id)
+			created = true
 		} else {
 			err := q.UpdateTalk(ctx, models.UpdateTalkParams{
 				ID: int64(talk), EventID: p.EventID, SpeakerID: p.SpeakerID, Title: p.Title,
@@ -136,6 +138,9 @@ func (s *Store) SaveTalk(ctx context.Context, rules Rules, talk ids.TalkID, in T
 	})
 	if err != nil {
 		return 0, nil, ErrNotSaved.Wrap(err)
+	}
+	if created {
+		s.notifyNewTalk(ctx, int64(talk))
 	}
 	return talk, dropped, nil
 }

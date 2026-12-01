@@ -55,6 +55,13 @@ var _ messages.Recorder = MessageActivity{}
 func (m MessageActivity) Record(ctx context.Context, e messages.Event) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
 	defer cancel()
+	// A push service that says a subscription is gone has it removed
+	// (messages' guide: Removing dead subscriptions through Recorder).
+	if e.Channel == messages.Push && e.Reason == messages.ReasonUndeliverable {
+		if err := m.S.DropSubscription(ctx, e.Address); err != nil {
+			slog.ErrorContext(ctx, "push: dead subscription not removed", "err", err)
+		}
+	}
 	if err := m.S.RecordActivity(ctx, models.RecordActivityParams{
 		At: e.At, Source: "messages", Kind: e.Kind + "." + string(e.State), Subject: string(e.ID), Method: e.Channel.String(), Reason: e.Reason,
 	}); err != nil {

@@ -23,91 +23,94 @@ var _ = engine.GeneratedV1
 
 // values holds every setting of the app.
 type values struct {
-	LogLevel                  string
-	LogFormat                 string
-	ServerAddr                string
-	ServerPublicURL           string
-	ServerShutdownTimeout     time.Duration
-	StorageBolt               string
-	StorageFiles              string
-	PhotosEndpoint            string
-	PhotosBucket              string
-	PhotosRegion              string
-	PhotosAccessKey           string
-	PhotosSecretKey           cfgx.Secret
-	DBURL                     cfgx.Secret
-	AuthIssuer                string
-	AuthSecret                cfgx.Secret
-	AuthSecretPrevious        cfgx.Secret
-	AuthTrustedOrigins        []string
-	AuthSessionIdle           time.Duration
-	AuthSessionRememberedIdle time.Duration
-	AuthSessionLifetime       time.Duration
-	AuthAccessLifetime        time.Duration
-	AuthRefreshGrace          time.Duration
-	AuthFlowLifetime          time.Duration
-	AuthFreshWindow           time.Duration
-	AuthCodeLength            int
-	AuthCodeLifetime          time.Duration
-	AuthCodeTries             int
-	AuthCodeResend            time.Duration
-	AuthCodeHourly            int
-	AuthLinkLifetime          time.Duration
-	AuthInvitationLifetime    time.Duration
-	AuthDeviceLifetime        time.Duration
-	AuthPasswordMinLength     int
-	AuthPasswordMinScore      int
-	AuthPasswordMemory        int
-	AuthPasswordTime          int
-	AuthPasswordConcurrency   int
-	AuthThrottleFree          int
-	AuthThrottleCeiling       time.Duration
-	AuthThrottleWindow        time.Duration
-	AuthCookieInsecure        bool
-	AuthPasskeyDomain         string
-	AuthPasskeyOrigins        []string
-	AuthOIDCProvider          string
-	AuthOIDCIssuer            string
-	AuthOIDCClientID          string
-	AuthOIDCClientSecret      cfgx.Secret
-	AuthOIDCRedirectURL       string
-	AuthOIDCScopes            []string
-	AuthOIDCTwoFactors        bool
-	SecurityStepUpWindow      time.Duration
-	ThemeBrandColor           string
-	ThemeDangerColor          string
-	ThemeWarningColor         string
-	ThemeSuccessColor         string
-	ThemeInfoColor            string
-	ThemeFontSans             string
-	ThemeFontMono             string
-	ThemeRadius               string
-	I18nDefaultLocale         string
-	MessagesOutbox            string
-	MessagesRetryAttempts     int
-	MessagesRetryMaxAge       time.Duration
-	MessagesAttemptTimeout    time.Duration
-	MessagesRetention         time.Duration
-	MessagesMaxSize           int
-	MessagesEmailTransport    messages.EmailTransport
-	MessagesEmailFromAddress  string
-	MessagesEmailFromName     string
-	MessagesEmailDomain       string
-	MessagesDirPath           string
-	MessagesSMTPHost          string
-	MessagesSMTPPort          int
-	MessagesSMTPUsername      string
-	MessagesSMTPPassword      cfgx.Secret
-	MessagesSMTPTLS           smtp.TLSMode
-	MessagesSMTPTimeout       time.Duration
-	CFPClosed                 bool
-	CFPClosesAt               time.Time
-	CFPMaxTalks               int
-	CFPDefaultLevel           models.TalkLevel
-	CFPDefaultDuration        time.Duration
-	DemoEmail                 string
-	DemoName                  string
-	DemoPassword              cfgx.Secret
+	LogLevel                       string
+	LogFormat                      string
+	ServerAddr                     string
+	ServerPublicURL                string
+	ServerShutdownTimeout          time.Duration
+	StorageBolt                    string
+	StorageFiles                   string
+	PhotosEndpoint                 string
+	PhotosBucket                   string
+	PhotosRegion                   string
+	PhotosAccessKey                string
+	PhotosSecretKey                cfgx.Secret
+	DBURL                          cfgx.Secret
+	AuthIssuer                     string
+	AuthSecret                     cfgx.Secret
+	AuthSecretPrevious             cfgx.Secret
+	AuthTrustedOrigins             []string
+	AuthSessionIdle                time.Duration
+	AuthSessionRememberedIdle      time.Duration
+	AuthSessionLifetime            time.Duration
+	AuthAccessLifetime             time.Duration
+	AuthRefreshGrace               time.Duration
+	AuthFlowLifetime               time.Duration
+	AuthFreshWindow                time.Duration
+	AuthCodeLength                 int
+	AuthCodeLifetime               time.Duration
+	AuthCodeTries                  int
+	AuthCodeResend                 time.Duration
+	AuthCodeHourly                 int
+	AuthLinkLifetime               time.Duration
+	AuthInvitationLifetime         time.Duration
+	AuthDeviceLifetime             time.Duration
+	AuthPasswordMinLength          int
+	AuthPasswordMinScore           int
+	AuthPasswordMemory             int
+	AuthPasswordTime               int
+	AuthPasswordConcurrency        int
+	AuthThrottleFree               int
+	AuthThrottleCeiling            time.Duration
+	AuthThrottleWindow             time.Duration
+	AuthCookieInsecure             bool
+	AuthPasskeyDomain              string
+	AuthPasskeyOrigins             []string
+	AuthOIDCProvider               string
+	AuthOIDCIssuer                 string
+	AuthOIDCClientID               string
+	AuthOIDCClientSecret           cfgx.Secret
+	AuthOIDCRedirectURL            string
+	AuthOIDCScopes                 []string
+	AuthOIDCTwoFactors             bool
+	SecurityStepUpWindow           time.Duration
+	ThemeBrandColor                string
+	ThemeDangerColor               string
+	ThemeWarningColor              string
+	ThemeSuccessColor              string
+	ThemeInfoColor                 string
+	ThemeFontSans                  string
+	ThemeFontMono                  string
+	ThemeRadius                    string
+	I18nDefaultLocale              string
+	MessagesOutbox                 string
+	MessagesRetryAttempts          int
+	MessagesRetryMaxAge            time.Duration
+	MessagesAttemptTimeout         time.Duration
+	MessagesRetention              time.Duration
+	MessagesMaxSize                int
+	MessagesEmailTransport         messages.EmailTransport
+	MessagesEmailFromAddress       string
+	MessagesEmailFromName          string
+	MessagesEmailDomain            string
+	MessagesDirPath                string
+	MessagesSMTPHost               string
+	MessagesSMTPPort               int
+	MessagesSMTPUsername           string
+	MessagesSMTPPassword           cfgx.Secret
+	MessagesSMTPTLS                smtp.TLSMode
+	MessagesSMTPTimeout            time.Duration
+	MessagesWebPushVAPIDPublicKey  string
+	MessagesWebPushVAPIDPrivateKey cfgx.Secret
+	MessagesWebPushSubscriber      string
+	CFPClosed                      bool
+	CFPClosesAt                    time.Time
+	CFPMaxTalks                    int
+	CFPDefaultLevel                models.TalkLevel
+	CFPDefaultDuration             time.Duration
+	DemoEmail                      string
+	DemoName                       string
+	DemoPassword                   cfgx.Secret
 }
 
 // The values of log.level, and their texts.
@@ -1169,6 +1172,33 @@ var keys = [...]engine.Key[values]{
 		Default: func(v *values) { v.MessagesSMTPTimeout = 10 * time.Second },
 	},
 	{
+		Path: "messages.webpush.vapid_public_key", Env: "CONFAB_MESSAGES_WEBPUSH_VAPID_PUBLIC_KEY", Flag: "messages-webpush-vapid-public-key",
+		Type: "string", Desc: "VAPID P-256 public key, base64url-encoded", Quote: true, Required: true,
+		Set:    func(v *values, raw string) error { return engine.ParseString(raw, &v.MessagesWebPushVAPIDPublicKey) },
+		IsSet:  func(v *values) bool { return v.MessagesWebPushVAPIDPublicKey != "" },
+		Show:   func(v *values) any { return v.MessagesWebPushVAPIDPublicKey },
+		Kind:   "string",
+		Schema: `{"description":"VAPID P-256 public key, base64url-encoded","type":"string"}`,
+	},
+	{
+		Path: "messages.webpush.vapid_private_key", Env: "CONFAB_MESSAGES_WEBPUSH_VAPID_PRIVATE_KEY", Flag: "",
+		Type: "", Desc: "VAPID P-256 private key, base64url-encoded", FileEnv: true, MaxFileSize: 1048576, Required: true,
+		Set:    func(v *values, raw string) error { return engine.ParseSecret(raw, &v.MessagesWebPushVAPIDPrivateKey) },
+		IsSet:  func(v *values) bool { return v.MessagesWebPushVAPIDPrivateKey.IsSet() },
+		Show:   func(v *values) any { return engine.ShowSecret(v.MessagesWebPushVAPIDPrivateKey) },
+		Kind:   "secret",
+		Schema: `{"description":"VAPID P-256 private key, base64url-encoded","type":"string"}`,
+	},
+	{
+		Path: "messages.webpush.subscriber", Env: "CONFAB_MESSAGES_WEBPUSH_SUBSCRIBER", Flag: "messages-webpush-subscriber",
+		Type: "string", Desc: "VAPID contact URI (mailto: or https:)", Quote: true, Required: true,
+		Set:    func(v *values, raw string) error { return engine.ParseString(raw, &v.MessagesWebPushSubscriber) },
+		IsSet:  func(v *values) bool { return v.MessagesWebPushSubscriber != "" },
+		Show:   func(v *values) any { return v.MessagesWebPushSubscriber },
+		Kind:   "string",
+		Schema: `{"description":"VAPID contact URI (mailto: or https:)","type":"string"}`,
+	},
+	{
 		Path: "cfp.closed", Env: "CONFAB_CFP_CLOSED", Flag: "cfp-closed",
 		Type: "bool", Desc: "Refuse new talks", Mutable: true, Bool: true,
 		Set:    func(v *values, raw string) error { return engine.ParseBool(raw, &v.CFPClosed) },
@@ -1660,6 +1690,23 @@ messages:
     # Per-connection SMTP timeout.
     # Env CONFAB_MESSAGES_SMTP_TIMEOUT, flag --messages-smtp-timeout. Used by Serve, Seed.
     # timeout: "10s"
+
+  # Web Push VAPID delivery
+  webpush:
+    # VAPID P-256 public key, base64url-encoded.
+    # Required.
+    # Env CONFAB_MESSAGES_WEBPUSH_VAPID_PUBLIC_KEY, flag --messages-webpush-vapid-public-key. Used by Serve, Seed.
+    # vapid_public_key:
+
+    # VAPID P-256 private key, base64url-encoded.
+    # Required. Secret: set it in the environment, not here.
+    # Env CONFAB_MESSAGES_WEBPUSH_VAPID_PRIVATE_KEY or CONFAB_MESSAGES_WEBPUSH_VAPID_PRIVATE_KEY_FILE. Used by Serve, Seed.
+    # vapid_private_key:
+
+    # VAPID contact URI (mailto: or https:).
+    # Required.
+    # Env CONFAB_MESSAGES_WEBPUSH_SUBSCRIBER, flag --messages-webpush-subscriber. Used by Serve, Seed.
+    # subscriber:
 
 # Call for papers
 cfp:
@@ -2610,6 +2657,34 @@ demo:
             }
           },
           "type": "object"
+        },
+        "webpush": {
+          "additionalProperties": false,
+          "description": "Web Push VAPID delivery",
+          "properties": {
+            "subscriber": {
+              "description": "VAPID contact URI (mailto: or https:)",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "vapid_private_key": {
+              "description": "VAPID P-256 private key, base64url-encoded",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "vapid_public_key": {
+              "description": "VAPID P-256 public key, base64url-encoded",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
         }
       },
       "type": "object"
@@ -3283,6 +3358,7 @@ type Messages interface {
 	MessagesEmail
 	MessagesDir
 	MessagesSMTP
+	MessagesWebPush
 }
 
 type messagesGroup struct {
@@ -3290,6 +3366,7 @@ type messagesGroup struct {
 	*messagesEmailGroup
 	*messagesDirGroup
 	*messagesSMTPGroup
+	*messagesWebPushGroup
 }
 
 // MessagesOutbox returns messages.outbox: The outbox's own bbolt file
@@ -3384,6 +3461,30 @@ func (g *messagesSMTPGroup) MessagesSMTPTLS() smtp.TLSMode { return g.r.cur.Load
 // MessagesSMTPTimeout returns messages.smtp.timeout: Per-connection SMTP timeout
 func (g *messagesSMTPGroup) MessagesSMTPTimeout() time.Duration {
 	return g.r.cur.Load().MessagesSMTPTimeout
+}
+
+// MessagesWebPush is the messages.webpush group: Web Push VAPID delivery
+type MessagesWebPush interface {
+	MessagesWebPushVAPIDPublicKey() string
+	MessagesWebPushVAPIDPrivateKey() cfgx.Secret
+	MessagesWebPushSubscriber() string
+}
+
+type messagesWebPushGroup struct{ r *root }
+
+// MessagesWebPushVAPIDPublicKey returns messages.webpush.vapid_public_key: VAPID P-256 public key, base64url-encoded
+func (g *messagesWebPushGroup) MessagesWebPushVAPIDPublicKey() string {
+	return g.r.cur.Load().MessagesWebPushVAPIDPublicKey
+}
+
+// MessagesWebPushVAPIDPrivateKey returns messages.webpush.vapid_private_key: VAPID P-256 private key, base64url-encoded
+func (g *messagesWebPushGroup) MessagesWebPushVAPIDPrivateKey() cfgx.Secret {
+	return g.r.cur.Load().MessagesWebPushVAPIDPrivateKey
+}
+
+// MessagesWebPushSubscriber returns messages.webpush.subscriber: VAPID contact URI (mailto: or https:)
+func (g *messagesWebPushGroup) MessagesWebPushSubscriber() string {
+	return g.r.cur.Load().MessagesWebPushSubscriber
 }
 
 // CFP is the cfp group: Call for papers
@@ -3518,43 +3619,43 @@ func (u *Update) ResetMessagesEmailFromName() { u.e.Reset(68) }
 
 // SetCFPClosed sets cfp.closed: Refuse new talks
 func (u *Update) SetCFPClosed(v bool) {
-	u.e.Set(77, func(c *values) { c.CFPClosed = v })
+	u.e.Set(80, func(c *values) { c.CFPClosed = v })
 }
 
 // ResetCFPClosed removes cfp.closed's stored value.
-func (u *Update) ResetCFPClosed() { u.e.Reset(77) }
+func (u *Update) ResetCFPClosed() { u.e.Reset(80) }
 
 // SetCFPClosesAt sets cfp.closes_at: When the call for papers closes by itself (empty: never)
 func (u *Update) SetCFPClosesAt(v time.Time) {
-	u.e.Set(78, func(c *values) { c.CFPClosesAt = v })
+	u.e.Set(81, func(c *values) { c.CFPClosesAt = v })
 }
 
 // ResetCFPClosesAt removes cfp.closes_at's stored value.
-func (u *Update) ResetCFPClosesAt() { u.e.Reset(78) }
+func (u *Update) ResetCFPClosesAt() { u.e.Reset(81) }
 
 // SetCFPMaxTalks sets cfp.max_talks: Talks a speaker may give at one event
 func (u *Update) SetCFPMaxTalks(v int) {
-	u.e.Set(79, func(c *values) { c.CFPMaxTalks = v })
+	u.e.Set(82, func(c *values) { c.CFPMaxTalks = v })
 }
 
 // ResetCFPMaxTalks removes cfp.max_talks's stored value.
-func (u *Update) ResetCFPMaxTalks() { u.e.Reset(79) }
+func (u *Update) ResetCFPMaxTalks() { u.e.Reset(82) }
 
 // SetCFPDefaultLevel sets cfp.default_level: Level a new talk starts at
 func (u *Update) SetCFPDefaultLevel(v models.TalkLevel) {
-	u.e.Set(80, func(c *values) { c.CFPDefaultLevel = v })
+	u.e.Set(83, func(c *values) { c.CFPDefaultLevel = v })
 }
 
 // ResetCFPDefaultLevel removes cfp.default_level's stored value.
-func (u *Update) ResetCFPDefaultLevel() { u.e.Reset(80) }
+func (u *Update) ResetCFPDefaultLevel() { u.e.Reset(83) }
 
 // SetCFPDefaultDuration sets cfp.default_duration: Length a new talk starts at
 func (u *Update) SetCFPDefaultDuration(v time.Duration) {
-	u.e.Set(81, func(c *values) { c.CFPDefaultDuration = v })
+	u.e.Set(84, func(c *values) { c.CFPDefaultDuration = v })
 }
 
 // ResetCFPDefaultDuration removes cfp.default_duration's stored value.
-func (u *Update) ResetCFPDefaultDuration() { u.e.Reset(81) }
+func (u *Update) ResetCFPDefaultDuration() { u.e.Reset(84) }
 
 // Key names a mutable setting, for Change.Has.
 type Key string
@@ -3791,6 +3892,7 @@ type MessagesValues struct {
 	Email          MessagesEmailValues
 	Dir            MessagesDirValues
 	SMTP           MessagesSMTPValues
+	WebPush        MessagesWebPushValues
 }
 
 // MessagesEmailValues holds the messages.email settings, for Test.
@@ -3814,6 +3916,13 @@ type MessagesSMTPValues struct {
 	Password cfgx.Secret
 	TLS      smtp.TLSMode
 	Timeout  time.Duration
+}
+
+// MessagesWebPushValues holds the messages.webpush settings, for Test.
+type MessagesWebPushValues struct {
+	VAPIDPublicKey  string
+	VAPIDPrivateKey cfgx.Secret
+	Subscriber      string
 }
 
 // CFPValues holds the cfp settings, for Test.
@@ -3911,6 +4020,9 @@ func (tv *Values) load(v *values) {
 	tv.Messages.SMTP.Password = v.MessagesSMTPPassword
 	tv.Messages.SMTP.TLS = v.MessagesSMTPTLS
 	tv.Messages.SMTP.Timeout = v.MessagesSMTPTimeout
+	tv.Messages.WebPush.VAPIDPublicKey = v.MessagesWebPushVAPIDPublicKey
+	tv.Messages.WebPush.VAPIDPrivateKey = v.MessagesWebPushVAPIDPrivateKey
+	tv.Messages.WebPush.Subscriber = v.MessagesWebPushSubscriber
 	tv.CFP.Closed = v.CFPClosed
 	tv.CFP.ClosesAt = v.CFPClosesAt
 	tv.CFP.MaxTalks = v.CFPMaxTalks
@@ -4000,6 +4112,9 @@ func (tv *Values) store(v *values) {
 	v.MessagesSMTPPassword = tv.Messages.SMTP.Password
 	v.MessagesSMTPTLS = tv.Messages.SMTP.TLS
 	v.MessagesSMTPTimeout = tv.Messages.SMTP.Timeout
+	v.MessagesWebPushVAPIDPublicKey = tv.Messages.WebPush.VAPIDPublicKey
+	v.MessagesWebPushVAPIDPrivateKey = tv.Messages.WebPush.VAPIDPrivateKey
+	v.MessagesWebPushSubscriber = tv.Messages.WebPush.Subscriber
 	v.CFPClosed = tv.CFP.Closed
 	v.CFPClosesAt = tv.CFP.ClosesAt
 	v.CFPMaxTalks = tv.CFP.MaxTalks
@@ -4050,7 +4165,7 @@ func Test(edit func(v *Values)) *All {
 		securityGroup: &securityGroup{r: r},
 		themeGroup:    &themeGroup{r: r},
 		i18nGroup:     &i18nGroup{r: r},
-		messagesGroup: &messagesGroup{r: r, messagesEmailGroup: &messagesEmailGroup{r: r}, messagesDirGroup: &messagesDirGroup{r: r}, messagesSMTPGroup: &messagesSMTPGroup{r: r}},
+		messagesGroup: &messagesGroup{r: r, messagesEmailGroup: &messagesEmailGroup{r: r}, messagesDirGroup: &messagesDirGroup{r: r}, messagesSMTPGroup: &messagesSMTPGroup{r: r}, messagesWebPushGroup: &messagesWebPushGroup{r: r}},
 		cfpGroup:      &cfpGroup{r: r},
 		demoGroup:     &demoGroup{r: r},
 	}
@@ -4086,7 +4201,7 @@ type Serve struct {
 // them. The slice is a copy.
 func (c *Serve) Args() []string { return slices.Clone(c.args) }
 
-var keysServe = []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81}
+var keysServe = []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84}
 
 func newServe(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Serve {
 	r := &root{cur: s, w: w}
@@ -4103,7 +4218,7 @@ func newServe(s *engine.Snapshot[values], w *engine.Writer[values], args []strin
 		securityGroup: &securityGroup{r: r},
 		themeGroup:    &themeGroup{r: r},
 		i18nGroup:     &i18nGroup{r: r},
-		messagesGroup: &messagesGroup{r: r, messagesEmailGroup: &messagesEmailGroup{r: r}, messagesDirGroup: &messagesDirGroup{r: r}, messagesSMTPGroup: &messagesSMTPGroup{r: r}},
+		messagesGroup: &messagesGroup{r: r, messagesEmailGroup: &messagesEmailGroup{r: r}, messagesDirGroup: &messagesDirGroup{r: r}, messagesSMTPGroup: &messagesSMTPGroup{r: r}, messagesWebPushGroup: &messagesWebPushGroup{r: r}},
 		cfpGroup:      &cfpGroup{r: r},
 		r:             r,
 		args:          slices.Clone(args),
@@ -4219,7 +4334,7 @@ type Seed struct {
 // them. The slice is a copy.
 func (c *Seed) Args() []string { return slices.Clone(c.args) }
 
-var keysSeed = []int{0, 1, 5, 6, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 82, 83, 84}
+var keysSeed = []int{0, 1, 5, 6, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 85, 86, 87}
 
 func newSeed(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Seed {
 	r := &root{cur: s, w: w}
@@ -4231,7 +4346,7 @@ func newSeed(s *engine.Snapshot[values], w *engine.Writer[values], args []string
 		storageGroup:  &storageGroup{r: r},
 		dbGroup:       &dbGroup{r: r},
 		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}, authPasskeyGroup: &authPasskeyGroup{r: r}, authOIDCGroup: &authOIDCGroup{r: r}},
-		messagesGroup: &messagesGroup{r: r, messagesEmailGroup: &messagesEmailGroup{r: r}, messagesDirGroup: &messagesDirGroup{r: r}, messagesSMTPGroup: &messagesSMTPGroup{r: r}},
+		messagesGroup: &messagesGroup{r: r, messagesEmailGroup: &messagesEmailGroup{r: r}, messagesDirGroup: &messagesDirGroup{r: r}, messagesSMTPGroup: &messagesSMTPGroup{r: r}, messagesWebPushGroup: &messagesWebPushGroup{r: r}},
 		demoGroup:     &demoGroup{r: r},
 		r:             r,
 		args:          slices.Clone(args),

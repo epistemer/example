@@ -910,6 +910,34 @@
             }
           },
           "type": "object"
+        },
+        "webpush": {
+          "additionalProperties": false,
+          "description": "Web Push VAPID delivery",
+          "properties": {
+            "subscriber": {
+              "description": "VAPID contact URI (mailto: or https:)",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "vapid_private_key": {
+              "description": "VAPID P-256 private key, base64url-encoded",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "vapid_public_key": {
+              "description": "VAPID P-256 public key, base64url-encoded",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
         }
       },
       "type": "object"

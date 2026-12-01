@@ -270,6 +270,16 @@ SMTP email transport.
 | `messages.smtp.tls` | SMTP transport encryption mode. | one of `starttls`, `implicit`, `none` | `starttls` | `CONFAB_MESSAGES_SMTP_TLS` | `--messages-smtp-tls` | Serve, Seed |
 | `messages.smtp.timeout` | Per-connection SMTP timeout. | duration | `10s` | `CONFAB_MESSAGES_SMTP_TIMEOUT` | `--messages-smtp-timeout` | Serve, Seed |
 
+## `messages.webpush`
+
+Web Push VAPID delivery.
+
+| Key | Description | Type | Default | Env | Flag | Used by |
+|-----|-------------|------|---------|-----|------|---------|
+| `messages.webpush.vapid_public_key` | VAPID P-256 public key, base64url-encoded. Required. | string |  | `CONFAB_MESSAGES_WEBPUSH_VAPID_PUBLIC_KEY` | `--messages-webpush-vapid-public-key` | Serve, Seed |
+| `messages.webpush.vapid_private_key` | VAPID P-256 private key, base64url-encoded. Required. | secret |  | `CONFAB_MESSAGES_WEBPUSH_VAPID_PRIVATE_KEY` or `CONFAB_MESSAGES_WEBPUSH_VAPID_PRIVATE_KEY_FILE` |  | Serve, Seed |
+| `messages.webpush.subscriber` | VAPID contact URI (mailto: or https:). Required. | string |  | `CONFAB_MESSAGES_WEBPUSH_SUBSCRIBER` | `--messages-webpush-subscriber` | Serve, Seed |
+
 ## `cfp`
 
 Call for papers.

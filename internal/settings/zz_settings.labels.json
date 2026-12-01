@@ -681,6 +681,30 @@
       "var": "L10nMessagesSMTPTimeout"
     },
     {
+      "key": "settings.messages.webpush",
+      "path": "messages.webpush",
+      "text": "Web Push VAPID delivery",
+      "var": "L10nMessagesWebPush"
+    },
+    {
+      "key": "settings.messages.webpush.vapid_public_key",
+      "path": "messages.webpush.vapid_public_key",
+      "text": "VAPID P-256 public key, base64url-encoded",
+      "var": "L10nMessagesWebPushVAPIDPublicKey"
+    },
+    {
+      "key": "settings.messages.webpush.vapid_private_key",
+      "path": "messages.webpush.vapid_private_key",
+      "text": "VAPID P-256 private key, base64url-encoded",
+      "var": "L10nMessagesWebPushVAPIDPrivateKey"
+    },
+    {
+      "key": "settings.messages.webpush.subscriber",
+      "path": "messages.webpush.subscriber",
+      "text": "VAPID contact URI (mailto: or https:)",
+      "var": "L10nMessagesWebPushSubscriber"
+    },
+    {
       "key": "settings.cfp",
       "path": "cfp",
       "text": "Call for papers",

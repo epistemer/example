@@ -1092,6 +1092,42 @@
       "path": "table.reminder.created_at",
       "text": "Created At",
       "var": "L10nReminder_CreatedAt"
+    },
+    {
+      "key": "table.push_subscription",
+      "path": "table.push_subscription",
+      "text": "Push subscription",
+      "var": "L10nPushSubscription"
+    },
+    {
+      "key": "table.push_subscription.PushSubscription_Id",
+      "path": "table.push_subscription.id",
+      "text": "Id",
+      "var": "L10nPushSubscription_Id"
+    },
+    {
+      "key": "table.push_subscription.PushSubscription_UserId",
+      "path": "table.push_subscription.user_id",
+      "text": "User Id",
+      "var": "L10nPushSubscription_UserId"
+    },
+    {
+      "key": "table.push_subscription.PushSubscription_Endpoint",
+      "path": "table.push_subscription.endpoint",
+      "text": "Endpoint",
+      "var": "L10nPushSubscription_Endpoint"
+    },
+    {
+      "key": "table.push_subscription.PushSubscription_Subscription",
+      "path": "table.push_subscription.subscription",
+      "text": "Subscription",
+      "var": "L10nPushSubscription_Subscription"
+    },
+    {
+      "key": "table.push_subscription.PushSubscription_CreatedAt",
+      "path": "table.push_subscription.created_at",
+      "text": "Created At",
+      "var": "L10nPushSubscription_CreatedAt"
     }
   ],
   "package": {

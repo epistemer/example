@@ -173,25 +173,6 @@ func speakerActions(ctx context.Context, s models.SpeakerView) []actions.Item {
 	)
 }
 
-// Speakers is the listing.Labeler of a speaker id: the remote select on
-// the talk form and the talks table's speaker filter name the speaker.
-type speakerLabels struct{ s *confab.Store }
-
-func (l speakerLabels) LabelOf(ctx context.Context, id string) (string, bool, error) {
-	n, err := strconv.ParseInt(id, 10, 64)
-	if err != nil {
-		return "", false, nil
-	}
-	sp, err := l.s.Speaker(ctx, ids.SpeakerID(n))
-	if errors.Is(err, confab.ErrNotFound) {
-		return "", false, nil
-	}
-	if err != nil {
-		return "", false, err
-	}
-	return sp.Name, true, nil
-}
-
 //h:key speakers
 //h:method GET
 //h:path /speakers
@@ -222,17 +203,7 @@ func (h *H) Speakers(w http.ResponseWriter, r *http.Request) error {
 //h:perm talks.manage Manage talks
 //h:desc Find a speaker
 func (h *H) SpeakersSearch(w http.ResponseWriter, r *http.Request) error {
-	rows, err := h.Store.SearchSpeakers(r.Context(), models.SearchSpeakersParams{
-		Q: r.URL.Query().Get("q"), Lim: components.SuggestionLimit + 1,
-	})
-	if err != nil {
-		return err
-	}
-	out := make([]components.Suggestion, len(rows))
-	for i, s := range rows {
-		out[i] = components.Suggestion{Value: strconv.FormatInt(s.ID, 10), Label: i18n.Static(s.Name + " <" + s.Email + ">")}
-	}
-	return render(w, r, http.StatusOK, components.Suggestions(out...))
+	return h.speakerSource().Serve(w, r)
 }
 
 //h:key speakers.new
