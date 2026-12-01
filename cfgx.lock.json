@@ -105,7 +105,7 @@
         {
           "default": "http://localhost:8080",
           "desc": "Address people reach the app at",
-          "kind": "string",
+          "kind": "url",
           "name": "public_url"
         },
         {
@@ -131,6 +131,26 @@
           "desc": "Directory of uploaded files",
           "kind": "path",
           "name": "files"
+        },
+        {
+          "checks": [
+            {
+              "args": [
+                "1048576"
+              ],
+              "kind": "min"
+            },
+            {
+              "args": [
+                "104857600"
+              ],
+              "kind": "max"
+            }
+          ],
+          "default": "20971520",
+          "desc": "Largest slide file a speaker may attach",
+          "kind": "bytesize",
+          "name": "max_slide_size"
         }
       ],
       "name": "storage"
@@ -1301,6 +1321,17 @@
   ],
   "labels": true,
   "name": "confab",
+  "rules": [
+    {
+      "group": "photos",
+      "keys": [
+        "photos.endpoint",
+        "photos.access_key",
+        "photos.secret_key"
+      ],
+      "kind": "AllOrNone"
+    }
+  ],
   "searchPaths": [
     "."
   ],

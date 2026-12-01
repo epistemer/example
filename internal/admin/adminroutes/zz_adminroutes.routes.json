@@ -433,6 +433,31 @@
       "permission": "translations.manage"
     },
     {
+      "key": "translations.prune",
+      "method": "POST",
+      "pattern": "/translations/{locale}/prune",
+      "name": "TranslationsPrune",
+      "var": "L10nTranslationsPrune",
+      "text": "Remove the translations of keys the code no longer has",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [
+        {
+          "name": "locale",
+          "go": "locale",
+          "var": "L10nTranslationsPruneLocale",
+          "type": "ids.Locale",
+          "import": "github.com/epistemer/example/internal/ids",
+          "parse": "text",
+          "kind": "segment",
+          "label": "Language",
+          "alias": "ids"
+        }
+      ],
+      "permission": "translations.manage"
+    },
+    {
       "key": "translations.edit",
       "method": "GET",
       "pattern": "/translations/{locale}/keys/{key...}",

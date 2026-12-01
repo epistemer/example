@@ -23,7 +23,7 @@ var Log = dsl.Group("log", "Logging",
 
 var Server = dsl.Group("server", "HTTP server",
 	dsl.String("addr", "Address to listen on").Default("localhost:8080"),
-	dsl.String("public_url", "Address people reach the app at").Default("http://localhost:8080"),
+	dsl.URL("public_url", "Address people reach the app at").Default("http://localhost:8080"),
 	dsl.Duration("shutdown_timeout", "How long to wait for requests to finish when stopping").Default(10*time.Second),
 )
 
@@ -32,17 +32,26 @@ var bolt = dsl.Path("bolt", "Store file: settings, translations and sign-ins").D
 var Storage = dsl.Group("storage", "Storage",
 	bolt,
 	dsl.Path("files", "Directory of uploaded files").Default("files"),
+	dsl.ByteSize("max_slide_size", "Largest slide file a speaker may attach").Default(20<<20).Range(1<<20, 100<<20),
 )
 
 // Photos is where speaker photos live: on disk when endpoint is empty, else
 // in an S3-compatible bucket (path-style, so MinIO and the like work).
+var (
+	photoEndpoint  = dsl.String("endpoint", "S3-compatible endpoint, such as https://s3.example.org; empty keeps photos on disk")
+	photoAccessKey = dsl.String("access_key", "Access key id")
+	photoSecretKey = dsl.Secret("secret_key", "Secret access key")
+)
+
+// The three belong together: a bucket without its keys, or keys without a
+// bucket, is a mistake worth refusing when the program starts.
 var Photos = dsl.Group("photos", "Speaker photo store",
-	dsl.String("endpoint", "S3-compatible endpoint, such as https://s3.example.org; empty keeps photos on disk"),
+	photoEndpoint,
 	dsl.String("bucket", "Bucket name").Default("confab-photos"),
 	dsl.String("region", "Region the requests are signed for").Default("us-east-1"),
-	dsl.String("access_key", "Access key id"),
-	dsl.Secret("secret_key", "Secret access key"),
-)
+	photoAccessKey,
+	photoSecretKey,
+).Rules(dsl.AllOrNone(photoEndpoint, photoAccessKey, photoSecretKey))
 
 var DB = dsl.Group("db", "Database",
 	dsl.Secret("url", "PostgreSQL connection URL").Required(),

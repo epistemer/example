@@ -29,7 +29,10 @@ import (
 var (
 	ErrKeyInvalid = errors.Key("errors.confab.key_invalid", "the API key is wrong or was revoked", errors.Unauthenticated)
 	ErrKeyScope   = errors.Key("errors.confab.key_scope", "choose at least one permission", errors.Invalid)
-	b32           = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPadding(base32.NoPadding)
+	// ErrKeyUnavailable is a store that couldn't answer: a 503 a partner's
+	// client retries, not a 401 that tells it to give up.
+	ErrKeyUnavailable = errors.Key("errors.confab.key_unavailable", "API keys can't be checked right now: try again shortly", errors.Unavailable)
+	b32               = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPadding(base32.NoPadding)
 )
 
 // NewAPIKey creates a key and returns it, once: the store keeps no way to
@@ -97,7 +100,7 @@ func (s *Store) VerifyAPIKey(ctx context.Context, key string) (models.ApiKey, er
 		return models.ApiKey{}, ErrKeyInvalid
 	}
 	if err != nil {
-		return models.ApiKey{}, err
+		return models.ApiKey{}, ErrKeyUnavailable.Wrap(err)
 	}
 	sum := sha256.Sum256([]byte(secret))
 	if subtle.ConstantTimeCompare(sum[:], k.SecretHash) != 1 || k.RevokedAt != nil {

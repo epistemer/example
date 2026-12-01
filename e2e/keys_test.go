@@ -149,4 +149,20 @@ func TestAPIKeys(t *testing.T) {
 			t.Errorf("a revoked key: %d, want 401", got)
 		}
 	})
+
+	// Guessing is slowed: after ten wrong keys a client is refused with 429,
+	// even for a key that would be right. (Last, because it refuses this
+	// client for a minute.)
+	t.Run("too many wrong keys", func(t *testing.T) {
+		var got int
+		for i := 0; i < 14; i++ {
+			got = call(t, "GET", api+"/talks", "cfk_nosuchkey_secret")
+			if got == http.StatusTooManyRequests {
+				break
+			}
+		}
+		if got != http.StatusTooManyRequests {
+			t.Errorf("fourteen wrong keys: last answer %d, want 429", got)
+		}
+	})
 }

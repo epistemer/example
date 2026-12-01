@@ -1024,6 +1024,7 @@
         "public_url": {
           "default": "http://localhost:8080",
           "description": "Address people reach the app at",
+          "format": "uri",
           "type": [
             "string",
             "null"
@@ -1067,6 +1068,23 @@
             "string",
             "null"
           ]
+        },
+        "max_slide_size": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "pattern": "^\\s*[0-9]+\\s*([bB]|[kKmMgGtTpP][iI]?[bB])?\\s*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "20MiB",
+          "description": "Largest slide file a speaker may attach"
         }
       },
       "type": "object"

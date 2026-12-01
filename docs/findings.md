@@ -1342,3 +1342,42 @@ authenticator app, recovery codes) are stronger than a text, and a fake SMS
 transport would test the plumbing without any behaviour a person could have
 an opinion about. Left unused on purpose: the measure should count it as a
 feature Confab shouldn't use, not a gap.
+
+### Built, part 2 (closed)
+
+- **cfgx kinds the schema hadn't used**, each a setting a deployment really
+  has: `server.public_url` is a URL (the getter is a `*url.URL`, and a value
+  without a scheme is refused at start); `storage.max_slide_size` is a byte
+  size (`20MiB`, with a range, read by the talk form's file rule); and the
+  photo store's endpoint and its two keys are a cross-key rule,
+  `AllOrNone`. `TestSettingsRules` runs `confab config validate` over eight
+  cases. A list kind (`Strings`, `Ints`) and a `Location` weren't added: no
+  Confab behaviour asked for one, and a setting made up for the measure would
+  be a feature nobody uses.
+- **errors' RateLimited and Unavailable kinds**: the API key guard counts the
+  wrong keys a client presents (ten a minute) and answers the next with
+  `ErrKeyRateLimited` (kind `RateLimited`, a 429 with the seconds to wait),
+  and a database that can't answer is `ErrKeyUnavailable` (kind `Unavailable`,
+  a 503 a partner's client retries) rather than a bare 500.
+  `TestFailureLimiter`, `TestKeyErrorKinds` and the e2e subtest
+  "too many wrong keys".
+- **i18n's Orphans and Prune**: the translations page says when texts have
+  gone from the app and offers to remove their translations. The POST is a
+  step-up action (it drops every language's text for them), and the toast says
+  how many went. `TestPruneNeedsAFreshProof`.
+
+### F80 — a flash isn't shown to a page loaded by `fetch(..., {redirect: 'manual'})` (observation; handlers/middleware)
+
+Writing the prune test, a `fetch` that posted with a manual redirect and a
+navigation after it showed no toast, while the same POST made by a submitted
+form did. A form is how a person does it, so the test submits one; nothing
+needs fixing, but a test that posts by `fetch` and then looks for a flash
+should not expect it to appear.
+
+### Left unused on purpose
+
+These are in the measure's "unused" lists and would be contrived here: auth's
+SMS second factor (F79), htmz's embed (ui serves it), `ui/icons`' other 2,549
+icons, cfgx's file-valued and location keys, errors' `Def` values and
+`Internal` kind, i18n's `DeleteLocale` (a conference app doesn't retire a
+language), and the kernel's providers, which ui's components use for it.

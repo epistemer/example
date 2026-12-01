@@ -92,6 +92,12 @@
       "var": "L10nStorageFiles"
     },
     {
+      "key": "settings.storage.max_slide_size",
+      "path": "storage.max_slide_size",
+      "text": "Largest slide file a speaker may attach",
+      "var": "L10nStorageMaxSlideSize"
+    },
+    {
       "key": "settings.photos",
       "path": "photos",
       "text": "Speaker photo store",

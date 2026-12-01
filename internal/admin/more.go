@@ -9,6 +9,7 @@ import (
 
 	"github.com/epistemer/cfgx"
 	"github.com/epistemer/errors"
+	"github.com/epistemer/handlers/middleware"
 	"github.com/epistemer/i18n"
 	"github.com/epistemer/models/column"
 	"github.com/epistemer/models/listing"
@@ -45,6 +46,10 @@ var (
 	L10nTransReset    = i18n.Key("page.translations.reset", "Back to the English")
 	L10nResetQ        = i18n.Key("page.translations.reset_question", "Drop this translation?")
 	L10nLanguage      = i18n.Key("page.translations.language", "Language")
+	L10nOrphans       = i18n.Key("page.translations.orphans", "Some texts are no longer in the app: their translations stay until you remove them.")
+	L10nPrune         = i18n.Key("page.translations.prune", "Remove them")
+	L10nPruneQ        = i18n.Key("page.translations.prune_question", "Remove the translations of texts the app no longer has, in every language?")
+	L10nPruned        = i18n.Key("page.translations.pruned", "Texts removed: %d.")
 )
 
 //h:key dashboard
@@ -414,7 +419,31 @@ func (h *H) Translations(w http.ResponseWriter, r *http.Request, locale ids.Loca
 	if tables.Targeted(r, TranslationsTable) {
 		return render(w, r, status, TranslationsView.Page(v))
 	}
-	return h.page(w, r, status, adminroutes.L10nTranslations, translationsPage(h.Tr.Locales(), l, TranslationsView.Page(v)))
+	orphans, err := h.Tr.Orphans()
+	if err != nil {
+		return err
+	}
+	return h.page(w, r, status, adminroutes.L10nTranslations, translationsPage(h.Tr.Locales(), l, TranslationsView.Page(v), len(orphans), locale))
+}
+
+//h:key translations.prune
+//h:method POST
+//h:path /translations/{locale}/prune
+//h:perm translations.manage Edit translations
+//h:param locale label Language
+//h:desc Remove the translations of keys the code no longer has
+func (h *H) TranslationsPrune(w http.ResponseWriter, r *http.Request, locale ids.Locale) error {
+	// Prune drops every translation of a key gone from the code, in every
+	// language: as dangerous as deleting an event, so it asks for a fresh proof.
+	if stale, err := h.requireFresh(w, r, adminroutes.Translations(locale).URL()); stale || err != nil {
+		return err
+	}
+	removed, err := h.Tr.Prune()
+	if err != nil {
+		return err
+	}
+	h.Flash.Add(r.Context(), middleware.LevelSuccess, L10nPruned, len(removed))
+	return middleware.Redirect(w, r, adminroutes.Translations(locale))
 }
 
 // TranslationForm edits one key in one locale.

@@ -36,6 +36,10 @@ storage:
   # Env CONFAB_STORAGE_FILES, flag --storage-files. Used by Serve, Seed.
   # files: "files"
 
+  # Largest slide file a speaker may attach.
+  # Env CONFAB_STORAGE_MAX_SLIDE_SIZE, flag --storage-max-slide-size. Used by Serve, Seed.
+  # max_slide_size: "20MiB"
+
 # Speaker photo store
 photos:
   # S3-compatible endpoint, such as https://s3.example.org; empty keeps photos on disk.
