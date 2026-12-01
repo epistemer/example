@@ -2,11 +2,14 @@ package admin
 
 import (
 	"github.com/epistemer/i18n"
+	"github.com/epistemer/ui"
+	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/elements"
 	"github.com/epistemer/ui/layout"
 
 	"github.com/epistemer/example/internal/admin/adminroutes"
 	"github.com/epistemer/example/internal/ids"
+	"github.com/epistemer/example/internal/models"
 )
 
 templ speakersPage(table templ.Component) {
@@ -52,4 +55,45 @@ templ importPage(f *ImportForm, people, photos int) {
 			{ L10nImport.T(ctx) }
 		}
 	</form>
+}
+
+// speakerProfilePage is the detail page: a header, tabs (each its own
+// route), and the current tab's content. The talks tab embeds a table, which
+// is its own handler: its search, filters, sort and pager swap only the
+// results, and the URL stays the tab's.
+templ speakerProfilePage(s models.Speaker, tab string, table templ.Component) {
+	{{ id := ids.SpeakerID(s.ID) }}
+	@layout.PageHeader(i18n.Static(s.Name)).Breadcrumbs(layout.Crumb{Href: adminroutes.Speakers(), Text: adminroutes.L10nSpeakers}, layout.Crumb{Text: i18n.Static(s.Name)}) {
+		@elements.Button().Variant(elements.Outline).Href(adminroutes.SpeakersEdit(id)) {
+			{ L10nEdit.T(ctx) }
+		}
+	}
+	@components.Tabs(L10nProfileTabs) {
+		@components.Tab(adminroutes.SpeakersProfile(id)).Current(tab == "overview") {
+			{ L10nOverview.T(ctx) }
+		}
+		@components.Tab(adminroutes.SpeakersTalks(id)).Current(tab == "talks") {
+			{ L10nSpeakerTalk.T(ctx) }
+		}
+	}
+	if tab == "talks" {
+		@table
+	} else {
+		@components.DetailList() {
+			@components.DetailRow(models.L10nSpeaker_Email) {
+				@elements.Text(i18n.Static(s.Email))
+			}
+			@components.DetailRow(models.L10nSpeaker_Country) {
+				@elements.Text(i18n.Static(s.Country))
+			}
+			@components.DetailRow(models.L10nSpeaker_Website) {
+				if s.Website != nil {
+					@elements.Link(ui.URL(*s.Website), i18n.Static(*s.Website))
+				}
+			}
+			@components.DetailRow(models.L10nSpeaker_Bio) {
+				@elements.Text(i18n.Static(s.Bio))
+			}
+		}
+	}
 }

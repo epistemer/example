@@ -660,3 +660,23 @@ after it, untracked files included.
 output is outside genx, so `genx check` doesn't cover it; or genx checking a
 producer without a `check` command by running it on a scratch copy and
 comparing.
+
+### The detail page with tabs and an embedded table (I2) — closed 2026-12-01
+
+A speaker's profile (`/speakers/{id}/profile`, `internal/admin/profile.go`):
+`components.Tabs` of two routes, Overview (a `DetailList`) and Talks (an
+embedded table of that speaker's talks). The table is the talks table
+without its speaker column and row actions, and its handler wraps the
+table's `Source` in a filter the person can't remove (`speakerScoped`), so
+`tables.Targeted` answers just the results and the tabs stay. The speakers
+and talks tables now link names to the profile. `TestSpeakerProfile` opens
+it, follows the tab and searches the embedded table.
+
+- **F37 again.** Linking the two new routes from the template in the edit
+  that declares them stopped `handlers gen` ("generate the route before
+  linking to it"), so the links came out, `make generate` ran, and the links
+  went back. The second time it cost a stage; F37's ask stands.
+- No new finding in ui's tabs or tables: nothing in the embedded table
+  needed an id, a prefix or a workaround. A table's `Sort` column has to be
+  one of its sortable columns, and a mistake panics when the package loads,
+  which the browser test and the unit tests both saw at once.

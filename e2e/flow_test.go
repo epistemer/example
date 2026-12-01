@@ -97,3 +97,56 @@ func TestOrganiserFlow(t *testing.T) {
 		}
 	})
 }
+
+// TestSpeakerProfile covers the detail page (neozp roadmap I2): tabs, each
+// its own route, and a table embedded in one of them whose search swaps only
+// its results.
+func TestSpeakerProfile(t *testing.T) {
+	a := start(t)
+	ctx := browser(t)
+	signIn(t, ctx, a)
+
+	if err := chromedp.Do(ctx, chromedp.Navigate(a.URL+"/admin/speakers"), chromedp.WaitVisible(`a.ui-link[href$="/profile"]`)); err != nil {
+		t.Fatal(err)
+	}
+	// The name links to the profile, which opens on the overview.
+	if err := chromedp.Do(ctx, chromedp.Click(`a.ui-link[href$="/profile"]`)); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctx, `location.pathname.endsWith('/profile')`)
+	waitFor(t, ctx, `!!document.querySelector('.ui-detail-list, dl')`)
+	s := text(t, ctx)
+	for _, want := range []string{"Overview", "Email", "Country", "Biography"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("the overview lacks %q:\n%s", want, s)
+		}
+	}
+
+	// The Talks tab is the same page with a table of this speaker's talks.
+	if err := chromedp.Do(ctx, chromedp.Click(`a[href$="/talks"][role=tab], .ui-tabs a[href$="/talks"]`)); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctx, `location.pathname.endsWith('/talks') && !!document.querySelector('#speaker-talks-results, [id^=speaker-talks-row-]')`)
+	rows, err := chromedp.Run(ctx, chromedp.Evaluate[int](`document.querySelectorAll('[id^=speaker-talks-row-]').length`))
+	if err != nil || rows == 0 {
+		t.Fatalf("no talks in the embedded table (%d rows): %v\n%s", rows, err, text(t, ctx))
+	}
+	// Every row is this speaker's: the first talk's speaker isn't offered.
+	if strings.Contains(text(t, ctx), "Speaker Name") {
+		t.Error("the embedded table still has a speaker column")
+	}
+
+	// Searching swaps the results and keeps the tab's URL and tabs.
+	before := rows
+	set(t, ctx, `#speaker-talks input[name=q]`, "zzzz-no-such-talk")
+	if err := chromedp.Do(ctx, chromedp.Click(`#speaker-talks-search`)); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctx, `document.querySelectorAll('[id^=speaker-talks-row-]').length === 0`)
+	if before == 0 {
+		t.Fatal("unreachable")
+	}
+	if got := text(t, ctx); !strings.Contains(got, "Overview") {
+		t.Errorf("the tabs went with the swap:\n%s", got)
+	}
+}

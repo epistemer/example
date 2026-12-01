@@ -44,6 +44,10 @@ var (
 	L10nTranslationsResetLocale = i18n.Key("route_param.translations.reset.locale", "Language")
 	L10nTranslationsResetKey    = i18n.Key("route_param.translations.reset.key", "Key")
 	L10nLocale                  = i18n.Key("route.locale", "Change the language")
+	L10nSpeakersProfile         = i18n.Key("route.speakers.profile", "A speaker's profile")
+	L10nSpeakersProfileId       = i18n.Key("route_param.speakers.profile.id", "Speaker number")
+	L10nSpeakersTalks           = i18n.Key("route.speakers.talks", "A speaker's talks")
+	L10nSpeakersTalksId         = i18n.Key("route_param.speakers.talks.id", "Speaker number")
 	L10nSignIn                  = i18n.Key("route.sign_in", "Sign in")
 	L10nSignInPassword          = i18n.Key("route.sign_in.password", "Check a password")
 	L10nSignInCode              = i18n.Key("route.sign_in.code", "Enter the emailed code")
@@ -122,6 +126,10 @@ var l10n = map[string]i18n.TKer{
 	"route_param.translations.reset.locale": L10nTranslationsResetLocale,
 	"route_param.translations.reset.key":    L10nTranslationsResetKey,
 	"route.locale":                          L10nLocale,
+	"route.speakers.profile":                L10nSpeakersProfile,
+	"route_param.speakers.profile.id":       L10nSpeakersProfileId,
+	"route.speakers.talks":                  L10nSpeakersTalks,
+	"route_param.speakers.talks.id":         L10nSpeakersTalksId,
 	"route.sign_in":                         L10nSignIn,
 	"route.sign_in.password":                L10nSignInPassword,
 	"route.sign_in.code":                    L10nSignInCode,

@@ -127,7 +127,7 @@ func (f *SpeakerForm) fail(err error) {
 var sc = models.SpeakerViewColumns
 
 var SpeakersTable = tables.New("speakers", sc.ID,
-	tables.Col(sc.Name).Searchable().Sortable().Link(func(s models.SpeakerView) ui.Link { return adminroutes.SpeakersEdit(ids.SpeakerID(s.ID)) }),
+	tables.Col(sc.Name).Searchable().Sortable().Link(func(s models.SpeakerView) ui.Link { return adminroutes.SpeakersProfile(ids.SpeakerID(s.ID)) }),
 	tables.Col(sc.Email).Searchable(),
 	tables.Col(sc.Country).Filter().Sortable(),
 	tables.Col(sc.Website).Link(func(s models.SpeakerView) ui.Link { return ui.URL(deref(s.Website)) }),
