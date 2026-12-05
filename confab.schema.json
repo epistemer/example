@@ -571,11 +571,19 @@
           ]
         },
         "closes_at": {
-          "description": "When the call for papers closes by itself (empty: never)",
-          "type": [
-            "string",
-            "null"
-          ]
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "const": ""
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When the call for papers closes by itself (empty: never)"
         },
         "default_duration": {
           "anyOf": [
@@ -916,21 +924,21 @@
           "description": "Web Push VAPID delivery",
           "properties": {
             "subscriber": {
-              "description": "VAPID contact URI (mailto: or https:)",
+              "description": "VAPID contact URI (mailto: or https:); required by the command that sends push",
               "type": [
                 "string",
                 "null"
               ]
             },
             "vapid_private_key": {
-              "description": "VAPID P-256 private key, base64url-encoded",
+              "description": "VAPID P-256 private key, base64url-encoded; required by the command that sends push",
               "type": [
                 "string",
                 "null"
               ]
             },
             "vapid_public_key": {
-              "description": "VAPID P-256 public key, base64url-encoded",
+              "description": "VAPID P-256 public key, base64url-encoded; required by the command that sends push",
               "type": [
                 "string",
                 "null"

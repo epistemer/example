@@ -23,7 +23,8 @@ type Listings interface {
 var _ Listings = (*Queries)(nil)
 
 // ListEventView returns the rows of event_view
-// that src selects, and how many rows its search and filters match.
+// that src selects, and how many rows its search and filters match (-1 when
+// the query sets NoTotal).
 func (q *Queries) ListEventView(ctx context.Context, src listing.Source) ([]EventView, int64, error) {
 	lq := src.ListingQuery()
 	rowsSQL, countSQL, args, err := listing.Build(lq, "event_view", []string{
@@ -75,6 +76,10 @@ func (q *Queries) ListEventView(ctx context.Context, src listing.Source) ([]Even
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
+	// A query that doesn't want the total gets -1 (A6).
+	if lq.NoTotal {
+		return items, -1, nil
+	}
 	// The rows tell the total when they end the listing.
 	n := len(items)
 	if (lq.Limit == 0 || n < lq.Limit) && (lq.Offset == 0 || n > 0) {
@@ -91,7 +96,8 @@ func (q *Queries) ListEventView(ctx context.Context, src listing.Source) ([]Even
 }
 
 // ListSpeakerView returns the rows of speaker_view
-// that src selects, and how many rows its search and filters match.
+// that src selects, and how many rows its search and filters match (-1 when
+// the query sets NoTotal).
 func (q *Queries) ListSpeakerView(ctx context.Context, src listing.Source) ([]SpeakerView, int64, error) {
 	lq := src.ListingQuery()
 	rowsSQL, countSQL, args, err := listing.Build(lq, "speaker_view", []string{
@@ -131,6 +137,10 @@ func (q *Queries) ListSpeakerView(ctx context.Context, src listing.Source) ([]Sp
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
+	// A query that doesn't want the total gets -1 (A6).
+	if lq.NoTotal {
+		return items, -1, nil
+	}
 	// The rows tell the total when they end the listing.
 	n := len(items)
 	if (lq.Limit == 0 || n < lq.Limit) && (lq.Offset == 0 || n > 0) {
@@ -147,7 +157,8 @@ func (q *Queries) ListSpeakerView(ctx context.Context, src listing.Source) ([]Sp
 }
 
 // ListTalkView returns the rows of talk_view
-// that src selects, and how many rows its search and filters match.
+// that src selects, and how many rows its search and filters match (-1 when
+// the query sets NoTotal).
 func (q *Queries) ListTalkView(ctx context.Context, src listing.Source) ([]TalkView, int64, error) {
 	lq := src.ListingQuery()
 	rowsSQL, countSQL, args, err := listing.Build(lq, "talk_view", []string{
@@ -199,6 +210,10 @@ func (q *Queries) ListTalkView(ctx context.Context, src listing.Source) ([]TalkV
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
+	// A query that doesn't want the total gets -1 (A6).
+	if lq.NoTotal {
+		return items, -1, nil
+	}
 	// The rows tell the total when they end the listing.
 	n := len(items)
 	if (lq.Limit == 0 || n < lq.Limit) && (lq.Offset == 0 || n > 0) {
@@ -215,7 +230,8 @@ func (q *Queries) ListTalkView(ctx context.Context, src listing.Source) ([]TalkV
 }
 
 // ListActivityView returns the rows of activity_view
-// that src selects, and how many rows its search and filters match.
+// that src selects, and how many rows its search and filters match (-1 when
+// the query sets NoTotal).
 func (q *Queries) ListActivityView(ctx context.Context, src listing.Source) ([]ActivityView, int64, error) {
 	lq := src.ListingQuery()
 	rowsSQL, countSQL, args, err := listing.Build(lq, "activity_view", []string{
@@ -257,6 +273,10 @@ func (q *Queries) ListActivityView(ctx context.Context, src listing.Source) ([]A
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
+	// A query that doesn't want the total gets -1 (A6).
+	if lq.NoTotal {
+		return items, -1, nil
+	}
 	// The rows tell the total when they end the listing.
 	n := len(items)
 	if (lq.Limit == 0 || n < lq.Limit) && (lq.Offset == 0 || n > 0) {
@@ -273,7 +293,8 @@ func (q *Queries) ListActivityView(ctx context.Context, src listing.Source) ([]A
 }
 
 // ListApiKeyView returns the rows of api_key_view
-// that src selects, and how many rows its search and filters match.
+// that src selects, and how many rows its search and filters match (-1 when
+// the query sets NoTotal).
 func (q *Queries) ListApiKeyView(ctx context.Context, src listing.Source) ([]ApiKeyView, int64, error) {
 	lq := src.ListingQuery()
 	rowsSQL, countSQL, args, err := listing.Build(lq, "api_key_view", []string{
@@ -314,6 +335,10 @@ func (q *Queries) ListApiKeyView(ctx context.Context, src listing.Source) ([]Api
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
+	}
+	// A query that doesn't want the total gets -1 (A6).
+	if lq.NoTotal {
+		return items, -1, nil
 	}
 	// The rows tell the total when they end the listing.
 	n := len(items)

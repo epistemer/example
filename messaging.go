@@ -22,7 +22,17 @@ type messagingConfig interface {
 	messages.Config
 	messages.OutboxConfig
 	wire.EmailConfig
-	webpush.Config
+}
+
+// pushTransport is the Web Push transport: only serve sends push, so only
+// serve asks for the VAPID keys (messages A6, F77): seed and the tests
+// open the outbox without them.
+func pushTransport(cfg webpush.Config) (messages.Option, error) {
+	push, err := webpush.New(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return messages.WithTransport(messages.Push, push), nil
 }
 
 // openMessages opens the outbox, its own bbolt file (messages.outbox), so a
@@ -45,13 +55,8 @@ func openMessages(cfg messagingConfig, links authmessages.Links, locale authmess
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	push, err := webpush.New(cfg)
-	if err != nil {
-		return nil, nil, nil, err
-	}
 	m, err = messages.New(db, cfg, tr, append([]messages.Option{
 		messages.WithTransport(messages.Email, email),
-		messages.WithTransport(messages.Push, push),
 		messages.WithLogger(log),
 	}, opts...)...)
 	if err != nil {

@@ -383,18 +383,16 @@ messages:
 
   # Web Push VAPID delivery
   webpush:
-    # VAPID P-256 public key, base64url-encoded.
-    # Required.
+    # VAPID P-256 public key, base64url-encoded; required by the command that sends push.
     # Env CONFAB_MESSAGES_WEBPUSH_VAPID_PUBLIC_KEY, flag --messages-webpush-vapid-public-key. Used by Serve, Seed.
     # vapid_public_key:
 
-    # VAPID P-256 private key, base64url-encoded.
-    # Required. Secret: set it in the environment, not here.
+    # VAPID P-256 private key, base64url-encoded; required by the command that sends push.
+    # Secret: set it in the environment, not here.
     # Env CONFAB_MESSAGES_WEBPUSH_VAPID_PRIVATE_KEY or CONFAB_MESSAGES_WEBPUSH_VAPID_PRIVATE_KEY_FILE. Used by Serve, Seed.
     # vapid_private_key:
 
-    # VAPID contact URI (mailto: or https:).
-    # Required.
+    # VAPID contact URI (mailto: or https:); required by the command that sends push.
     # Env CONFAB_MESSAGES_WEBPUSH_SUBSCRIBER, flag --messages-webpush-subscriber. Used by Serve, Seed.
     # subscriber:
 
