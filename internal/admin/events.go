@@ -340,7 +340,7 @@ func (h *H) EventsCreate(w http.ResponseWriter, r *http.Request) error {
 		f.fail(err)
 		return h.page(w, r, http.StatusUnprocessableEntity, L10nNewEvent, eventFormPage(f, 0))
 	}
-	return components.Reply(w, r).Toast(L10nCreated).Go(adminroutes.EventsEdit(id))
+	return components.Reply(w, r).Success(L10nCreated).Go(adminroutes.EventsEdit(id))
 }
 
 //h:key events.edit
@@ -381,7 +381,7 @@ func (h *H) EventsUpdate(w http.ResponseWriter, r *http.Request, id ids.EventID)
 		f.fail(err)
 		return h.page(w, r, http.StatusUnprocessableEntity, i18n.Static(f.Name.Value()), eventFormPage(f, id))
 	}
-	return components.Reply(w, r).Toast(L10nSaved).Go(adminroutes.EventsEdit(id))
+	return components.Reply(w, r).Success(L10nSaved).Go(adminroutes.EventsEdit(id))
 }
 
 //h:key events.status
@@ -398,13 +398,13 @@ func (h *H) EventsStatus(w http.ResponseWriter, r *http.Request, id ids.EventID,
 	}
 	rows, _, err := h.Store.ListEventView(ctx, eventByID(id))
 	if err != nil || len(rows) == 0 {
-		return components.Reply(w, r).Toast(L10nSaved).Refresh(EventsTable.ID()).Else(adminroutes.Events())
+		return components.Reply(w, r).Success(L10nSaved).Refresh(EventsTable.ID()).Else(adminroutes.Events())
 	}
 	done := L10nPublished
 	if status == models.EventStatusArchived {
 		done = L10nArchived
 	}
-	return components.Reply(w, r).Toast(done).
+	return components.Reply(w, r).Success(done).
 		Replace(EventsTable.RowID(strconv.FormatInt(int64(id), 10)), EventsView.Row(rows[0])).
 		Else(adminroutes.Events())
 }
@@ -414,14 +414,10 @@ func (h *H) EventsStatus(w http.ResponseWriter, r *http.Request, id ids.EventID,
 //h:path /events/{id}
 //h:perm events.manage Manage events
 //h:param id label Event number
+//h:within 5m
 //h:desc Delete an event
 func (h *H) EventsDelete(w http.ResponseWriter, r *http.Request, id ids.EventID) error {
 	ctx := r.Context()
-	// A dangerous action: a second-factor proof from the last few minutes,
-	// else a step-up first (no //h: directive asks for auth.Within: F52).
-	if stale, err := h.requireFresh(w, r, adminroutes.Events().URL()); stale || err != nil {
-		return err
-	}
 	rows, _, err := h.Store.ListEventView(ctx, eventByID(id))
 	if err != nil {
 		return err
@@ -435,7 +431,7 @@ func (h *H) EventsDelete(w http.ResponseWriter, r *http.Request, id ids.EventID)
 	if err := h.Store.DeleteEvent(ctx, int64(id)); err != nil {
 		return err
 	}
-	return components.Reply(w, r).Toast(L10nDeleted).
+	return components.Reply(w, r).Success(L10nDeleted).
 		Remove(EventsTable.RowID(strconv.FormatInt(int64(id), 10))).Else(adminroutes.Events())
 }
 

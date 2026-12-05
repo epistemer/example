@@ -1,46 +1,48 @@
 package admin
 
 import (
-	"context"
 	"log/slog"
 	"net/http"
 	"slices"
-	"strconv"
 
 	"github.com/epistemer/auth"
 	"github.com/epistemer/auth/access"
+	"github.com/epistemer/auth/apikey"
 	"github.com/epistemer/errors"
 	"github.com/epistemer/handlers"
 	"github.com/epistemer/i18n"
-	"github.com/epistemer/models/listing"
 	"github.com/epistemer/models/option"
-	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/forms"
 	"github.com/epistemer/ui/forms/rule"
-	"github.com/epistemer/ui/icons"
-	"github.com/epistemer/ui/tables"
 
 	"github.com/epistemer/example/internal/admin/adminroutes"
 	"github.com/epistemer/example/internal/api/apiroutes"
-	"github.com/epistemer/example/internal/models"
+	"github.com/epistemer/example/internal/confab"
 )
 
 // Partner API keys (neozp roadmap I3, part C): staff create a key that
-// names the API permissions it may use, copy it once, and revoke it. The
-// guard on the JSON API (internal/api/keyguard.go) does the rest.
+// names the API permissions it may use, copy it once, and revoke it. The keys
+// are auth/apikey's, and the guard on the JSON API is handlers'
+// authguard.WithAPIKeys (F56, auth A33, handlers A13): Confab keeps only these
+// pages.
 
 var (
-	L10nKeyName    = i18n.Key("page.keys.name", "Name")
-	L10nKeyScopes  = i18n.Key("page.keys.scopes", "Permissions")
-	L10nKeyScopesH = i18n.Key("page.keys.scopes_help", "What the key may do on the JSON API. Never more than you may do yourself.")
-	L10nKeyCreate  = i18n.Key("page.keys.create", "Create a key")
-	L10nKeyCreated = i18n.Key("page.keys.created", "The key is shown once. Copy it now: Confab keeps only a hash.")
-	L10nKeyRevoke  = i18n.Key("page.keys.revoke", "Revoke")
-	L10nKeyRevokeQ = i18n.Key("page.keys.revoke_question", "Revoke this key? Requests that use it stop at once.")
-	L10nKeyRevoked = i18n.Key("page.keys.revoked", "The key was revoked.")
-	L10nKeyHeader  = i18n.Key("page.keys.header", "Send it in the %s header of every request.")
-	ErrKeyNotYours = errors.Key("errors.confab.key_not_yours", "you can't give a key a permission you don't hold", errors.Forbidden)
+	L10nKeyName      = i18n.Key("page.keys.name", "Name")
+	L10nKeyID        = i18n.Key("page.keys.id", "Key")
+	L10nKeyOwner     = i18n.Key("page.keys.owner", "Created by")
+	L10nKeyStatus    = i18n.Key("page.keys.status", "Status")
+	L10nKeyCreatedAt = i18n.Key("page.keys.created_at", "Created")
+	L10nKeyLastUsed  = i18n.Key("page.keys.last_used", "Last used")
+	L10nKeyScopes    = i18n.Key("page.keys.scopes", "Permissions")
+	L10nKeyScopesH   = i18n.Key("page.keys.scopes_help", "What the key may do on the JSON API. Never more than you may do yourself.")
+	L10nKeyCreate    = i18n.Key("page.keys.create", "Create a key")
+	L10nKeyCreated   = i18n.Key("page.keys.created", "The key is shown once. Copy it now: Confab keeps only a hash.")
+	L10nKeyRevoke    = i18n.Key("page.keys.revoke", "Revoke")
+	L10nKeyRevokeQ   = i18n.Key("page.keys.revoke_question", "Revoke this key? Requests that use it stop at once.")
+	L10nKeyRevoked   = i18n.Key("page.keys.revoked", "The key was revoked.")
+	L10nKeyHeader    = i18n.Key("page.keys.header", "Send it in the %s header of every request.")
+	ErrKeyNotYours   = errors.Key("errors.confab.key_not_yours", "you can't give a key a permission you don't hold", errors.Forbidden)
 )
 
 // KeyForm names a key and the permissions it may use.
@@ -83,63 +85,26 @@ func compareStrings(a, b string) int {
 	return 0
 }
 
-var kc = models.ApiKeyViewColumns
-
-var KeysTable = tables.New("api-keys", kc.ID,
-	tables.Col(kc.Name).Searchable().Sortable(),
-	tables.Col(kc.Prefix),
-	tables.Col(kc.Owner).Sortable(),
-	tables.Col(kc.Scopes),
-	tables.Col(kc.Status).Filter(),
-	tables.Col(kc.CreatedAt).Sortable(),
-	tables.Col(kc.LastUsedAt).Sortable(),
-).
-	Label(adminroutes.L10nApiKeys).
-	RowLabel(kc.Name).
-	Sort(kc.CreatedAt, tables.Desc).
-	Actions(keyActions)
-
-var KeysView = components.TableOf(KeysTable).Cell(kc.Status, statusBadge(func(k models.ApiKeyView) option.SelectOption {
-	return option.Static(k.Status, k.Status)
-}))
-
-var RevokeKey = actions.New(L10nKeyRevoke).Icon(icons.Trash()).Danger().Confirm(L10nKeyRevokeQ)
-
-func keyActions(ctx context.Context, k models.ApiKeyView) []actions.Item {
-	return actions.Resolve(ctx,
-		RevokeKey.To(adminroutes.ApiKeysRevoke(k.ID)).If(k.Status == "active"),
-	)
-}
-
+// keysPage lists every key, the newest first, beside the create form. A key
+// just made is shown once, in the one response that ever holds it.
 func (h *H) keysPage(w http.ResponseWriter, r *http.Request, status int, f *KeyForm, key string) error {
 	if key != "" {
-		// The only response that ever holds a key: no cache keeps it, and
-		// nothing below may drop it, since the key is gone for good once
-		// this page is: not the table's fragment, not a failed listing.
+		// No cache keeps it, and nothing below may drop it, since the key is
+		// gone for good once this page is.
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 	}
-	st := KeysTable.Bind(r)
-	v := st.Rejected()
-	if st.Valid() {
-		rows, total, err := h.Store.ListApiKeyView(r.Context(), st)
-		switch {
-		case err != nil && key == "":
+	keys, err := h.Keys.ListAll(r.Context())
+	if err != nil {
+		if key == "" {
 			return err
-		case err != nil:
-			slog.ErrorContext(r.Context(), "admin: listing API keys after creating one", "err", err)
-			v = st.Page(nil, 0)
-		default:
-			v = st.Page(rows, total)
 		}
+		// The listing failed after the key was made: show the key anyway.
+		slog.ErrorContext(r.Context(), "admin: listing API keys after creating one", "err", err)
+		keys = nil
 	}
-	if status == http.StatusOK && key == "" {
-		status = st.Answer(w, r)
-	}
-	if key == "" && tables.Targeted(r, KeysTable) {
-		return render(w, r, status, KeysView.Page(v))
-	}
-	return h.page(w, r, status, adminroutes.L10nApiKeys, keysPageBody(f, key, KeysView.Page(v)))
+	slices.SortFunc(keys, func(a, b apikey.Key) int { return b.Created.Compare(a.Created) })
+	return h.page(w, r, status, adminroutes.L10nApiKeys, keysPageBody(f, key, keys))
 }
 
 //h:key api_keys
@@ -157,6 +122,7 @@ func (h *H) ApiKeys(w http.ResponseWriter, r *http.Request) error {
 //h:method POST
 //h:path /api-keys
 //h:perm api_keys.manage
+//h:within 5m
 //h:desc Create an API key
 func (h *H) ApiKeysCreate(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
@@ -177,30 +143,27 @@ func (h *H) ApiKeysCreate(w http.ResponseWriter, r *http.Request) error {
 			return h.keysPage(w, r, http.StatusUnprocessableEntity, f, "")
 		}
 	}
-	_, key, err := h.Store.NewAPIKey(ctx, string(sess.User), f.Name.Value(), f.Scopes.Value())
+	_, token, err := h.Keys.Create(ctx, sess.User, f.Name.Value(), f.Scopes.Value())
 	if err != nil {
 		return err
 	}
-	return h.keysPage(w, r, http.StatusOK, NewKeyForm(keyScopes()), key)
+	return h.keysPage(w, r, http.StatusOK, NewKeyForm(keyScopes()), token)
 }
 
 //h:key api_keys.revoke
 //h:method POST
 //h:path /api-keys/{id}/revoke
 //h:perm api_keys.manage
-//h:param id label Key number
+//h:param id label Key
 //h:desc Revoke an API key
-func (h *H) ApiKeysRevoke(w http.ResponseWriter, r *http.Request, id int64) error {
-	ctx := r.Context()
-	if err := h.Store.Revoke(ctx, id); err != nil {
+func (h *H) ApiKeysRevoke(w http.ResponseWriter, r *http.Request, id string) error {
+	if err := h.Keys.Revoke(r.Context(), id); err != nil {
+		if errors.Is(err, apikey.ErrNotFound) {
+			return confab.ErrNotFound
+		}
 		return err
 	}
-	rows, _, err := h.Store.ListApiKeyView(ctx, byKeyID(id))
-	if err != nil || len(rows) == 0 {
-		return components.Reply(w, r).Toast(L10nKeyRevoked).Refresh(KeysTable.ID()).Else(adminroutes.ApiKeys())
-	}
-	return components.Reply(w, r).Toast(L10nKeyRevoked).
-		Replace(KeysTable.RowID(strconv.FormatInt(id, 10)), KeysView.Row(rows[0])).Else(adminroutes.ApiKeys())
+	return components.Reply(w, r).Success(L10nKeyRevoked).Go(adminroutes.ApiKeys())
 }
 
 func permByKey(key string) *access.Perm {
@@ -210,8 +173,4 @@ func permByKey(key string) *access.Perm {
 		}
 	}
 	return nil
-}
-
-func byKeyID(id int64) listing.Query {
-	return listing.Query{Filters: []listing.Filter{{Column: kc.ID.Name, Op: listing.Eq, Value: id}}, Limit: 1}
 }

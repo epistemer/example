@@ -128,9 +128,8 @@ templ securityPage(factors []auth.FactorInfo, ids []auth.IdentityInfo, provider 
 // totpPage shows the secret and asks for the code the app then shows.
 templ totpPage(setup *auth.TOTPSetup, f *TOTPForm) {
 	@layout.PageHeader(L10nAddTOTP)
-	<p>{ L10nTOTPSecret.T(ctx) }</p>
-	<p><code id="totp-secret">{ setup.Secret }</code></p>
-	<p><a class="ui-link" href={ templ.SafeURL(setup.URI) }>{ setup.URI }</a></p>
+	@components.QR(setup.URI).Label(L10nTOTPQR).Secret(L10nTOTPSecret, setup.Secret)
+	<p><a class="ui-link" href={ templ.SafeURL(setup.URI) }>{ L10nTOTPOpen.T(ctx) }</a></p>
 	<form method="post" action={ templ.SafeURL(adminroutes.AccountTOTPFinish().URL()) } novalidate>
 		@formErrors(f.Form)
 		for c := range f.Controls() {

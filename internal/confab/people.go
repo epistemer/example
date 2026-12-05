@@ -109,12 +109,40 @@ func (d Directory) Address(ctx context.Context, id auth.UserID, ch auth.Channel)
 }
 
 // SpeakersGroup is the group every invited speaker joins: it holds the
-// portal's permission.
+// portal's permission and the one to edit their own talks.
 const SpeakersGroup = "Speakers"
 
-// EnsureGroup returns the group of this name, creating it with its
-// permissions the first time. serve calls it at start, so the portal's
-// group exists before anyone is invited into it.
+// PermTalkEdit is the permission to edit one's own talk (auth A31, F47): the
+// speakers' group holds it, and auth/access.CanOn also asks that TalkOwner
+// names the speaker. The store's SpeakerTalk check stays under it, as a second
+// guard in the data layer.
+var PermTalkEdit = access.ScopedPermission("talk.edit", "Edit one's own talks", "talk")
+
+// TalkOwner is access.WithOwner's Owner func: the user who owns a talk, its
+// speaker, or "" for a talk that doesn't exist or a kind that isn't a talk.
+func (s *Store) TalkOwner(ctx context.Context, kind, id string) (auth.UserID, error) {
+	if kind != "talk" {
+		return "", nil
+	}
+	n, err := strconv.ParseInt(id, 10, 64)
+	if err != nil {
+		return "", nil
+	}
+	t, err := s.Talk(ctx, ids.TalkID(n))
+	if errors.Is(err, ErrNotFound) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return SpeakerUserID(ids.SpeakerID(t.SpeakerID)), nil
+}
+
+// EnsureGroup returns the group of this name, creating it the first time, and
+// grants it the permissions every time (a grant that is already there changes
+// nothing), so a permission added in a later release reaches a group made by
+// an earlier one. serve calls it at start, so the portal's group exists
+// before anyone is invited into it.
 func EnsureGroup(ctx context.Context, ac *access.Access, name string, perms ...*access.Perm) (access.Group, error) {
 	gs, err := ac.Groups(ctx)
 	if err != nil {

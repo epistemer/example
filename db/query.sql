@@ -149,19 +149,3 @@ DELETE FROM talk_file WHERE talk_id = $1 AND key = $2;
 -- name: RecordActivity :exec
 INSERT INTO activity (at, source, kind, subject, method, reason, addr) VALUES ($1, $2, $3, $4, $5, $6, $7);
 
--- API keys
-
--- name: CreateAPIKey :one
-INSERT INTO api_key (prefix, secret_hash, name, owner, scopes) VALUES ($1, $2, $3, $4, $5) RETURNING id;
-
--- name: GetAPIKeyByPrefix :one
-SELECT * FROM api_key WHERE prefix = $1;
-
--- name: GetAPIKey :one
-SELECT * FROM api_key WHERE id = $1;
-
--- name: TouchAPIKey :exec
-UPDATE api_key SET last_used_at = $2 WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < $2 - interval '1 minute');
-
--- name: RevokeAPIKey :execrows
-UPDATE api_key SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL;

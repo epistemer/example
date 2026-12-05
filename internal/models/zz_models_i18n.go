@@ -151,25 +151,6 @@ var (
 	L10nActivityView_Method           = i18n.Key("table.activity_view.ActivityView_Method", "Method")
 	L10nActivityView_Reason           = i18n.Key("table.activity_view.ActivityView_Reason", "Reason")
 	L10nActivityView_Addr             = i18n.Key("table.activity_view.ActivityView_Addr", "Address")
-	L10nApiKey                        = i18n.Key("table.api_key", "API key")
-	L10nApiKey_Id                     = i18n.Key("table.api_key.ApiKey_Id", "Id")
-	L10nApiKey_Prefix                 = i18n.Key("table.api_key.ApiKey_Prefix", "Prefix")
-	L10nApiKey_SecretHash             = i18n.Key("table.api_key.ApiKey_SecretHash", "Secret Hash")
-	L10nApiKey_Name                   = i18n.Key("table.api_key.ApiKey_Name", "Name")
-	L10nApiKey_Owner                  = i18n.Key("table.api_key.ApiKey_Owner", "Owner")
-	L10nApiKey_Scopes                 = i18n.Key("table.api_key.ApiKey_Scopes", "Scopes")
-	L10nApiKey_CreatedAt              = i18n.Key("table.api_key.ApiKey_CreatedAt", "Created At")
-	L10nApiKey_LastUsedAt             = i18n.Key("table.api_key.ApiKey_LastUsedAt", "Last Used At")
-	L10nApiKey_RevokedAt              = i18n.Key("table.api_key.ApiKey_RevokedAt", "Revoked At")
-	L10nApiKeyView                    = i18n.Key("table.api_key_view", "API keys")
-	L10nApiKeyView_Id                 = i18n.Key("table.api_key_view.ApiKeyView_Id", "Id")
-	L10nApiKeyView_Name               = i18n.Key("table.api_key_view.ApiKeyView_Name", "Name")
-	L10nApiKeyView_Prefix             = i18n.Key("table.api_key_view.ApiKeyView_Prefix", "Key")
-	L10nApiKeyView_Owner              = i18n.Key("table.api_key_view.ApiKeyView_Owner", "Created by")
-	L10nApiKeyView_Scopes             = i18n.Key("table.api_key_view.ApiKeyView_Scopes", "Scopes")
-	L10nApiKeyView_Status             = i18n.Key("table.api_key_view.ApiKeyView_Status", "Status")
-	L10nApiKeyView_CreatedAt          = i18n.Key("table.api_key_view.ApiKeyView_CreatedAt", "Created At")
-	L10nApiKeyView_LastUsedAt         = i18n.Key("table.api_key_view.ApiKeyView_LastUsedAt", "Last Used At")
 	L10nJob                           = i18n.Key("table.job", "Scheduled job")
 	L10nJob_Id                        = i18n.Key("table.job.Job_Id", "Id")
 	L10nJob_Name                      = i18n.Key("table.job.Job_Name", "Name")
@@ -343,25 +324,6 @@ var l10n = map[string]i18n.TKer{
 	"table.activity_view.method":           L10nActivityView_Method,
 	"table.activity_view.reason":           L10nActivityView_Reason,
 	"table.activity_view.addr":             L10nActivityView_Addr,
-	"table.api_key":                        L10nApiKey,
-	"table.api_key.id":                     L10nApiKey_Id,
-	"table.api_key.prefix":                 L10nApiKey_Prefix,
-	"table.api_key.secret_hash":            L10nApiKey_SecretHash,
-	"table.api_key.name":                   L10nApiKey_Name,
-	"table.api_key.owner":                  L10nApiKey_Owner,
-	"table.api_key.scopes":                 L10nApiKey_Scopes,
-	"table.api_key.created_at":             L10nApiKey_CreatedAt,
-	"table.api_key.last_used_at":           L10nApiKey_LastUsedAt,
-	"table.api_key.revoked_at":             L10nApiKey_RevokedAt,
-	"table.api_key_view":                   L10nApiKeyView,
-	"table.api_key_view.id":                L10nApiKeyView_Id,
-	"table.api_key_view.name":              L10nApiKeyView_Name,
-	"table.api_key_view.prefix":            L10nApiKeyView_Prefix,
-	"table.api_key_view.owner":             L10nApiKeyView_Owner,
-	"table.api_key_view.scopes":            L10nApiKeyView_Scopes,
-	"table.api_key_view.status":            L10nApiKeyView_Status,
-	"table.api_key_view.created_at":        L10nApiKeyView_CreatedAt,
-	"table.api_key_view.last_used_at":      L10nApiKeyView_LastUsedAt,
 	"table.job":                            L10nJob,
 	"table.job.id":                         L10nJob_Id,
 	"table.job.name":                       L10nJob_Name,

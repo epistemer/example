@@ -368,7 +368,7 @@ func (h *H) saveTalk(w http.ResponseWriter, r *http.Request, id ids.TalkID) erro
 		return h.page(w, r, http.StatusUnprocessableEntity, title, talkFormPage(f, id))
 	}
 	_ = h.Files.Delete(dropped...)
-	return components.Reply(w, r).Toast(L10nTalkSaved).Go(adminroutes.TalksEdit(saved))
+	return components.Reply(w, r).Success(L10nTalkSaved).Go(adminroutes.TalksEdit(saved))
 }
 
 //h:key talks.review
@@ -394,7 +394,7 @@ func (h *H) TalksReview(w http.ResponseWriter, r *http.Request, id ids.TalkID, s
 	}
 	t.State = state
 	h.talksTable()
-	return components.Reply(w, r).Toast(L10nStateChanged).
+	return components.Reply(w, r).Success(L10nStateChanged).
 		Replace(h.talks.RowID(strconv.FormatInt(int64(id), 10)), h.talksView.Row(t)).Else(adminroutes.Talks())
 }
 
@@ -416,7 +416,7 @@ func (h *H) TalksReviewMany(w http.ResponseWriter, r *http.Request, state models
 	if err != nil {
 		return err
 	}
-	return components.Reply(w, r).Toast(i18n.Static(L10nReviewed.T(r.Context(), n))).Refresh(t.ID()).Else(adminroutes.Talks())
+	return components.Reply(w, r).Success(i18n.Static(L10nReviewed.T(r.Context(), n))).Refresh(t.ID()).Else(adminroutes.Talks())
 }
 
 // MoveForm is the dialog's form: any state, as a select of the enum.
@@ -474,7 +474,7 @@ func (h *H) TalksMovePut(w http.ResponseWriter, r *http.Request, id ids.TalkID) 
 		return err
 	}
 	h.talksTable()
-	return components.Reply(w, r).Toast(L10nStateChanged).
+	return components.Reply(w, r).Success(L10nStateChanged).
 		Replace(h.talks.RowID(strconv.FormatInt(int64(id), 10)), h.talksView.Row(t)).Else(adminroutes.Talks())
 }
 
@@ -497,7 +497,7 @@ func (h *H) TalksDelete(w http.ResponseWriter, r *http.Request, id ids.TalkID) e
 		_ = h.Files.Delete(f.Key)
 	}
 	h.talksTable()
-	return components.Reply(w, r).Toast(L10nTalkDeleted).
+	return components.Reply(w, r).Success(L10nTalkDeleted).
 		Remove(h.talks.RowID(strconv.FormatInt(int64(id), 10))).Else(adminroutes.Talks())
 }
 

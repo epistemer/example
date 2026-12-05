@@ -160,6 +160,12 @@ func (h *H) StaffRemove(w http.ResponseWriter, r *http.Request, id ids.StaffID) 
 		slog.ErrorContext(ctx, "staff: memberships of a withdrawn invitation remain", "user", s.ID, "err", err)
 		return err
 	}
+	// A removed account's API keys stop with it (apikey: RevokeOwner when a user
+	// is deleted or disabled).
+	if _, err := h.Keys.RevokeOwner(ctx, auth.UserID(s.ID)); err != nil {
+		slog.ErrorContext(ctx, "staff: API keys of a withdrawn invitation remain", "user", s.ID, "err", err)
+		return err
+	}
 	if err := h.Auth.DeleteUser(ctx, auth.UserID(s.ID)); err != nil {
 		slog.ErrorContext(ctx, "staff: auth's records of a withdrawn invitation remain", "user", s.ID, "err", err)
 		return err

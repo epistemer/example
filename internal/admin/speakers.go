@@ -288,7 +288,7 @@ func (h *H) saveSpeaker(w http.ResponseWriter, r *http.Request, id ids.SpeakerID
 		return h.page(w, r, http.StatusUnprocessableEntity, title, speakerFormPage(f, id))
 	}
 	_ = h.Files.Delete(drop...)
-	return components.Reply(w, r).Toast(L10nSpeakerSaved).Go(adminroutes.SpeakersEdit(id))
+	return components.Reply(w, r).Success(L10nSpeakerSaved).Go(adminroutes.SpeakersEdit(id))
 }
 
 //h:key speakers.delete
@@ -309,7 +309,7 @@ func (h *H) SpeakersDelete(w http.ResponseWriter, r *http.Request, id ids.Speake
 	if s.PhotoKey != nil {
 		_ = h.Files.Delete(*s.PhotoKey)
 	}
-	return components.Reply(w, r).Toast(L10nSpeakerDeleted).
+	return components.Reply(w, r).Success(L10nSpeakerDeleted).
 		Remove(SpeakersTable.RowID(strconv.FormatInt(int64(id), 10))).Else(adminroutes.Speakers())
 }
 

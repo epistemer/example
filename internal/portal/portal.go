@@ -14,6 +14,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/epistemer/auth"
+	"github.com/epistemer/auth/access"
 	"github.com/epistemer/errors"
 	"github.com/epistemer/handlers"
 	"github.com/epistemer/handlers/middleware"
@@ -27,18 +28,20 @@ import (
 	"github.com/epistemer/example/internal/admin/adminroutes"
 	"github.com/epistemer/example/internal/confab"
 	"github.com/epistemer/example/internal/ids"
+	"github.com/epistemer/example/internal/models"
 	"github.com/epistemer/example/internal/portal/portalroutes"
 )
 
 // H holds what the portal's handlers need.
 type H struct {
-	Store *confab.Store
-	Auth  *auth.Auth
-	Guard handlers.Guard
-	Theme *theme.Theme
-	Tr    *i18n.Translator
-	Rules confab.Rules
-	Flash *middleware.Flash
+	Store  *confab.Store
+	Auth   *auth.Auth
+	Access *access.Access
+	Guard  handlers.Guard
+	Theme  *theme.Theme
+	Tr     *i18n.Translator
+	Rules  confab.Rules
+	Flash  *middleware.Flash
 }
 
 // Middleware gives the request what pages read from the context.
@@ -108,3 +111,18 @@ func (h *H) errorPage(w http.ResponseWriter, r *http.Request, status int, err er
 }
 
 var _ = portalroutes.Prefix
+
+// ownTalk is the talk of the signed-in speaker, or confab.ErrNotFound: auth's
+// scoped permission (talk.edit, with the store's TalkOwner) says whether it
+// is theirs, and the store's own SpeakerTalk check stays under it. Another
+// speaker's talk is a 404, as one that doesn't exist, so a number says nothing.
+func (h *H) ownTalk(ctx context.Context, sp ids.SpeakerID, id ids.TalkID) (models.Talk, error) {
+	err := h.Auth.Check(ctx, h.Access.CanOn(confab.PermTalkEdit, auth.Resource{Kind: "talk", ID: strconv.FormatInt(int64(id), 10)}))
+	switch {
+	case errors.Is(err, auth.ErrForbidden):
+		return models.Talk{}, confab.ErrNotFound
+	case err != nil:
+		return models.Talk{}, err
+	}
+	return h.Store.SpeakerTalk(ctx, sp, id)
+}

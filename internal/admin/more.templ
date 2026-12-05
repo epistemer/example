@@ -2,9 +2,12 @@ package admin
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/epistemer/auth"
+	"github.com/epistemer/auth/apikey"
 	"github.com/epistemer/i18n"
+	"github.com/epistemer/models/option"
 	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/elements"
 	"github.com/epistemer/ui/layout"
@@ -118,7 +121,7 @@ templ activityPage(table templ.Component) {
 	@table
 }
 
-templ keysPageBody(f *KeyForm, key string, table templ.Component) {
+templ keysPageBody(f *KeyForm, key string, keys []apikey.Key) {
 	@layout.PageHeader(adminroutes.L10nApiKeys)
 	if key != "" {
 		@elements.Alert().Tone(elements.Success) {
@@ -134,7 +137,54 @@ templ keysPageBody(f *KeyForm, key string, table templ.Component) {
 			{ L10nKeyCreate.T(ctx) }
 		}
 	</form>
-	@table
+	<div class="ui-table-scroll">
+		<table class="ui-table-grid" id="api-keys">
+			<thead>
+				<tr>
+					<th scope="col">{ L10nKeyName.T(ctx) }</th>
+					<th scope="col">{ L10nKeyID.T(ctx) }</th>
+					<th scope="col">{ L10nKeyOwner.T(ctx) }</th>
+					<th scope="col">{ L10nKeyScopes.T(ctx) }</th>
+					<th scope="col">{ L10nKeyStatus.T(ctx) }</th>
+					<th scope="col">{ L10nKeyCreatedAt.T(ctx) }</th>
+					<th scope="col">{ L10nKeyLastUsed.T(ctx) }</th>
+					<th scope="col"></th>
+				</tr>
+			</thead>
+			<tbody>
+				for _, k := range keys {
+					<tr id={ "api-keys-row-" + k.ID }>
+						<td>{ k.Name }</td>
+						<td><code>{ k.ID }</code></td>
+						<td>{ string(k.Owner) }</td>
+						<td>{ strings.Join(k.Scopes, ", ") }</td>
+						<td>
+							if k.Revoked.IsZero() {
+								@enumBadge(option.Static("active", "active"))
+							} else {
+								@enumBadge(option.Static("revoked", "revoked"))
+							}
+						</td>
+						<td>@elements.DateTime(k.Created)</td>
+						<td>
+							if !k.LastUsed.IsZero() {
+								@elements.DateTime(k.LastUsed)
+							}
+						</td>
+						<td>
+							if k.Revoked.IsZero() {
+								<form method="post" action={ templ.SafeURL(adminroutes.ApiKeysRevoke(k.ID).URL()) }>
+									@elements.Button().Variant(elements.Ghost).Tone(elements.Danger).Submit().Attrs(components.Confirm(ctx, L10nKeyRevokeQ)) {
+										{ L10nKeyRevoke.T(ctx) }
+									}
+								</form>
+							}
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
 }
 
 // settingsPage is one settings group's page: its mutable keys, nested groups

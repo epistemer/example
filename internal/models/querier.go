@@ -9,8 +9,6 @@ import (
 )
 
 type Querier interface {
-	// API keys
-	CreateAPIKey(ctx context.Context, arg CreateAPIKeyParams) (int64, error)
 	CreateEvent(ctx context.Context, arg CreateEventParams) (int64, error)
 	CreateSpeaker(ctx context.Context, arg CreateSpeakerParams) (int64, error)
 	CreateTalk(ctx context.Context, arg CreateTalkParams) (int64, error)
@@ -22,8 +20,6 @@ type Querier interface {
 	DeleteTalk(ctx context.Context, id int64) error
 	DeleteTalkFile(ctx context.Context, arg DeleteTalkFileParams) error
 	DeleteTicketTiers(ctx context.Context, eventID int64) error
-	GetAPIKey(ctx context.Context, id int64) (ApiKey, error)
-	GetAPIKeyByPrefix(ctx context.Context, prefix string) (ApiKey, error)
 	// Events
 	GetEvent(ctx context.Context, id int64) (Event, error)
 	GetEventBySlug(ctx context.Context, slug string) (Event, error)
@@ -46,12 +42,10 @@ type Querier interface {
 	PublicSchedule(ctx context.Context, eventID int64) ([]PublicScheduleRow, error)
 	// Activity
 	RecordActivity(ctx context.Context, arg RecordActivityParams) error
-	RevokeAPIKey(ctx context.Context, id int64) (int64, error)
 	SetEventStatus(ctx context.Context, arg SetEventStatusParams) error
 	SetStaffPending(ctx context.Context, arg SetStaffPendingParams) error
 	SetTalkState(ctx context.Context, arg SetTalkStateParams) error
 	SetTalksState(ctx context.Context, arg SetTalksStateParams) (int64, error)
-	TouchAPIKey(ctx context.Context, arg TouchAPIKeyParams) error
 	UpdateEvent(ctx context.Context, arg UpdateEventParams) (int64, error)
 	// A speaker's own edit: what they may change, and only while the talk is
 	// still theirs to change. Not the whole row, so a concurrent organiser's

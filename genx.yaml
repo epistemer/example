@@ -8,22 +8,29 @@ producers:
       - path: internal/models/codegen_request.json
         domain: sqlc.request/v1
 
+  # The producers below type-check packages that hold models' generated files
+  # (cfgx's, handlers gen), so they run after models' generators: a change to
+  # sqlc's options no longer breaks the pipeline until a stale file is fixed
+  # by hand (F33, genx A5).
   - name: settings
     dir: internal/settings
     run:   [go, tool, cfgx, gen, ./schema]
     check: [go, tool, cfgx, gen, -check, ./schema]
+    after: [github.com/epistemer/models:labels, github.com/epistemer/models:enums, github.com/epistemer/models:views, github.com/epistemer/models:pgx]
     emits:
       - internal/settings/zz_settings.labels.json
 
   - name: admin-routes
     run:   [go, tool, handlers, gen, -prefix, /admin, -out, internal/admin/adminroutes, ./internal/admin]
     check: [go, tool, handlers, gen, -check, -prefix, /admin, -out, internal/admin/adminroutes, ./internal/admin]
+    after: [github.com/epistemer/models:labels, github.com/epistemer/models:enums, github.com/epistemer/models:views, github.com/epistemer/models:pgx]
     emits:
       - internal/admin/adminroutes/zz_adminroutes.routes.json
 
   - name: portal-routes
     run:   [go, tool, handlers, gen, -prefix, /portal, -out, internal/portal/portalroutes, ./internal/portal]
     check: [go, tool, handlers, gen, -check, -prefix, /portal, -out, internal/portal/portalroutes, ./internal/portal]
+    after: [github.com/epistemer/models:labels, github.com/epistemer/models:enums, github.com/epistemer/models:views, github.com/epistemer/models:pgx]
     emits:
       - internal/portal/portalroutes/zz_portalroutes.routes.json
 

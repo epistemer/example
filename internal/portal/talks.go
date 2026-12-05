@@ -99,7 +99,7 @@ func (h *H) MyTalk(w http.ResponseWriter, r *http.Request, id ids.TalkID) error 
 	if err != nil {
 		return err
 	}
-	t, err := h.Store.SpeakerTalk(r.Context(), sp, id)
+	t, err := h.ownTalk(r.Context(), sp, id)
 	if err != nil {
 		return err
 	}
@@ -120,7 +120,7 @@ func (h *H) MyTalkSave(w http.ResponseWriter, r *http.Request, id ids.TalkID) er
 	if err != nil {
 		return err
 	}
-	t, err := h.Store.SpeakerTalk(ctx, sp, id)
+	t, err := h.ownTalk(ctx, sp, id)
 	if err != nil {
 		return err
 	}
@@ -143,5 +143,5 @@ func (h *H) MyTalkSave(w http.ResponseWriter, r *http.Request, id ids.TalkID) er
 		f.Form.Fail(err)
 		return h.page(w, r, http.StatusUnprocessableEntity, i18n.Static(t.Title), talkPage(f, id, t.State))
 	}
-	return components.Reply(w, r).Toast(L10nTalkSaved).Go(portalroutes.MyTalk(id))
+	return components.Reply(w, r).Success(L10nTalkSaved).Go(portalroutes.MyTalk(id))
 }

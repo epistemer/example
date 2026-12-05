@@ -134,7 +134,7 @@ func (s *Store) remind(ctx context.Context, talk int64) error {
 	if !end.After(now) {
 		return nil // the event is over: nothing to remind of
 	}
-	msg := TalkReminder.With(TalkReminderData{Speaker: sp.Name, Talk: t.Title, Event: e.Name, Starts: e.StartsOn}).NotAfter(end)
+	msg := TalkReminder.With(TalkReminderData{Speaker: sp.Name, Talk: t.Title, Event: e.Name, Starts: e.StartsOn}).NotAfter(end).WithSubject(string(SpeakerUserID(ids.SpeakerID(sp.ID))))
 	if at := e.StartsOn.UTC().Add(-leadTime).Add(9 * time.Hour); at.After(now) {
 		msg = msg.NotBefore(at)
 	}
@@ -214,7 +214,7 @@ func (s *Store) RemindCFPClosing(ctx context.Context, closes time.Time) (int, er
 	var failed []error
 	for _, w := range todo {
 		id, err := s.mail.Send(ctx, messages.Recipient{Channel: messages.Email, Address: w.email, Name: w.name, Locale: w.locale},
-			CFPClosing.With(CFPClosingData{Speaker: w.name, Talks: w.talks, Closes: closes}).NotAfter(closes))
+			CFPClosing.With(CFPClosingData{Speaker: w.name, Talks: w.talks, Closes: closes}).NotAfter(closes).WithSubject(string(SpeakerUserID(ids.SpeakerID(w.id)))))
 		if err != nil {
 			// One speaker's bad address must not hold back the others: the
 			// retry reaches whoever has no reminder yet.

@@ -173,11 +173,11 @@ func TestTOTP(t *testing.T) {
 		chromedp.Navigate(a.URL+"/admin/account/security"),
 		chromedp.WaitVisible(`form[action="/admin/account/totp"] button[type=submit]`),
 		chromedp.Click(`form[action="/admin/account/totp"] button[type=submit]`),
-		chromedp.WaitVisible(`#totp-secret`),
+		chromedp.WaitVisible(`.ui-qr-secret`),
 	); err != nil {
 		t.Fatal(err)
 	}
-	secret, err := chromedp.Run(ctx, chromedp.Evaluate[string](`document.getElementById('totp-secret').textContent`))
+	secret, err := chromedp.Run(ctx, chromedp.Evaluate[string](`document.querySelector('.ui-qr-secret').textContent.replace(/\s+/g, '')`))
 	if err != nil || secret == "" {
 		t.Fatalf("no TOTP secret on the page: %v", err)
 	}
@@ -377,11 +377,11 @@ func TestRecoveryCodeAndDevices(t *testing.T) {
 		chromedp.Navigate(a.URL+"/admin/account/security"),
 		chromedp.WaitVisible(`form[action="/admin/account/totp"] button[type=submit]`),
 		chromedp.Click(`form[action="/admin/account/totp"] button[type=submit]`),
-		chromedp.WaitVisible(`#totp-secret`),
+		chromedp.WaitVisible(`.ui-qr-secret`),
 	); err != nil {
 		t.Fatal(err)
 	}
-	secret, err := chromedp.Run(ctx, chromedp.Evaluate[string](`document.getElementById('totp-secret').textContent`))
+	secret, err := chromedp.Run(ctx, chromedp.Evaluate[string](`document.querySelector('.ui-qr-secret').textContent.replace(/\s+/g, '')`))
 	if err != nil || secret == "" {
 		t.Fatalf("no TOTP secret: %v", err)
 	}

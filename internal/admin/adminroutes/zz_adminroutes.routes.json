@@ -46,7 +46,8 @@
       "view": false,
       "search": false,
       "params": [],
-      "permission": "api_keys.manage"
+      "permission": "api_keys.manage",
+      "withinSeconds": 300
     },
     {
       "key": "api_keys.revoke",
@@ -63,11 +64,11 @@
           "name": "id",
           "go": "id",
           "var": "L10nApiKeysRevokeId",
-          "type": "int64",
+          "type": "string",
           "import": "",
-          "parse": "int64",
+          "parse": "string",
           "kind": "segment",
-          "label": "Key number"
+          "label": "Key"
         }
       ],
       "permission": "api_keys.manage"
@@ -221,7 +222,8 @@
           "alias": "ids"
         }
       ],
-      "permission": "events.manage"
+      "permission": "events.manage",
+      "withinSeconds": 300
     },
     {
       "key": "event_page",
@@ -429,7 +431,8 @@
           "alias": "ids"
         }
       ],
-      "permission": "translations.manage"
+      "permission": "translations.manage",
+      "withinSeconds": 300
     },
     {
       "key": "translations.edit",
@@ -852,7 +855,8 @@
       "auth": "session",
       "view": false,
       "search": false,
-      "params": []
+      "params": [],
+      "withinSeconds": 300
     },
     {
       "key": "account.totp_finish",
@@ -887,7 +891,8 @@
           "kind": "segment",
           "label": "Factor"
         }
-      ]
+      ],
+      "withinSeconds": 300
     },
     {
       "key": "account.push_key",
@@ -961,7 +966,8 @@
       "auth": "session",
       "view": false,
       "search": false,
-      "params": []
+      "params": [],
+      "withinSeconds": 300
     },
     {
       "key": "account.oidc_unlink",
@@ -984,7 +990,8 @@
           "kind": "segment",
           "label": "Identity"
         }
-      ]
+      ],
+      "withinSeconds": 300
     },
     {
       "key": "step_up",

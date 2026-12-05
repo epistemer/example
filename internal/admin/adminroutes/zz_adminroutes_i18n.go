@@ -9,7 +9,7 @@ var (
 	L10nApiKeys                 = i18n.Key("route.api_keys", "API keys")
 	L10nApiKeysCreate           = i18n.Key("route.api_keys.create", "Create an API key")
 	L10nApiKeysRevoke           = i18n.Key("route.api_keys.revoke", "Revoke an API key")
-	L10nApiKeysRevokeId         = i18n.Key("route_param.api_keys.revoke.id", "Key number")
+	L10nApiKeysRevokeId         = i18n.Key("route_param.api_keys.revoke.id", "Key")
 	L10nEvents                  = i18n.Key("route.events", "Events")
 	L10nEventsNew               = i18n.Key("route.events.new", "New event")
 	L10nEventsCreate            = i18n.Key("route.events.create", "Create an event")

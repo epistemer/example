@@ -11,6 +11,7 @@ import (
 
 	"github.com/epistemer/auth"
 	"github.com/epistemer/auth/access"
+	"github.com/epistemer/auth/apikey"
 	"github.com/epistemer/auth/oidc"
 	"github.com/epistemer/auth/passkey"
 	"github.com/epistemer/cfgx"
@@ -80,11 +81,11 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 		})
 	}
 
-	ac, err := access.New(db)
+	ac, err := access.New(db, access.WithOwner(store.TalkOwner))
 	if err != nil {
 		return err
 	}
-	if _, err := confab.EnsureGroup(ctx, ac, confab.SpeakersGroup, portalroutes.PermPortalTalks); err != nil {
+	if _, err := confab.EnsureGroup(ctx, ac, confab.SpeakersGroup, portalroutes.PermPortalTalks, confab.PermTalkEdit); err != nil {
 		return err
 	}
 	th, err := theme.New(adminroutes.Prefix+"/ui/", s)
@@ -142,8 +143,18 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	if err != nil {
 		return err
 	}
-	guard := authguard.New(a, ac)
-	h.Auth, h.Guard = a, guard
+	guard := capWithin(authguard.New(a, ac), s.SecurityStepUpWindow())
+	// The JSON API's guard also admits a partner key in X-API-Key (F56): auth's
+	// store, handlers' guard. The pages' guard never sees a key.
+	keys, err := apikey.New(db, apikey.WithPrefix("cfk"))
+	if err != nil {
+		return err
+	}
+	apiGuard := api.OwnerGuard{
+		Guard: authguard.New(a, ac, authguard.WithAPIKeys(keys, api.KeyHeader)),
+		Keys:  keys, Users: confab.Directory{S: store}, Header: api.KeyHeader,
+	}
+	h.Auth, h.Guard, h.Keys = a, guard, keys
 	if err := h.Check(); err != nil {
 		return err
 	}
@@ -156,7 +167,7 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 
 	// The speakers' portal: its own routes package and mux, behind the same
 	// auth and flash. The permission opens it, the store scopes it.
-	ph := &portal.H{Store: store, Auth: a, Guard: guard, Theme: th, Tr: tr, Rules: s, Flash: h.Flash}
+	ph := &portal.H{Store: store, Auth: a, Access: ac, Guard: guard, Theme: th, Tr: tr, Rules: s, Flash: h.Flash}
 	portalMux := http.NewServeMux()
 	portalroutes.Register(portalMux, ph, guard,
 		handlers.WithErrors(ph.ErrorPage),
@@ -171,7 +182,7 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	}
 	apiMux := http.NewServeMux()
 	apiSrv := &api.Server{Auth: a, Store: store, Files: files}
-	apiroutes.Mount(apiMux, &api.KeyGuard{Guard: guard, Store: store, Access: ac}, spec, func(rt *openapi.Router) {
+	apiroutes.Mount(apiMux, apiGuard, spec, func(rt *openapi.Router) {
 		api.HandlerWithOptions(
 			api.NewStrictHandlerWithOptions(apiSrv, nil, api.StrictHTTPServerOptions{
 				RequestErrorHandlerFunc:  rt.RequestError,
@@ -193,6 +204,7 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	root.Handle(adminroutes.Prefix+"/", cop.Handler(h.Flash.Middleware(a.Load(auth.Cookie())(mux))))
 	root.Handle(portalroutes.Prefix+"/", cop.Handler(h.Flash.Middleware(a.Load(auth.Cookie())(portalMux))))
 	root.Handle(adminroutes.Prefix+"/ui/", th)
+	root.Handle(adminroutes.Prefix+"/assets/passkey/", admin.PasskeyScript())
 	root.Handle(adminroutes.Prefix+"/assets/", admin.Assets())
 	root.Handle("GET /{$}", http.RedirectHandler(adminroutes.Dashboard().URL(), http.StatusSeeOther))
 

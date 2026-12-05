@@ -47,7 +47,7 @@ func seed(ctx context.Context, s *settings.Seed, log *logrus.Logger) error {
 	if err != nil {
 		return err
 	}
-	ac, err := access.New(db)
+	ac, err := access.New(db, access.WithOwner(store.TalkOwner))
 	if err != nil {
 		return err
 	}
