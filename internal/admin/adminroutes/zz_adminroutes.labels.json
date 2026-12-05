@@ -122,6 +122,66 @@
       "var": "L10nEventsSearch"
     },
     {
+      "key": "route.groups",
+      "path": "route.groups",
+      "text": "Groups",
+      "var": "L10nGroups"
+    },
+    {
+      "key": "route.groups.create",
+      "path": "route.groups.create",
+      "text": "Create a group",
+      "var": "L10nGroupsCreate"
+    },
+    {
+      "key": "route.groups.show",
+      "path": "route.groups.show",
+      "text": "A group",
+      "var": "L10nGroupsShow"
+    },
+    {
+      "key": "route_param.groups.show.id",
+      "path": "route_param.groups.show.id",
+      "text": "Group",
+      "var": "L10nGroupsShowId"
+    },
+    {
+      "key": "route.groups.rename",
+      "path": "route.groups.rename",
+      "text": "Rename a group",
+      "var": "L10nGroupsRename"
+    },
+    {
+      "key": "route_param.groups.rename.id",
+      "path": "route_param.groups.rename.id",
+      "text": "Group",
+      "var": "L10nGroupsRenameId"
+    },
+    {
+      "key": "route.groups.permissions",
+      "path": "route.groups.permissions",
+      "text": "Set a group's permissions",
+      "var": "L10nGroupsPermissions"
+    },
+    {
+      "key": "route_param.groups.permissions.id",
+      "path": "route_param.groups.permissions.id",
+      "text": "Group",
+      "var": "L10nGroupsPermissionsId"
+    },
+    {
+      "key": "route.groups.delete",
+      "path": "route.groups.delete",
+      "text": "Delete an empty group",
+      "var": "L10nGroupsDelete"
+    },
+    {
+      "key": "route_param.groups.delete.id",
+      "path": "route_param.groups.delete.id",
+      "text": "Group",
+      "var": "L10nGroupsDeleteId"
+    },
+    {
       "key": "route.dashboard",
       "path": "route.dashboard",
       "text": "Dashboard",

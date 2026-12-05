@@ -263,6 +263,132 @@
       "permission": "events.manage"
     },
     {
+      "key": "groups",
+      "method": "GET",
+      "pattern": "/groups",
+      "name": "Groups",
+      "var": "L10nGroups",
+      "text": "Groups",
+      "auth": "permission",
+      "view": false,
+      "search": true,
+      "params": [],
+      "permission": "groups.manage"
+    },
+    {
+      "key": "groups.create",
+      "method": "POST",
+      "pattern": "/groups",
+      "name": "GroupsCreate",
+      "var": "L10nGroupsCreate",
+      "text": "Create a group",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [],
+      "permission": "groups.manage",
+      "withinSeconds": 300
+    },
+    {
+      "key": "groups.show",
+      "method": "GET",
+      "pattern": "/groups/{id}",
+      "name": "GroupsShow",
+      "var": "L10nGroupsShow",
+      "text": "A group",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [
+        {
+          "name": "id",
+          "go": "id",
+          "var": "L10nGroupsShowId",
+          "type": "string",
+          "import": "",
+          "parse": "string",
+          "kind": "segment",
+          "label": "Group"
+        }
+      ],
+      "permission": "groups.manage"
+    },
+    {
+      "key": "groups.rename",
+      "method": "POST",
+      "pattern": "/groups/{id}/rename",
+      "name": "GroupsRename",
+      "var": "L10nGroupsRename",
+      "text": "Rename a group",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [
+        {
+          "name": "id",
+          "go": "id",
+          "var": "L10nGroupsRenameId",
+          "type": "string",
+          "import": "",
+          "parse": "string",
+          "kind": "segment",
+          "label": "Group"
+        }
+      ],
+      "permission": "groups.manage",
+      "withinSeconds": 300
+    },
+    {
+      "key": "groups.permissions",
+      "method": "POST",
+      "pattern": "/groups/{id}/permissions",
+      "name": "GroupsPermissions",
+      "var": "L10nGroupsPermissions",
+      "text": "Set a group's permissions",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [
+        {
+          "name": "id",
+          "go": "id",
+          "var": "L10nGroupsPermissionsId",
+          "type": "string",
+          "import": "",
+          "parse": "string",
+          "kind": "segment",
+          "label": "Group"
+        }
+      ],
+      "permission": "groups.manage",
+      "withinSeconds": 300
+    },
+    {
+      "key": "groups.delete",
+      "method": "POST",
+      "pattern": "/groups/{id}/delete",
+      "name": "GroupsDelete",
+      "var": "L10nGroupsDelete",
+      "text": "Delete an empty group",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [
+        {
+          "name": "id",
+          "go": "id",
+          "var": "L10nGroupsDeleteId",
+          "type": "string",
+          "import": "",
+          "parse": "string",
+          "kind": "segment",
+          "label": "Group"
+        }
+      ],
+      "permission": "groups.manage",
+      "withinSeconds": 300
+    },
+    {
       "key": "dashboard",
       "method": "GET",
       "pattern": "/",
@@ -1639,6 +1765,12 @@
       "key": "events.manage",
       "var": "PermEventsManage",
       "text": "Manage events",
+      "level": "verified"
+    },
+    {
+      "key": "groups.manage",
+      "var": "PermGroupsManage",
+      "text": "Manage groups",
       "level": "verified"
     },
     {

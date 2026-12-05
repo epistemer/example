@@ -1412,7 +1412,7 @@ tool; or `7bit`/`8bit` for the text part. And an error page that tells an
 unused-but-malformed token from a used one: auth answers one error for both
 on purpose (no oracle), so that is not asked.
 
-### F82 — every group is "Reviewers": the app has one group and no way to make another (gap, medium; Confab)
+### F82 — every group is "Reviewers": the app has one group and no way to make another (gap, medium; Confab) — closed 2026-12-05 (a groups page: list, create, rename, set permissions, delete an empty group; epistemer, D16)
 
 The invite page lists the groups a staff member may invite into. A fresh
 database has `Root` and `Reviewers` (the seed makes it), the speakers' group
@@ -1506,3 +1506,19 @@ whether it covers a changed signature.
 settings, admin-routes and portal-routes producers: removing `api_key_view`
 regenerated models first and cfgx's producer type-checked a fresh package, the
 case that broke twice in iteration 1.
+
+### The groups page (D16) — closed 2026-12-05
+
+`/admin/groups` (`internal/admin/groups.go`, `groups.templ`): the groups with their
+member counts and permissions, a form to create one, and a page per group to
+rename it, set its permissions and delete it when it has no members. Each
+change is a POST behind `//h:within 5m`. A person changes only a group no
+stronger than themselves (the invite page's rule): never root or the speakers'
+group (the portal makes that one by name, so renaming it would make a second
+at the next start), never one holding a permission they lack, and they give
+only permissions they hold; a name already taken (any case) is refused.
+`TestGroupsAreEditedWithinTheEditorsOwnPermissions` and `TestGroups` cover it.
+
+Adding the routes needed one `make generate`, with the links to the new
+builders in the same edit: handlers v0.6.0's tolerance for a builder that
+doesn't exist yet (F37) at work.

@@ -218,6 +218,94 @@ var Routes = []handlers.Route{
 		Searchable: false,
 	},
 	{
+		Key:        "groups",
+		Method:     "GET",
+		Prefix:     Prefix,
+		Pattern:    "/groups",
+		Surface:    handlers.HTML,
+		Auth:       handlers.Permission,
+		Permission: "groups.manage",
+		Label:      L10nGroups,
+		View:       false,
+		Searchable: true,
+	},
+	{
+		Key:        "groups.create",
+		Method:     "POST",
+		Prefix:     Prefix,
+		Pattern:    "/groups",
+		Surface:    handlers.HTML,
+		Auth:       handlers.Permission,
+		Permission: "groups.manage",
+		Label:      L10nGroupsCreate,
+		View:       false,
+		Searchable: false,
+		Within:     300 * time.Second,
+	},
+	{
+		Key:        "groups.show",
+		Method:     "GET",
+		Prefix:     Prefix,
+		Pattern:    "/groups/{id}",
+		Surface:    handlers.HTML,
+		Auth:       handlers.Permission,
+		Permission: "groups.manage",
+		Label:      L10nGroupsShow,
+		View:       false,
+		Searchable: false,
+		Params: []handlers.Param{
+			{Name: "id", Rest: false, Label: L10nGroupsShowId, Kind: handlers.KindString},
+		},
+	},
+	{
+		Key:        "groups.rename",
+		Method:     "POST",
+		Prefix:     Prefix,
+		Pattern:    "/groups/{id}/rename",
+		Surface:    handlers.HTML,
+		Auth:       handlers.Permission,
+		Permission: "groups.manage",
+		Label:      L10nGroupsRename,
+		View:       false,
+		Searchable: false,
+		Within:     300 * time.Second,
+		Params: []handlers.Param{
+			{Name: "id", Rest: false, Label: L10nGroupsRenameId, Kind: handlers.KindString},
+		},
+	},
+	{
+		Key:        "groups.permissions",
+		Method:     "POST",
+		Prefix:     Prefix,
+		Pattern:    "/groups/{id}/permissions",
+		Surface:    handlers.HTML,
+		Auth:       handlers.Permission,
+		Permission: "groups.manage",
+		Label:      L10nGroupsPermissions,
+		View:       false,
+		Searchable: false,
+		Within:     300 * time.Second,
+		Params: []handlers.Param{
+			{Name: "id", Rest: false, Label: L10nGroupsPermissionsId, Kind: handlers.KindString},
+		},
+	},
+	{
+		Key:        "groups.delete",
+		Method:     "POST",
+		Prefix:     Prefix,
+		Pattern:    "/groups/{id}/delete",
+		Surface:    handlers.HTML,
+		Auth:       handlers.Permission,
+		Permission: "groups.manage",
+		Label:      L10nGroupsDelete,
+		View:       false,
+		Searchable: false,
+		Within:     300 * time.Second,
+		Params: []handlers.Param{
+			{Name: "id", Rest: false, Label: L10nGroupsDeleteId, Kind: handlers.KindString},
+		},
+	},
+	{
 		Key:        "dashboard",
 		Method:     "GET",
 		Prefix:     Prefix,
@@ -1353,162 +1441,174 @@ func ByKey(key string) (handlers.Route, bool) {
 		return Routes[11], true
 	case "events.search":
 		return Routes[12], true
-	case "dashboard":
+	case "groups":
 		return Routes[13], true
-	case "account":
+	case "groups.create":
 		return Routes[14], true
-	case "file":
+	case "groups.show":
 		return Routes[15], true
-	case "palette.search":
+	case "groups.rename":
 		return Routes[16], true
-	case "palette.form":
+	case "groups.permissions":
 		return Routes[17], true
-	case "palette.go":
+	case "groups.delete":
 		return Routes[18], true
-	case "locales.search":
+	case "dashboard":
 		return Routes[19], true
-	case "translations":
+	case "account":
 		return Routes[20], true
-	case "translations.prune":
+	case "file":
 		return Routes[21], true
-	case "translations.edit":
+	case "palette.search":
 		return Routes[22], true
-	case "translations.save":
+	case "palette.form":
 		return Routes[23], true
-	case "translations.reset":
+	case "palette.go":
 		return Routes[24], true
-	case "locale":
+	case "locales.search":
 		return Routes[25], true
-	case "staff.invite":
+	case "translations":
 		return Routes[26], true
-	case "staff.invite_send":
+	case "translations.prune":
 		return Routes[27], true
-	case "speakers.invite":
+	case "translations.edit":
 		return Routes[28], true
-	case "accept":
+	case "translations.save":
 		return Routes[29], true
-	case "accept.start":
+	case "translations.reset":
 		return Routes[30], true
-	case "password":
+	case "locale":
 		return Routes[31], true
-	case "password.set":
+	case "staff.invite":
 		return Routes[32], true
-	case "recover":
+	case "staff.invite_send":
 		return Routes[33], true
-	case "recover.send":
+	case "speakers.invite":
 		return Routes[34], true
-	case "recover.link":
+	case "accept":
 		return Routes[35], true
-	case "recover.follow":
+	case "accept.start":
 		return Routes[36], true
-	case "speakers.profile":
+	case "password":
 		return Routes[37], true
-	case "speakers.talks":
+	case "password.set":
 		return Routes[38], true
-	case "sign_in.passkey_page":
+	case "recover":
 		return Routes[39], true
-	case "sign_in.passkey_options":
+	case "recover.send":
 		return Routes[40], true
-	case "sign_in.passkey":
+	case "recover.link":
 		return Routes[41], true
-	case "sign_in.oidc":
+	case "recover.follow":
 		return Routes[42], true
-	case "sign_in.oidc_callback":
+	case "speakers.profile":
 		return Routes[43], true
-	case "account.security":
+	case "speakers.talks":
 		return Routes[44], true
-	case "account.passkey_start":
+	case "sign_in.passkey_page":
 		return Routes[45], true
-	case "account.passkey_finish":
+	case "sign_in.passkey_options":
 		return Routes[46], true
-	case "account.totp_start":
+	case "sign_in.passkey":
 		return Routes[47], true
-	case "account.totp_finish":
+	case "sign_in.oidc":
 		return Routes[48], true
-	case "account.factor_remove":
+	case "sign_in.oidc_callback":
 		return Routes[49], true
-	case "account.push_key":
+	case "account.security":
 		return Routes[50], true
-	case "account.push_subscribe":
+	case "account.passkey_start":
 		return Routes[51], true
-	case "account.push_unsubscribe":
+	case "account.passkey_finish":
 		return Routes[52], true
-	case "account.device_forget":
+	case "account.totp_start":
 		return Routes[53], true
-	case "account.oidc_link":
+	case "account.totp_finish":
 		return Routes[54], true
-	case "account.oidc_unlink":
+	case "account.factor_remove":
 		return Routes[55], true
-	case "step_up":
+	case "account.push_key":
 		return Routes[56], true
-	case "step_up.start":
+	case "account.push_subscribe":
 		return Routes[57], true
-	case "step_up.proof":
+	case "account.push_unsubscribe":
 		return Routes[58], true
-	case "step_up.verify":
+	case "account.device_forget":
 		return Routes[59], true
-	case "settings":
+	case "account.oidc_link":
 		return Routes[60], true
-	case "settings.group":
+	case "account.oidc_unlink":
 		return Routes[61], true
-	case "settings.group_save":
+	case "step_up":
 		return Routes[62], true
-	case "sign_in":
+	case "step_up.start":
 		return Routes[63], true
-	case "sign_in.password":
+	case "step_up.proof":
 		return Routes[64], true
-	case "sign_in.code":
+	case "step_up.verify":
 		return Routes[65], true
-	case "sign_in.verify":
+	case "settings":
 		return Routes[66], true
-	case "sign_in.recovery":
+	case "settings.group":
 		return Routes[67], true
-	case "sign_out":
+	case "settings.group_save":
 		return Routes[68], true
-	case "speakers":
+	case "sign_in":
 		return Routes[69], true
-	case "speakers.search":
+	case "sign_in.password":
 		return Routes[70], true
-	case "speakers.new":
+	case "sign_in.code":
 		return Routes[71], true
-	case "speakers.create":
+	case "sign_in.verify":
 		return Routes[72], true
-	case "speakers.edit":
+	case "sign_in.recovery":
 		return Routes[73], true
-	case "speakers.update":
+	case "sign_out":
 		return Routes[74], true
-	case "speakers.delete":
+	case "speakers":
 		return Routes[75], true
-	case "speakers.import":
+	case "speakers.search":
 		return Routes[76], true
-	case "speakers.import_post":
+	case "speakers.new":
 		return Routes[77], true
-	case "staff.pending":
+	case "speakers.create":
 		return Routes[78], true
-	case "staff.reinvite":
+	case "speakers.edit":
 		return Routes[79], true
-	case "staff.remove":
+	case "speakers.update":
 		return Routes[80], true
-	case "talks":
+	case "speakers.delete":
 		return Routes[81], true
-	case "talks.new":
+	case "speakers.import":
 		return Routes[82], true
-	case "talks.create":
+	case "speakers.import_post":
 		return Routes[83], true
-	case "talks.edit":
+	case "staff.pending":
 		return Routes[84], true
-	case "talks.update":
+	case "staff.reinvite":
 		return Routes[85], true
-	case "talks.review":
+	case "staff.remove":
 		return Routes[86], true
-	case "talks.review_many":
+	case "talks":
 		return Routes[87], true
-	case "talks.move":
+	case "talks.new":
 		return Routes[88], true
-	case "talks.move_put":
+	case "talks.create":
 		return Routes[89], true
-	case "talks.delete":
+	case "talks.edit":
 		return Routes[90], true
+	case "talks.update":
+		return Routes[91], true
+	case "talks.review":
+		return Routes[92], true
+	case "talks.review_many":
+		return Routes[93], true
+	case "talks.move":
+		return Routes[94], true
+	case "talks.move_put":
+		return Routes[95], true
+	case "talks.delete":
+		return Routes[96], true
 	}
 	return handlers.Route{}, false
 }
@@ -1528,6 +1628,12 @@ type Handler interface {
 	EventsDelete(w http.ResponseWriter, r *http.Request, p0 ids.EventID) error
 	EventPage(w http.ResponseWriter, r *http.Request, p0 ids.Slug) error
 	EventsSearch(w http.ResponseWriter, r *http.Request) error
+	Groups(w http.ResponseWriter, r *http.Request) error
+	GroupsCreate(w http.ResponseWriter, r *http.Request) error
+	GroupsShow(w http.ResponseWriter, r *http.Request, p0 string) error
+	GroupsRename(w http.ResponseWriter, r *http.Request, p0 string) error
+	GroupsPermissions(w http.ResponseWriter, r *http.Request, p0 string) error
+	GroupsDelete(w http.ResponseWriter, r *http.Request, p0 string) error
 	Dashboard(w http.ResponseWriter, r *http.Request) error
 	Account(w http.ResponseWriter, r *http.Request) error
 	File(w http.ResponseWriter, r *http.Request, p0 string) error
@@ -1684,340 +1790,362 @@ func Register(mux *http.ServeMux, h Handler, g handlers.Guard, opts ...handlers.
 		return h.EventsSearch(w, r)
 	})
 	m.Handle(13, func(w http.ResponseWriter, r *http.Request) error {
-		return h.Dashboard(w, r)
+		return h.Groups(w, r)
 	})
 	m.Handle(14, func(w http.ResponseWriter, r *http.Request) error {
-		return h.Account(w, r)
+		return h.GroupsCreate(w, r)
 	})
 	m.Handle(15, func(w http.ResponseWriter, r *http.Request) error {
 		p0 := string(handlers.ParamString(r, Routes[15].Params[0]))
-		return h.File(w, r, p0)
+		return h.GroupsShow(w, r, p0)
 	})
 	m.Handle(16, func(w http.ResponseWriter, r *http.Request) error {
-		return h.PaletteSearch(w, r)
+		p0 := string(handlers.ParamString(r, Routes[16].Params[0]))
+		return h.GroupsRename(w, r, p0)
 	})
 	m.Handle(17, func(w http.ResponseWriter, r *http.Request) error {
 		p0 := string(handlers.ParamString(r, Routes[17].Params[0]))
-		return h.PaletteForm(w, r, p0)
+		return h.GroupsPermissions(w, r, p0)
 	})
 	m.Handle(18, func(w http.ResponseWriter, r *http.Request) error {
 		p0 := string(handlers.ParamString(r, Routes[18].Params[0]))
-		return h.PaletteGo(w, r, p0)
+		return h.GroupsDelete(w, r, p0)
 	})
 	m.Handle(19, func(w http.ResponseWriter, r *http.Request) error {
-		return h.LocalesSearch(w, r)
+		return h.Dashboard(w, r)
 	})
 	m.Handle(20, func(w http.ResponseWriter, r *http.Request) error {
+		return h.Account(w, r)
+	})
+	m.Handle(21, func(w http.ResponseWriter, r *http.Request) error {
+		p0 := string(handlers.ParamString(r, Routes[21].Params[0]))
+		return h.File(w, r, p0)
+	})
+	m.Handle(22, func(w http.ResponseWriter, r *http.Request) error {
+		return h.PaletteSearch(w, r)
+	})
+	m.Handle(23, func(w http.ResponseWriter, r *http.Request) error {
+		p0 := string(handlers.ParamString(r, Routes[23].Params[0]))
+		return h.PaletteForm(w, r, p0)
+	})
+	m.Handle(24, func(w http.ResponseWriter, r *http.Request) error {
+		p0 := string(handlers.ParamString(r, Routes[24].Params[0]))
+		return h.PaletteGo(w, r, p0)
+	})
+	m.Handle(25, func(w http.ResponseWriter, r *http.Request) error {
+		return h.LocalesSearch(w, r)
+	})
+	m.Handle(26, func(w http.ResponseWriter, r *http.Request) error {
 		var p0 ids.Locale
-		if err := handlers.ParamText(r, Routes[20].Params[0], &p0); err != nil {
+		if err := handlers.ParamText(r, Routes[26].Params[0], &p0); err != nil {
 			return err
 		}
 		return h.Translations(w, r, p0)
 	})
-	m.Handle(21, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(27, func(w http.ResponseWriter, r *http.Request) error {
 		var p0 ids.Locale
-		if err := handlers.ParamText(r, Routes[21].Params[0], &p0); err != nil {
+		if err := handlers.ParamText(r, Routes[27].Params[0], &p0); err != nil {
 			return err
 		}
 		return h.TranslationsPrune(w, r, p0)
 	})
-	m.Handle(22, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(28, func(w http.ResponseWriter, r *http.Request) error {
 		var p0 ids.Locale
-		if err := handlers.ParamText(r, Routes[22].Params[0], &p0); err != nil {
+		if err := handlers.ParamText(r, Routes[28].Params[0], &p0); err != nil {
 			return err
 		}
-		p1 := string(handlers.ParamString(r, Routes[22].Params[1]))
+		p1 := string(handlers.ParamString(r, Routes[28].Params[1]))
 		return h.TranslationsEdit(w, r, p0, p1)
 	})
-	m.Handle(23, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(29, func(w http.ResponseWriter, r *http.Request) error {
 		var p0 ids.Locale
-		if err := handlers.ParamText(r, Routes[23].Params[0], &p0); err != nil {
+		if err := handlers.ParamText(r, Routes[29].Params[0], &p0); err != nil {
 			return err
 		}
-		p1 := string(handlers.ParamString(r, Routes[23].Params[1]))
+		p1 := string(handlers.ParamString(r, Routes[29].Params[1]))
 		return h.TranslationsSave(w, r, p0, p1)
 	})
-	m.Handle(24, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(30, func(w http.ResponseWriter, r *http.Request) error {
 		var p0 ids.Locale
-		if err := handlers.ParamText(r, Routes[24].Params[0], &p0); err != nil {
+		if err := handlers.ParamText(r, Routes[30].Params[0], &p0); err != nil {
 			return err
 		}
-		p1 := string(handlers.ParamString(r, Routes[24].Params[1]))
+		p1 := string(handlers.ParamString(r, Routes[30].Params[1]))
 		return h.TranslationsReset(w, r, p0, p1)
 	})
-	m.Handle(25, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(31, func(w http.ResponseWriter, r *http.Request) error {
 		return h.Locale(w, r)
 	})
-	m.Handle(26, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(32, func(w http.ResponseWriter, r *http.Request) error {
 		return h.StaffInvite(w, r)
 	})
-	m.Handle(27, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(33, func(w http.ResponseWriter, r *http.Request) error {
 		return h.StaffInviteSend(w, r)
 	})
-	m.Handle(28, func(w http.ResponseWriter, r *http.Request) error {
-		v0, err := handlers.ParamInt(r, Routes[28].Params[0], 64)
+	m.Handle(34, func(w http.ResponseWriter, r *http.Request) error {
+		v0, err := handlers.ParamInt(r, Routes[34].Params[0], 64)
 		if err != nil {
 			return err
 		}
 		p0 := ids.SpeakerID(v0)
 		return h.SpeakersInvite(w, r, p0)
 	})
-	m.Handle(29, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(35, func(w http.ResponseWriter, r *http.Request) error {
 		return h.Accept(w, r)
 	})
-	m.Handle(30, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(36, func(w http.ResponseWriter, r *http.Request) error {
 		return h.AcceptStart(w, r)
 	})
-	m.Handle(31, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(37, func(w http.ResponseWriter, r *http.Request) error {
 		return h.NewPassword(w, r)
 	})
-	m.Handle(32, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(38, func(w http.ResponseWriter, r *http.Request) error {
 		return h.NewPasswordSet(w, r)
 	})
-	m.Handle(33, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(39, func(w http.ResponseWriter, r *http.Request) error {
 		return h.Recover(w, r)
 	})
-	m.Handle(34, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(40, func(w http.ResponseWriter, r *http.Request) error {
 		return h.RecoverSend(w, r)
 	})
-	m.Handle(35, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(41, func(w http.ResponseWriter, r *http.Request) error {
 		return h.RecoverLink(w, r)
 	})
-	m.Handle(36, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(42, func(w http.ResponseWriter, r *http.Request) error {
 		return h.RecoverFollow(w, r)
 	})
-	m.Handle(37, func(w http.ResponseWriter, r *http.Request) error {
-		v0, err := handlers.ParamInt(r, Routes[37].Params[0], 64)
+	m.Handle(43, func(w http.ResponseWriter, r *http.Request) error {
+		v0, err := handlers.ParamInt(r, Routes[43].Params[0], 64)
 		if err != nil {
 			return err
 		}
 		p0 := ids.SpeakerID(v0)
 		return h.SpeakersProfile(w, r, p0)
 	})
-	m.Handle(38, func(w http.ResponseWriter, r *http.Request) error {
-		v0, err := handlers.ParamInt(r, Routes[38].Params[0], 64)
+	m.Handle(44, func(w http.ResponseWriter, r *http.Request) error {
+		v0, err := handlers.ParamInt(r, Routes[44].Params[0], 64)
 		if err != nil {
 			return err
 		}
 		p0 := ids.SpeakerID(v0)
 		return h.SpeakersTalks(w, r, p0)
 	})
-	m.Handle(39, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(45, func(w http.ResponseWriter, r *http.Request) error {
 		return h.SignInPasskeyPage(w, r)
 	})
-	m.Handle(40, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(46, func(w http.ResponseWriter, r *http.Request) error {
 		return h.SignInPasskeyOptions(w, r)
 	})
-	m.Handle(41, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(47, func(w http.ResponseWriter, r *http.Request) error {
 		return h.SignInPasskey(w, r)
 	})
-	m.Handle(42, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(48, func(w http.ResponseWriter, r *http.Request) error {
 		return h.SignInOIDC(w, r)
 	})
-	m.Handle(43, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(49, func(w http.ResponseWriter, r *http.Request) error {
 		return h.SignInOIDCCallback(w, r)
 	})
-	m.Handle(44, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(50, func(w http.ResponseWriter, r *http.Request) error {
 		return h.AccountSecurity(w, r)
 	})
-	m.Handle(45, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(51, func(w http.ResponseWriter, r *http.Request) error {
 		return h.AccountPasskeyStart(w, r)
 	})
-	m.Handle(46, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(52, func(w http.ResponseWriter, r *http.Request) error {
 		return h.AccountPasskeyFinish(w, r)
 	})
-	m.Handle(47, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(53, func(w http.ResponseWriter, r *http.Request) error {
 		return h.AccountTOTPStart(w, r)
 	})
-	m.Handle(48, func(w http.ResponseWriter, r *http.Request) error {
-		return h.AccountTOTPFinish(w, r)
-	})
-	m.Handle(49, func(w http.ResponseWriter, r *http.Request) error {
-		p0 := string(handlers.ParamString(r, Routes[49].Params[0]))
-		return h.AccountFactorRemove(w, r, p0)
-	})
-	m.Handle(50, func(w http.ResponseWriter, r *http.Request) error {
-		return h.AccountPushKey(w, r)
-	})
-	m.Handle(51, func(w http.ResponseWriter, r *http.Request) error {
-		return h.AccountPushSubscribe(w, r)
-	})
-	m.Handle(52, func(w http.ResponseWriter, r *http.Request) error {
-		return h.AccountPushUnsubscribe(w, r)
-	})
-	m.Handle(53, func(w http.ResponseWriter, r *http.Request) error {
-		p0 := string(handlers.ParamString(r, Routes[53].Params[0]))
-		return h.AccountDeviceForget(w, r, p0)
-	})
 	m.Handle(54, func(w http.ResponseWriter, r *http.Request) error {
-		return h.AccountOIDCLink(w, r)
+		return h.AccountTOTPFinish(w, r)
 	})
 	m.Handle(55, func(w http.ResponseWriter, r *http.Request) error {
 		p0 := string(handlers.ParamString(r, Routes[55].Params[0]))
-		return h.AccountOIDCUnlink(w, r, p0)
+		return h.AccountFactorRemove(w, r, p0)
 	})
 	m.Handle(56, func(w http.ResponseWriter, r *http.Request) error {
-		return h.StepUp(w, r)
+		return h.AccountPushKey(w, r)
 	})
 	m.Handle(57, func(w http.ResponseWriter, r *http.Request) error {
-		return h.StepUpStart(w, r)
+		return h.AccountPushSubscribe(w, r)
 	})
 	m.Handle(58, func(w http.ResponseWriter, r *http.Request) error {
-		return h.StepUpProof(w, r)
+		return h.AccountPushUnsubscribe(w, r)
 	})
 	m.Handle(59, func(w http.ResponseWriter, r *http.Request) error {
-		return h.StepUpVerify(w, r)
+		p0 := string(handlers.ParamString(r, Routes[59].Params[0]))
+		return h.AccountDeviceForget(w, r, p0)
 	})
 	m.Handle(60, func(w http.ResponseWriter, r *http.Request) error {
-		return h.SettingsEdit(w, r)
+		return h.AccountOIDCLink(w, r)
 	})
 	m.Handle(61, func(w http.ResponseWriter, r *http.Request) error {
 		p0 := string(handlers.ParamString(r, Routes[61].Params[0]))
-		return h.SettingsGroup(w, r, p0)
+		return h.AccountOIDCUnlink(w, r, p0)
 	})
 	m.Handle(62, func(w http.ResponseWriter, r *http.Request) error {
-		p0 := string(handlers.ParamString(r, Routes[62].Params[0]))
-		return h.SettingsGroupSave(w, r, p0)
+		return h.StepUp(w, r)
 	})
 	m.Handle(63, func(w http.ResponseWriter, r *http.Request) error {
-		return h.SignIn(w, r)
+		return h.StepUpStart(w, r)
 	})
 	m.Handle(64, func(w http.ResponseWriter, r *http.Request) error {
-		return h.SignInPassword(w, r)
+		return h.StepUpProof(w, r)
 	})
 	m.Handle(65, func(w http.ResponseWriter, r *http.Request) error {
-		return h.SignInCode(w, r)
+		return h.StepUpVerify(w, r)
 	})
 	m.Handle(66, func(w http.ResponseWriter, r *http.Request) error {
-		return h.SignInVerify(w, r)
+		return h.SettingsEdit(w, r)
 	})
 	m.Handle(67, func(w http.ResponseWriter, r *http.Request) error {
-		return h.SignInRecovery(w, r)
+		p0 := string(handlers.ParamString(r, Routes[67].Params[0]))
+		return h.SettingsGroup(w, r, p0)
 	})
 	m.Handle(68, func(w http.ResponseWriter, r *http.Request) error {
-		return h.SignOut(w, r)
+		p0 := string(handlers.ParamString(r, Routes[68].Params[0]))
+		return h.SettingsGroupSave(w, r, p0)
 	})
 	m.Handle(69, func(w http.ResponseWriter, r *http.Request) error {
-		return h.Speakers(w, r)
+		return h.SignIn(w, r)
 	})
 	m.Handle(70, func(w http.ResponseWriter, r *http.Request) error {
-		return h.SpeakersSearch(w, r)
+		return h.SignInPassword(w, r)
 	})
 	m.Handle(71, func(w http.ResponseWriter, r *http.Request) error {
-		return h.SpeakersNew(w, r)
+		return h.SignInCode(w, r)
 	})
 	m.Handle(72, func(w http.ResponseWriter, r *http.Request) error {
-		return h.SpeakersCreate(w, r)
+		return h.SignInVerify(w, r)
 	})
 	m.Handle(73, func(w http.ResponseWriter, r *http.Request) error {
-		v0, err := handlers.ParamInt(r, Routes[73].Params[0], 64)
+		return h.SignInRecovery(w, r)
+	})
+	m.Handle(74, func(w http.ResponseWriter, r *http.Request) error {
+		return h.SignOut(w, r)
+	})
+	m.Handle(75, func(w http.ResponseWriter, r *http.Request) error {
+		return h.Speakers(w, r)
+	})
+	m.Handle(76, func(w http.ResponseWriter, r *http.Request) error {
+		return h.SpeakersSearch(w, r)
+	})
+	m.Handle(77, func(w http.ResponseWriter, r *http.Request) error {
+		return h.SpeakersNew(w, r)
+	})
+	m.Handle(78, func(w http.ResponseWriter, r *http.Request) error {
+		return h.SpeakersCreate(w, r)
+	})
+	m.Handle(79, func(w http.ResponseWriter, r *http.Request) error {
+		v0, err := handlers.ParamInt(r, Routes[79].Params[0], 64)
 		if err != nil {
 			return err
 		}
 		p0 := ids.SpeakerID(v0)
 		return h.SpeakersEdit(w, r, p0)
 	})
-	m.Handle(74, func(w http.ResponseWriter, r *http.Request) error {
-		v0, err := handlers.ParamInt(r, Routes[74].Params[0], 64)
+	m.Handle(80, func(w http.ResponseWriter, r *http.Request) error {
+		v0, err := handlers.ParamInt(r, Routes[80].Params[0], 64)
 		if err != nil {
 			return err
 		}
 		p0 := ids.SpeakerID(v0)
 		return h.SpeakersUpdate(w, r, p0)
 	})
-	m.Handle(75, func(w http.ResponseWriter, r *http.Request) error {
-		v0, err := handlers.ParamInt(r, Routes[75].Params[0], 64)
+	m.Handle(81, func(w http.ResponseWriter, r *http.Request) error {
+		v0, err := handlers.ParamInt(r, Routes[81].Params[0], 64)
 		if err != nil {
 			return err
 		}
 		p0 := ids.SpeakerID(v0)
 		return h.SpeakersDelete(w, r, p0)
 	})
-	m.Handle(76, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(82, func(w http.ResponseWriter, r *http.Request) error {
 		return h.SpeakersImport(w, r)
 	})
-	m.Handle(77, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(83, func(w http.ResponseWriter, r *http.Request) error {
 		return h.SpeakersImportPost(w, r)
 	})
-	m.Handle(78, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(84, func(w http.ResponseWriter, r *http.Request) error {
 		return h.StaffPending(w, r)
 	})
-	m.Handle(79, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(85, func(w http.ResponseWriter, r *http.Request) error {
 		var p0 ids.StaffID
-		if err := handlers.ParamText(r, Routes[79].Params[0], &p0); err != nil {
+		if err := handlers.ParamText(r, Routes[85].Params[0], &p0); err != nil {
 			return err
 		}
 		return h.StaffReinvite(w, r, p0)
 	})
-	m.Handle(80, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(86, func(w http.ResponseWriter, r *http.Request) error {
 		var p0 ids.StaffID
-		if err := handlers.ParamText(r, Routes[80].Params[0], &p0); err != nil {
+		if err := handlers.ParamText(r, Routes[86].Params[0], &p0); err != nil {
 			return err
 		}
 		return h.StaffRemove(w, r, p0)
 	})
-	m.Handle(81, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(87, func(w http.ResponseWriter, r *http.Request) error {
 		return h.Talks(w, r)
 	})
-	m.Handle(82, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(88, func(w http.ResponseWriter, r *http.Request) error {
 		return h.TalksNew(w, r)
 	})
-	m.Handle(83, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(89, func(w http.ResponseWriter, r *http.Request) error {
 		return h.TalksCreate(w, r)
 	})
-	m.Handle(84, func(w http.ResponseWriter, r *http.Request) error {
-		v0, err := handlers.ParamInt(r, Routes[84].Params[0], 64)
+	m.Handle(90, func(w http.ResponseWriter, r *http.Request) error {
+		v0, err := handlers.ParamInt(r, Routes[90].Params[0], 64)
 		if err != nil {
 			return err
 		}
 		p0 := ids.TalkID(v0)
 		return h.TalksEdit(w, r, p0)
 	})
-	m.Handle(85, func(w http.ResponseWriter, r *http.Request) error {
-		v0, err := handlers.ParamInt(r, Routes[85].Params[0], 64)
+	m.Handle(91, func(w http.ResponseWriter, r *http.Request) error {
+		v0, err := handlers.ParamInt(r, Routes[91].Params[0], 64)
 		if err != nil {
 			return err
 		}
 		p0 := ids.TalkID(v0)
 		return h.TalksUpdate(w, r, p0)
 	})
-	m.Handle(86, func(w http.ResponseWriter, r *http.Request) error {
-		v0, err := handlers.ParamInt(r, Routes[86].Params[0], 64)
+	m.Handle(92, func(w http.ResponseWriter, r *http.Request) error {
+		v0, err := handlers.ParamInt(r, Routes[92].Params[0], 64)
 		if err != nil {
 			return err
 		}
 		p0 := ids.TalkID(v0)
 		var p1 models.TalkState
-		if err := handlers.ParamText(r, Routes[86].Params[1], &p1); err != nil {
+		if err := handlers.ParamText(r, Routes[92].Params[1], &p1); err != nil {
 			return err
 		}
 		return h.TalksReview(w, r, p0, p1)
 	})
-	m.Handle(87, func(w http.ResponseWriter, r *http.Request) error {
+	m.Handle(93, func(w http.ResponseWriter, r *http.Request) error {
 		var p0 models.TalkState
-		if err := handlers.ParamText(r, Routes[87].Params[0], &p0); err != nil {
+		if err := handlers.ParamText(r, Routes[93].Params[0], &p0); err != nil {
 			return err
 		}
 		return h.TalksReviewMany(w, r, p0)
 	})
-	m.Handle(88, func(w http.ResponseWriter, r *http.Request) error {
-		v0, err := handlers.ParamInt(r, Routes[88].Params[0], 64)
+	m.Handle(94, func(w http.ResponseWriter, r *http.Request) error {
+		v0, err := handlers.ParamInt(r, Routes[94].Params[0], 64)
 		if err != nil {
 			return err
 		}
 		p0 := ids.TalkID(v0)
 		return h.TalksMove(w, r, p0)
 	})
-	m.Handle(89, func(w http.ResponseWriter, r *http.Request) error {
-		v0, err := handlers.ParamInt(r, Routes[89].Params[0], 64)
+	m.Handle(95, func(w http.ResponseWriter, r *http.Request) error {
+		v0, err := handlers.ParamInt(r, Routes[95].Params[0], 64)
 		if err != nil {
 			return err
 		}
 		p0 := ids.TalkID(v0)
 		return h.TalksMovePut(w, r, p0)
 	})
-	m.Handle(90, func(w http.ResponseWriter, r *http.Request) error {
-		v0, err := handlers.ParamInt(r, Routes[90].Params[0], 64)
+	m.Handle(96, func(w http.ResponseWriter, r *http.Request) error {
+		v0, err := handlers.ParamInt(r, Routes[96].Params[0], 64)
 		if err != nil {
 			return err
 		}
@@ -2092,392 +2220,422 @@ func EventsSearch() handlers.Link {
 	return handlers.NewLink(&Routes[12], Prefix+"/events/search")
 }
 
+// Groups returns the link to groups.
+func Groups() handlers.Link {
+	return handlers.NewLink(&Routes[13], Prefix+"/groups")
+}
+
+// GroupsCreate returns the link to groups.create.
+func GroupsCreate() handlers.Link {
+	return handlers.NewLink(&Routes[14], Prefix+"/groups")
+}
+
+// GroupsShow returns the link to groups.show.
+func GroupsShow(p0 string) handlers.Link {
+	return handlers.NewLink(&Routes[15], Prefix+"/groups/"+handlers.Segment(string(p0)))
+}
+
+// GroupsRename returns the link to groups.rename.
+func GroupsRename(p0 string) handlers.Link {
+	return handlers.NewLink(&Routes[16], Prefix+"/groups/"+handlers.Segment(string(p0))+"/rename")
+}
+
+// GroupsPermissions returns the link to groups.permissions.
+func GroupsPermissions(p0 string) handlers.Link {
+	return handlers.NewLink(&Routes[17], Prefix+"/groups/"+handlers.Segment(string(p0))+"/permissions")
+}
+
+// GroupsDelete returns the link to groups.delete.
+func GroupsDelete(p0 string) handlers.Link {
+	return handlers.NewLink(&Routes[18], Prefix+"/groups/"+handlers.Segment(string(p0))+"/delete")
+}
+
 // Dashboard returns the link to dashboard.
 func Dashboard() handlers.Link {
-	return handlers.NewLink(&Routes[13], Prefix+"/")
+	return handlers.NewLink(&Routes[19], Prefix+"/")
 }
 
 // Account returns the link to account.
 func Account() handlers.Link {
-	return handlers.NewLink(&Routes[14], Prefix+"/account")
+	return handlers.NewLink(&Routes[20], Prefix+"/account")
 }
 
 // File returns the link to file.
 func File(p0 string) handlers.Link {
-	return handlers.NewLink(&Routes[15], Prefix+"/files/"+handlers.Rest(string(p0)))
+	return handlers.NewLink(&Routes[21], Prefix+"/files/"+handlers.Rest(string(p0)))
 }
 
 // PaletteSearch returns the link to palette.search.
 func PaletteSearch() handlers.Link {
-	return handlers.NewLink(&Routes[16], Prefix+"/palette")
+	return handlers.NewLink(&Routes[22], Prefix+"/palette")
 }
 
 // PaletteForm returns the link to palette.form.
 func PaletteForm(p0 string) handlers.Link {
-	return handlers.NewLink(&Routes[17], Prefix+"/palette/"+handlers.Segment(string(p0))+"/form")
+	return handlers.NewLink(&Routes[23], Prefix+"/palette/"+handlers.Segment(string(p0))+"/form")
 }
 
 // PaletteGo returns the link to palette.go.
 func PaletteGo(p0 string) handlers.Link {
-	return handlers.NewLink(&Routes[18], Prefix+"/palette/"+handlers.Segment(string(p0))+"/go")
+	return handlers.NewLink(&Routes[24], Prefix+"/palette/"+handlers.Segment(string(p0))+"/go")
 }
 
 // LocalesSearch returns the link to locales.search.
 func LocalesSearch() handlers.Link {
-	return handlers.NewLink(&Routes[19], Prefix+"/locales/search")
+	return handlers.NewLink(&Routes[25], Prefix+"/locales/search")
 }
 
 // Translations returns the link to translations.
 func Translations(p0 ids.Locale) handlers.Link {
-	return handlers.NewLink(&Routes[20], Prefix+"/translations/"+handlers.Segment(handlers.Text(p0)))
+	return handlers.NewLink(&Routes[26], Prefix+"/translations/"+handlers.Segment(handlers.Text(p0)))
 }
 
 // TranslationsPrune returns the link to translations.prune.
 func TranslationsPrune(p0 ids.Locale) handlers.Link {
-	return handlers.NewLink(&Routes[21], Prefix+"/translations/"+handlers.Segment(handlers.Text(p0))+"/prune")
+	return handlers.NewLink(&Routes[27], Prefix+"/translations/"+handlers.Segment(handlers.Text(p0))+"/prune")
 }
 
 // TranslationsEdit returns the link to translations.edit.
 func TranslationsEdit(p0 ids.Locale, p1 string) handlers.Link {
-	return handlers.NewLink(&Routes[22], Prefix+"/translations/"+handlers.Segment(handlers.Text(p0))+"/keys/"+handlers.Rest(string(p1)))
+	return handlers.NewLink(&Routes[28], Prefix+"/translations/"+handlers.Segment(handlers.Text(p0))+"/keys/"+handlers.Rest(string(p1)))
 }
 
 // TranslationsSave returns the link to translations.save.
 func TranslationsSave(p0 ids.Locale, p1 string) handlers.Link {
-	return handlers.NewLink(&Routes[23], Prefix+"/translations/"+handlers.Segment(handlers.Text(p0))+"/keys/"+handlers.Rest(string(p1)))
+	return handlers.NewLink(&Routes[29], Prefix+"/translations/"+handlers.Segment(handlers.Text(p0))+"/keys/"+handlers.Rest(string(p1)))
 }
 
 // TranslationsReset returns the link to translations.reset.
 func TranslationsReset(p0 ids.Locale, p1 string) handlers.Link {
-	return handlers.NewLink(&Routes[24], Prefix+"/translations/"+handlers.Segment(handlers.Text(p0))+"/keys/"+handlers.Rest(string(p1)))
+	return handlers.NewLink(&Routes[30], Prefix+"/translations/"+handlers.Segment(handlers.Text(p0))+"/keys/"+handlers.Rest(string(p1)))
 }
 
 // Locale returns the link to locale.
 func Locale() handlers.Link {
-	return handlers.NewLink(&Routes[25], Prefix+"/locale")
+	return handlers.NewLink(&Routes[31], Prefix+"/locale")
 }
 
 // StaffInvite returns the link to staff.invite.
 func StaffInvite() handlers.Link {
-	return handlers.NewLink(&Routes[26], Prefix+"/staff/invite")
+	return handlers.NewLink(&Routes[32], Prefix+"/staff/invite")
 }
 
 // StaffInviteSend returns the link to staff.invite_send.
 func StaffInviteSend() handlers.Link {
-	return handlers.NewLink(&Routes[27], Prefix+"/staff/invite")
+	return handlers.NewLink(&Routes[33], Prefix+"/staff/invite")
 }
 
 // SpeakersInvite returns the link to speakers.invite.
 func SpeakersInvite(p0 ids.SpeakerID) handlers.Link {
-	return handlers.NewLink(&Routes[28], Prefix+"/speakers/"+strconv.FormatInt(int64(p0), 10)+"/invite")
+	return handlers.NewLink(&Routes[34], Prefix+"/speakers/"+strconv.FormatInt(int64(p0), 10)+"/invite")
 }
 
 // Accept returns the link to accept.
 func Accept() handlers.Link {
-	return handlers.NewLink(&Routes[29], Prefix+"/accept")
+	return handlers.NewLink(&Routes[35], Prefix+"/accept")
 }
 
 // AcceptStart returns the link to accept.start.
 func AcceptStart() handlers.Link {
-	return handlers.NewLink(&Routes[30], Prefix+"/accept")
+	return handlers.NewLink(&Routes[36], Prefix+"/accept")
 }
 
 // NewPassword returns the link to password.
 func NewPassword() handlers.Link {
-	return handlers.NewLink(&Routes[31], Prefix+"/password")
+	return handlers.NewLink(&Routes[37], Prefix+"/password")
 }
 
 // NewPasswordSet returns the link to password.set.
 func NewPasswordSet() handlers.Link {
-	return handlers.NewLink(&Routes[32], Prefix+"/password")
+	return handlers.NewLink(&Routes[38], Prefix+"/password")
 }
 
 // Recover returns the link to recover.
 func Recover() handlers.Link {
-	return handlers.NewLink(&Routes[33], Prefix+"/recover")
+	return handlers.NewLink(&Routes[39], Prefix+"/recover")
 }
 
 // RecoverSend returns the link to recover.send.
 func RecoverSend() handlers.Link {
-	return handlers.NewLink(&Routes[34], Prefix+"/recover")
+	return handlers.NewLink(&Routes[40], Prefix+"/recover")
 }
 
 // RecoverLink returns the link to recover.link.
 func RecoverLink() handlers.Link {
-	return handlers.NewLink(&Routes[35], Prefix+"/recover/link")
+	return handlers.NewLink(&Routes[41], Prefix+"/recover/link")
 }
 
 // RecoverFollow returns the link to recover.follow.
 func RecoverFollow() handlers.Link {
-	return handlers.NewLink(&Routes[36], Prefix+"/recover/link")
+	return handlers.NewLink(&Routes[42], Prefix+"/recover/link")
 }
 
 // SpeakersProfile returns the link to speakers.profile.
 func SpeakersProfile(p0 ids.SpeakerID) handlers.Link {
-	return handlers.NewLink(&Routes[37], Prefix+"/speakers/"+strconv.FormatInt(int64(p0), 10)+"/profile")
+	return handlers.NewLink(&Routes[43], Prefix+"/speakers/"+strconv.FormatInt(int64(p0), 10)+"/profile")
 }
 
 // SpeakersTalks returns the link to speakers.talks.
 func SpeakersTalks(p0 ids.SpeakerID) handlers.Link {
-	return handlers.NewLink(&Routes[38], Prefix+"/speakers/"+strconv.FormatInt(int64(p0), 10)+"/talks")
+	return handlers.NewLink(&Routes[44], Prefix+"/speakers/"+strconv.FormatInt(int64(p0), 10)+"/talks")
 }
 
 // SignInPasskeyPage returns the link to sign_in.passkey_page.
 func SignInPasskeyPage() handlers.Link {
-	return handlers.NewLink(&Routes[39], Prefix+"/sign-in/passkey")
+	return handlers.NewLink(&Routes[45], Prefix+"/sign-in/passkey")
 }
 
 // SignInPasskeyOptions returns the link to sign_in.passkey_options.
 func SignInPasskeyOptions() handlers.Link {
-	return handlers.NewLink(&Routes[40], Prefix+"/sign-in/passkey/options")
+	return handlers.NewLink(&Routes[46], Prefix+"/sign-in/passkey/options")
 }
 
 // SignInPasskey returns the link to sign_in.passkey.
 func SignInPasskey() handlers.Link {
-	return handlers.NewLink(&Routes[41], Prefix+"/sign-in/passkey")
+	return handlers.NewLink(&Routes[47], Prefix+"/sign-in/passkey")
 }
 
 // SignInOIDC returns the link to sign_in.oidc.
 func SignInOIDC() handlers.Link {
-	return handlers.NewLink(&Routes[42], Prefix+"/sign-in/oidc")
+	return handlers.NewLink(&Routes[48], Prefix+"/sign-in/oidc")
 }
 
 // SignInOIDCCallback returns the link to sign_in.oidc_callback.
 func SignInOIDCCallback() handlers.Link {
-	return handlers.NewLink(&Routes[43], Prefix+"/sign-in/oidc/callback")
+	return handlers.NewLink(&Routes[49], Prefix+"/sign-in/oidc/callback")
 }
 
 // AccountSecurity returns the link to account.security.
 func AccountSecurity() handlers.Link {
-	return handlers.NewLink(&Routes[44], Prefix+"/account/security")
+	return handlers.NewLink(&Routes[50], Prefix+"/account/security")
 }
 
 // AccountPasskeyStart returns the link to account.passkey_start.
 func AccountPasskeyStart() handlers.Link {
-	return handlers.NewLink(&Routes[45], Prefix+"/account/passkey")
+	return handlers.NewLink(&Routes[51], Prefix+"/account/passkey")
 }
 
 // AccountPasskeyFinish returns the link to account.passkey_finish.
 func AccountPasskeyFinish() handlers.Link {
-	return handlers.NewLink(&Routes[46], Prefix+"/account/passkey/finish")
+	return handlers.NewLink(&Routes[52], Prefix+"/account/passkey/finish")
 }
 
 // AccountTOTPStart returns the link to account.totp_start.
 func AccountTOTPStart() handlers.Link {
-	return handlers.NewLink(&Routes[47], Prefix+"/account/totp")
+	return handlers.NewLink(&Routes[53], Prefix+"/account/totp")
 }
 
 // AccountTOTPFinish returns the link to account.totp_finish.
 func AccountTOTPFinish() handlers.Link {
-	return handlers.NewLink(&Routes[48], Prefix+"/account/totp/finish")
+	return handlers.NewLink(&Routes[54], Prefix+"/account/totp/finish")
 }
 
 // AccountFactorRemove returns the link to account.factor_remove.
 func AccountFactorRemove(p0 string) handlers.Link {
-	return handlers.NewLink(&Routes[49], Prefix+"/account/factors/"+handlers.Segment(string(p0))+"/remove")
+	return handlers.NewLink(&Routes[55], Prefix+"/account/factors/"+handlers.Segment(string(p0))+"/remove")
 }
 
 // AccountPushKey returns the link to account.push_key.
 func AccountPushKey() handlers.Link {
-	return handlers.NewLink(&Routes[50], Prefix+"/account/push/key")
+	return handlers.NewLink(&Routes[56], Prefix+"/account/push/key")
 }
 
 // AccountPushSubscribe returns the link to account.push_subscribe.
 func AccountPushSubscribe() handlers.Link {
-	return handlers.NewLink(&Routes[51], Prefix+"/account/push")
+	return handlers.NewLink(&Routes[57], Prefix+"/account/push")
 }
 
 // AccountPushUnsubscribe returns the link to account.push_unsubscribe.
 func AccountPushUnsubscribe() handlers.Link {
-	return handlers.NewLink(&Routes[52], Prefix+"/account/push/unsubscribe")
+	return handlers.NewLink(&Routes[58], Prefix+"/account/push/unsubscribe")
 }
 
 // AccountDeviceForget returns the link to account.device_forget.
 func AccountDeviceForget(p0 string) handlers.Link {
-	return handlers.NewLink(&Routes[53], Prefix+"/account/devices/"+handlers.Segment(string(p0))+"/forget")
+	return handlers.NewLink(&Routes[59], Prefix+"/account/devices/"+handlers.Segment(string(p0))+"/forget")
 }
 
 // AccountOIDCLink returns the link to account.oidc_link.
 func AccountOIDCLink() handlers.Link {
-	return handlers.NewLink(&Routes[54], Prefix+"/account/oidc")
+	return handlers.NewLink(&Routes[60], Prefix+"/account/oidc")
 }
 
 // AccountOIDCUnlink returns the link to account.oidc_unlink.
 func AccountOIDCUnlink(p0 string) handlers.Link {
-	return handlers.NewLink(&Routes[55], Prefix+"/account/identities/"+handlers.Segment(string(p0))+"/unlink")
+	return handlers.NewLink(&Routes[61], Prefix+"/account/identities/"+handlers.Segment(string(p0))+"/unlink")
 }
 
 // StepUp returns the link to step_up.
 func StepUp() handlers.Link {
-	return handlers.NewLink(&Routes[56], Prefix+"/account/step-up")
+	return handlers.NewLink(&Routes[62], Prefix+"/account/step-up")
 }
 
 // StepUpStart returns the link to step_up.start.
 func StepUpStart() handlers.Link {
-	return handlers.NewLink(&Routes[57], Prefix+"/account/step-up")
+	return handlers.NewLink(&Routes[63], Prefix+"/account/step-up")
 }
 
 // StepUpProof returns the link to step_up.proof.
 func StepUpProof() handlers.Link {
-	return handlers.NewLink(&Routes[58], Prefix+"/account/step-up/proof")
+	return handlers.NewLink(&Routes[64], Prefix+"/account/step-up/proof")
 }
 
 // StepUpVerify returns the link to step_up.verify.
 func StepUpVerify() handlers.Link {
-	return handlers.NewLink(&Routes[59], Prefix+"/account/step-up/proof")
+	return handlers.NewLink(&Routes[65], Prefix+"/account/step-up/proof")
 }
 
 // SettingsEdit returns the link to settings.
 func SettingsEdit() handlers.Link {
-	return handlers.NewLink(&Routes[60], Prefix+"/settings")
+	return handlers.NewLink(&Routes[66], Prefix+"/settings")
 }
 
 // SettingsGroup returns the link to settings.group.
 func SettingsGroup(p0 string) handlers.Link {
-	return handlers.NewLink(&Routes[61], Prefix+"/settings/"+handlers.Segment(string(p0)))
+	return handlers.NewLink(&Routes[67], Prefix+"/settings/"+handlers.Segment(string(p0)))
 }
 
 // SettingsGroupSave returns the link to settings.group_save.
 func SettingsGroupSave(p0 string) handlers.Link {
-	return handlers.NewLink(&Routes[62], Prefix+"/settings/"+handlers.Segment(string(p0)))
+	return handlers.NewLink(&Routes[68], Prefix+"/settings/"+handlers.Segment(string(p0)))
 }
 
 // SignIn returns the link to sign_in.
 func SignIn() handlers.Link {
-	return handlers.NewLink(&Routes[63], Prefix+"/sign-in")
+	return handlers.NewLink(&Routes[69], Prefix+"/sign-in")
 }
 
 // SignInPassword returns the link to sign_in.password.
 func SignInPassword() handlers.Link {
-	return handlers.NewLink(&Routes[64], Prefix+"/sign-in")
+	return handlers.NewLink(&Routes[70], Prefix+"/sign-in")
 }
 
 // SignInCode returns the link to sign_in.code.
 func SignInCode() handlers.Link {
-	return handlers.NewLink(&Routes[65], Prefix+"/sign-in/code")
+	return handlers.NewLink(&Routes[71], Prefix+"/sign-in/code")
 }
 
 // SignInVerify returns the link to sign_in.verify.
 func SignInVerify() handlers.Link {
-	return handlers.NewLink(&Routes[66], Prefix+"/sign-in/code")
+	return handlers.NewLink(&Routes[72], Prefix+"/sign-in/code")
 }
 
 // SignInRecovery returns the link to sign_in.recovery.
 func SignInRecovery() handlers.Link {
-	return handlers.NewLink(&Routes[67], Prefix+"/sign-in/recovery")
+	return handlers.NewLink(&Routes[73], Prefix+"/sign-in/recovery")
 }
 
 // SignOut returns the link to sign_out.
 func SignOut() handlers.Link {
-	return handlers.NewLink(&Routes[68], Prefix+"/sign-out")
+	return handlers.NewLink(&Routes[74], Prefix+"/sign-out")
 }
 
 // Speakers returns the link to speakers.
 func Speakers() handlers.Link {
-	return handlers.NewLink(&Routes[69], Prefix+"/speakers")
+	return handlers.NewLink(&Routes[75], Prefix+"/speakers")
 }
 
 // SpeakersSearch returns the link to speakers.search.
 func SpeakersSearch() handlers.Link {
-	return handlers.NewLink(&Routes[70], Prefix+"/speakers/search")
+	return handlers.NewLink(&Routes[76], Prefix+"/speakers/search")
 }
 
 // SpeakersNew returns the link to speakers.new.
 func SpeakersNew() handlers.Link {
-	return handlers.NewLink(&Routes[71], Prefix+"/speakers/new")
+	return handlers.NewLink(&Routes[77], Prefix+"/speakers/new")
 }
 
 // SpeakersCreate returns the link to speakers.create.
 func SpeakersCreate() handlers.Link {
-	return handlers.NewLink(&Routes[72], Prefix+"/speakers")
+	return handlers.NewLink(&Routes[78], Prefix+"/speakers")
 }
 
 // SpeakersEdit returns the link to speakers.edit.
 func SpeakersEdit(p0 ids.SpeakerID) handlers.Link {
-	return handlers.NewLink(&Routes[73], Prefix+"/speakers/"+strconv.FormatInt(int64(p0), 10))
+	return handlers.NewLink(&Routes[79], Prefix+"/speakers/"+strconv.FormatInt(int64(p0), 10))
 }
 
 // SpeakersUpdate returns the link to speakers.update.
 func SpeakersUpdate(p0 ids.SpeakerID) handlers.Link {
-	return handlers.NewLink(&Routes[74], Prefix+"/speakers/"+strconv.FormatInt(int64(p0), 10))
+	return handlers.NewLink(&Routes[80], Prefix+"/speakers/"+strconv.FormatInt(int64(p0), 10))
 }
 
 // SpeakersDelete returns the link to speakers.delete.
 func SpeakersDelete(p0 ids.SpeakerID) handlers.Link {
-	return handlers.NewLink(&Routes[75], Prefix+"/speakers/"+strconv.FormatInt(int64(p0), 10))
+	return handlers.NewLink(&Routes[81], Prefix+"/speakers/"+strconv.FormatInt(int64(p0), 10))
 }
 
 // SpeakersImport returns the link to speakers.import.
 func SpeakersImport() handlers.Link {
-	return handlers.NewLink(&Routes[76], Prefix+"/speakers/import")
+	return handlers.NewLink(&Routes[82], Prefix+"/speakers/import")
 }
 
 // SpeakersImportPost returns the link to speakers.import_post.
 func SpeakersImportPost() handlers.Link {
-	return handlers.NewLink(&Routes[77], Prefix+"/speakers/import")
+	return handlers.NewLink(&Routes[83], Prefix+"/speakers/import")
 }
 
 // StaffPending returns the link to staff.pending.
 func StaffPending() handlers.Link {
-	return handlers.NewLink(&Routes[78], Prefix+"/staff/pending")
+	return handlers.NewLink(&Routes[84], Prefix+"/staff/pending")
 }
 
 // StaffReinvite returns the link to staff.reinvite.
 func StaffReinvite(p0 ids.StaffID) handlers.Link {
-	return handlers.NewLink(&Routes[79], Prefix+"/staff/"+handlers.Segment(handlers.Text(p0))+"/reinvite")
+	return handlers.NewLink(&Routes[85], Prefix+"/staff/"+handlers.Segment(handlers.Text(p0))+"/reinvite")
 }
 
 // StaffRemove returns the link to staff.remove.
 func StaffRemove(p0 ids.StaffID) handlers.Link {
-	return handlers.NewLink(&Routes[80], Prefix+"/staff/"+handlers.Segment(handlers.Text(p0))+"/remove")
+	return handlers.NewLink(&Routes[86], Prefix+"/staff/"+handlers.Segment(handlers.Text(p0))+"/remove")
 }
 
 // Talks returns the link to talks.
 func Talks() handlers.Link {
-	return handlers.NewLink(&Routes[81], Prefix+"/talks")
+	return handlers.NewLink(&Routes[87], Prefix+"/talks")
 }
 
 // TalksNew returns the link to talks.new.
 func TalksNew() handlers.Link {
-	return handlers.NewLink(&Routes[82], Prefix+"/talks/new")
+	return handlers.NewLink(&Routes[88], Prefix+"/talks/new")
 }
 
 // TalksCreate returns the link to talks.create.
 func TalksCreate() handlers.Link {
-	return handlers.NewLink(&Routes[83], Prefix+"/talks")
+	return handlers.NewLink(&Routes[89], Prefix+"/talks")
 }
 
 // TalksEdit returns the link to talks.edit.
 func TalksEdit(p0 ids.TalkID) handlers.Link {
-	return handlers.NewLink(&Routes[84], Prefix+"/talks/"+strconv.FormatInt(int64(p0), 10))
+	return handlers.NewLink(&Routes[90], Prefix+"/talks/"+strconv.FormatInt(int64(p0), 10))
 }
 
 // TalksUpdate returns the link to talks.update.
 func TalksUpdate(p0 ids.TalkID) handlers.Link {
-	return handlers.NewLink(&Routes[85], Prefix+"/talks/"+strconv.FormatInt(int64(p0), 10))
+	return handlers.NewLink(&Routes[91], Prefix+"/talks/"+strconv.FormatInt(int64(p0), 10))
 }
 
 // TalksReview returns the link to talks.review.
 func TalksReview(p0 ids.TalkID, p1 models.TalkState) handlers.Link {
-	return handlers.NewLink(&Routes[86], Prefix+"/talks/"+strconv.FormatInt(int64(p0), 10)+"/review/"+handlers.Segment(handlers.Text(p1)))
+	return handlers.NewLink(&Routes[92], Prefix+"/talks/"+strconv.FormatInt(int64(p0), 10)+"/review/"+handlers.Segment(handlers.Text(p1)))
 }
 
 // TalksReviewMany returns the link to talks.review_many.
 func TalksReviewMany(p0 models.TalkState) handlers.Link {
-	return handlers.NewLink(&Routes[87], Prefix+"/talks/review/"+handlers.Segment(handlers.Text(p0)))
+	return handlers.NewLink(&Routes[93], Prefix+"/talks/review/"+handlers.Segment(handlers.Text(p0)))
 }
 
 // TalksMove returns the link to talks.move.
 func TalksMove(p0 ids.TalkID) handlers.Link {
-	return handlers.NewLink(&Routes[88], Prefix+"/talks/"+strconv.FormatInt(int64(p0), 10)+"/state")
+	return handlers.NewLink(&Routes[94], Prefix+"/talks/"+strconv.FormatInt(int64(p0), 10)+"/state")
 }
 
 // TalksMovePut returns the link to talks.move_put.
 func TalksMovePut(p0 ids.TalkID) handlers.Link {
-	return handlers.NewLink(&Routes[89], Prefix+"/talks/"+strconv.FormatInt(int64(p0), 10)+"/state")
+	return handlers.NewLink(&Routes[95], Prefix+"/talks/"+strconv.FormatInt(int64(p0), 10)+"/state")
 }
 
 // TalksDelete returns the link to talks.delete.
 func TalksDelete(p0 ids.TalkID) handlers.Link {
-	return handlers.NewLink(&Routes[90], Prefix+"/talks/"+strconv.FormatInt(int64(p0), 10))
+	return handlers.NewLink(&Routes[96], Prefix+"/talks/"+strconv.FormatInt(int64(p0), 10))
 }
