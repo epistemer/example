@@ -31,7 +31,9 @@ func browser(t *testing.T) context.Context {
 	t.Cleanup(cancel)
 	ctx, cancel = chromedp.NewContext(ctx)
 	t.Cleanup(cancel)
-	ctx, cancel = context.WithTimeout(ctx, 90*time.Second)
+	// Three minutes a test: a cold CI runner took 20 s over one sign-in and a
+	// whole TestTOTP ran out of 90 s with nothing wrong (2026-12-05).
+	ctx, cancel = context.WithTimeout(ctx, 3*time.Minute)
 	t.Cleanup(cancel)
 	return ctx
 }
