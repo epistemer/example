@@ -11,6 +11,7 @@ var (
 	PermSettingsManage     = access.Permission("settings.manage", "Change settings")
 	PermApiKeysManage      = access.Permission("api_keys.manage", "Manage API keys")
 	PermEventsManage       = access.Permission("events.manage", "Manage events")
+	PermGroupsManage       = access.Permission("groups.manage", "Manage groups")
 	PermStaff              = access.Permission("staff", "Use the back office", auth.Unverified)
 	PermTranslationsManage = access.Permission("translations.manage", "Edit translations")
 	PermStaffManage        = access.Permission("staff.manage", "Invite staff")

@@ -1,0 +1,99 @@
+package admin
+
+import (
+	"strings"
+
+	"github.com/epistemer/auth"
+	"github.com/epistemer/auth/access"
+	"github.com/epistemer/i18n"
+	"github.com/epistemer/ui/components"
+	"github.com/epistemer/ui/elements"
+	"github.com/epistemer/ui/layout"
+
+	"github.com/epistemer/example/internal/admin/adminroutes"
+)
+
+// groupsPageBody lists the groups beside the form that makes one.
+templ groupsPageBody(f *GroupForm, rows []groupRow) {
+	@layout.PageHeader(adminroutes.L10nGroups)
+	<form method="post" action={ templ.SafeURL(adminroutes.GroupsCreate().URL()) } novalidate>
+		@formErrors(f.Form)
+		@fields(f.Form)
+		@elements.Button().Submit() {
+			{ L10nGroupNew.T(ctx) }
+		}
+	</form>
+	<div class="ui-table-scroll">
+		<table class="ui-table-grid" id="groups">
+			<thead>
+				<tr>
+					<th scope="col">{ L10nGroupName.T(ctx) }</th>
+					<th scope="col">{ L10nGroupMembers.T(ctx) }</th>
+					<th scope="col">{ L10nGroupPerms.T(ctx) }</th>
+				</tr>
+			</thead>
+			<tbody>
+				for _, row := range rows {
+					<tr id={ "groups-row-" + string(row.Group.ID) }>
+						<td>
+							<a class="ui-link" href={ templ.SafeURL(adminroutes.GroupsShow(string(row.Group.ID)).URL()) }>{ row.Group.Name }</a>
+							if row.Fixed {
+								@elements.Badge().Tone(elements.Neutral) {
+									{ L10nGroupSystem.T(ctx) }
+								}
+							}
+						</td>
+						<td>{ itoa(int64(row.Members)) }</td>
+						<td>{ strings.Join(row.Perms, ", ") }</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}
+
+// groupPageBody is one group: its members, and the forms that rename it, set
+// its permissions and delete it, when the person may change it.
+templ groupPageBody(g access.Group, nf *GroupForm, pf *PermsForm, members []auth.UserID, fixed, editable bool) {
+	@layout.PageHeader(i18n.Static(g.Name)).Breadcrumbs(layout.Crumb{Href: adminroutes.Groups(), Text: adminroutes.L10nGroups}, layout.Crumb{Text: i18n.Static(g.Name)})
+	if fixed {
+		@elements.Alert().Tone(elements.Info) {
+			{ L10nGroupSystem.T(ctx) }
+		}
+	}
+	@elements.Heading(2) {
+		{ L10nGroupMembers.T(ctx) }
+	}
+	if len(members) == 0 {
+		<p>{ L10nGroupNoMember.T(ctx) }</p>
+	} else {
+		<ul id="group-members">
+			for _, m := range members {
+				<li>{ string(m) }</li>
+			}
+		</ul>
+	}
+	if editable {
+		<form method="post" action={ templ.SafeURL(adminroutes.GroupsRename(string(g.ID)).URL()) } novalidate>
+			@formErrors(nf.Form)
+			@fields(nf.Form)
+			@elements.Button().Submit() {
+				{ L10nGroupRename.T(ctx) }
+			}
+		</form>
+		<form method="post" action={ templ.SafeURL(adminroutes.GroupsPermissions(string(g.ID)).URL()) } novalidate>
+			@formErrors(pf.Form)
+			@fields(pf.Form)
+			@elements.Button().Submit() {
+				{ L10nGroupSave.T(ctx) }
+			}
+		</form>
+		if len(members) == 0 {
+			<form method="post" action={ templ.SafeURL(adminroutes.GroupsDelete(string(g.ID)).URL()) }>
+				@elements.Button().Tone(elements.Danger).Variant(elements.Outline).Submit().Attrs(components.Confirm(ctx, L10nGroupDeleteQ)) {
+					{ L10nGroupDelete.T(ctx) }
+				}
+			</form>
+		}
+	}
+}

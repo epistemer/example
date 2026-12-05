@@ -78,6 +78,7 @@ templ shell(h *H, r *http.Request, title i18n.Ter, body templ.Component) {
 				@layout.NavSection(L10nAdmin) {
 					@navItem(r, adminroutes.StaffInvite(), adminroutes.L10nStaffInvite)
 					@navItem(r, adminroutes.StaffPending(), adminroutes.L10nStaffPending)
+					@navItem(r, adminroutes.Groups(), adminroutes.L10nGroups)
 					@navItem(r, adminroutes.ApiKeys(), adminroutes.L10nApiKeys)
 					@navItem(r, adminroutes.Activity(), adminroutes.L10nActivity)
 					@navItem(r, adminroutes.Translations(ids.Locale(h.Tr.Default().Code)), adminroutes.L10nTranslations)

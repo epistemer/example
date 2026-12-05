@@ -25,6 +25,16 @@ var (
 	L10nEventPage               = i18n.Key("route.event_page", "Event programme")
 	L10nEventPageSlug           = i18n.Key("route_param.event_page.slug", "Event address")
 	L10nEventsSearch            = i18n.Key("route.events.search", "Find an event")
+	L10nGroups                  = i18n.Key("route.groups", "Groups")
+	L10nGroupsCreate            = i18n.Key("route.groups.create", "Create a group")
+	L10nGroupsShow              = i18n.Key("route.groups.show", "A group")
+	L10nGroupsShowId            = i18n.Key("route_param.groups.show.id", "Group")
+	L10nGroupsRename            = i18n.Key("route.groups.rename", "Rename a group")
+	L10nGroupsRenameId          = i18n.Key("route_param.groups.rename.id", "Group")
+	L10nGroupsPermissions       = i18n.Key("route.groups.permissions", "Set a group's permissions")
+	L10nGroupsPermissionsId     = i18n.Key("route_param.groups.permissions.id", "Group")
+	L10nGroupsDelete            = i18n.Key("route.groups.delete", "Delete an empty group")
+	L10nGroupsDeleteId          = i18n.Key("route_param.groups.delete.id", "Group")
 	L10nDashboard               = i18n.Key("route.dashboard", "Dashboard")
 	L10nAccount                 = i18n.Key("route.account", "Your account")
 	L10nFile                    = i18n.Key("route.file", "A stored file")
@@ -159,6 +169,16 @@ var l10n = map[string]i18n.TKer{
 	"route.event_page":                      L10nEventPage,
 	"route_param.event_page.slug":           L10nEventPageSlug,
 	"route.events.search":                   L10nEventsSearch,
+	"route.groups":                          L10nGroups,
+	"route.groups.create":                   L10nGroupsCreate,
+	"route.groups.show":                     L10nGroupsShow,
+	"route_param.groups.show.id":            L10nGroupsShowId,
+	"route.groups.rename":                   L10nGroupsRename,
+	"route_param.groups.rename.id":          L10nGroupsRenameId,
+	"route.groups.permissions":              L10nGroupsPermissions,
+	"route_param.groups.permissions.id":     L10nGroupsPermissionsId,
+	"route.groups.delete":                   L10nGroupsDelete,
+	"route_param.groups.delete.id":          L10nGroupsDeleteId,
 	"route.dashboard":                       L10nDashboard,
 	"route.account":                         L10nAccount,
 	"route.file":                            L10nFile,
