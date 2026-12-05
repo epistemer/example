@@ -31,7 +31,9 @@ func browser(t *testing.T) context.Context {
 	t.Cleanup(cancel)
 	ctx, cancel = chromedp.NewContext(ctx)
 	t.Cleanup(cancel)
-	ctx, cancel = context.WithTimeout(ctx, 90*time.Second)
+	// Three minutes a test: a cold CI runner took 20 s over one sign-in and a
+	// whole TestTOTP ran out of 90 s with nothing wrong (2026-12-05).
+	ctx, cancel = context.WithTimeout(ctx, 3*time.Minute)
 	t.Cleanup(cancel)
 	return ctx
 }
@@ -270,4 +272,18 @@ func rawMail(t *testing.T, a *app, subject string, since time.Time) string {
 		t.Fatalf("no raw %q message in the outbox", subject)
 	}
 	return best
+}
+
+// doWithin runs browser steps with a limit of their own, and when they fail
+// says where the page was and what it showed: a test that ran out of its whole
+// budget on a slow runner says nothing of the step that stuck (TestTOTP on
+// 2026-12-05). The test's own context stays alive to be read afterwards.
+func doWithin(t *testing.T, ctx context.Context, limit time.Duration, steps ...chromedp.Action[chromedp.Void]) {
+	t.Helper()
+	sub, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	if err := chromedp.Do(sub, steps...); err != nil {
+		loc, _ := chromedp.Run(ctx, chromedp.Location())
+		t.Fatalf("a step took more than %v or failed: %v\nat %s\n%s", limit, err, loc, text(t, ctx))
+	}
 }

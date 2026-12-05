@@ -1522,3 +1522,22 @@ only permissions they hold; a name already taken (any case) is refused.
 Adding the routes needed one `make generate`, with the links to the new
 builders in the same edit: handlers v0.6.0's tolerance for a builder that
 doesn't exist yet (F37) at work.
+
+### F88 — TestTOTP used its whole 90 s browser budget on a cold CI runner (observation; Confab's tests)
+
+On the first CI run of the groups page (example#30, 2026-12-05) `TestTOTP` failed
+after 91.98 s at the wait for `#recovery-codes` after the finish click; the same
+commit passed on `main`'s own run. What the log shows: the sign-in mail was
+delivered at the server's start and nothing else was logged for 90 s, and in the
+same run `TestOrganiserFlow`'s sign-in alone took 20 s, so the runner was slow.
+What it rules out: the test already computes the *next* 30-second step's code
+for its second sign-in (replay protection never makes it wait for a step), the
+`.ui-qr-secret` wait before it had passed, and the finish route has no
+`//h:within` window. The cause isn't proven; the budget was the limit.
+
+Fixed by making it bounded and readable rather than guessed at: each test gets
+three minutes (`browser`), and `doWithin` gives the enrolment steps 45 seconds
+of their own and, on a failure, prints the URL and the page text, which a
+test that ran out of its whole budget couldn't (its browser is gone by then). If
+it fails again, the page says why.
+

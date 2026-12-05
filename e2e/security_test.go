@@ -169,25 +169,21 @@ func TestTOTP(t *testing.T) {
 	signIn(t, ctx, a)
 
 	// Enroll: the page shows the key; the first code proves the app has it.
-	if err := chromedp.Do(ctx,
+	doWithin(t, ctx, 45*time.Second,
 		chromedp.Navigate(a.URL+"/admin/account/security"),
 		chromedp.WaitVisible(`form[action="/admin/account/totp"] button[type=submit]`),
 		chromedp.Click(`form[action="/admin/account/totp"] button[type=submit]`),
 		chromedp.WaitVisible(`.ui-qr-secret`),
-	); err != nil {
-		t.Fatal(err)
-	}
+	)
 	secret, err := chromedp.Run(ctx, chromedp.Evaluate[string](`document.querySelector('.ui-qr-secret').textContent.replace(/\s+/g, '')`))
 	if err != nil || secret == "" {
 		t.Fatalf("no TOTP secret on the page: %v", err)
 	}
-	if err := chromedp.Do(ctx,
+	doWithin(t, ctx, 45*time.Second,
 		chromedp.SendKeys(`input[name=code]`, totp(t, secret, time.Now())),
 		chromedp.Click(`form[action="/admin/account/totp/finish"] button[type=submit]`),
 		chromedp.WaitVisible(`#recovery-codes`),
-	); err != nil {
-		t.Fatal(err)
-	}
+	)
 
 	// Sign in again: the password, then the app's code, not an emailed one.
 	signOut(t, ctx, a)
