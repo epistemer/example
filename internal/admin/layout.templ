@@ -69,12 +69,16 @@ templ shell(h *H, r *http.Request, title i18n.Ter, body templ.Component) {
 					@navItem(r, adminroutes.Talks(), adminroutes.L10nTalks)
 					@navItem(r, adminroutes.Speakers(), adminroutes.L10nSpeakers)
 				}
+				@layout.NavSection(L10nSettingsNav) {
+					for _, g := range h.settingsGroups() {
+						@navItem(r, adminroutes.SettingsGroup(g.Name), g.Label)
+					}
+				}
 				@layout.NavSection(L10nAdmin) {
 					@navItem(r, adminroutes.StaffInvite(), adminroutes.L10nStaffInvite)
 					@navItem(r, adminroutes.StaffPending(), adminroutes.L10nStaffPending)
 					@navItem(r, adminroutes.ApiKeys(), adminroutes.L10nApiKeys)
 					@navItem(r, adminroutes.Activity(), adminroutes.L10nActivity)
-					@navItem(r, adminroutes.SettingsEdit(), adminroutes.L10nSettingsEdit)
 					@navItem(r, adminroutes.Translations(ids.Locale(h.Tr.Default().Code)), adminroutes.L10nTranslations)
 				}
 			}

@@ -3,6 +3,7 @@ package e2e
 import (
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -108,5 +109,85 @@ func TestPruneNeedsAFreshProof(t *testing.T) {
 	waitFor(t, ctx, `document.body.innerText.includes('Texts removed: 0.')`)
 	if s := text(t, ctx); !strings.Contains(s, "Texts removed: 0.") {
 		t.Fatalf("no toast after a fresh prune:\n%s", s)
+	}
+}
+
+// TestSettingsPages covers the settings pages (epistemer, 2026-12-05: one
+// page per config group): the old address leads to the first page, the nav
+// lists a page for each top-level group that has a mutable key, a save
+// writes only what changed, and a refused value fails its own field.
+func TestSettingsPages(t *testing.T) {
+	a := start(t)
+	ctx := browser(t)
+	signIn(t, ctx, a)
+
+	// /admin/settings leads to the first page.
+	if err := chromedp.Do(ctx, chromedp.Navigate(a.URL+"/admin/settings"), chromedp.WaitVisible(`main form button[type=submit]`)); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctx, `location.pathname.startsWith('/admin/settings/')`)
+
+	// The nav has a page for each group with a mutable key, and no setting
+	// is on two pages.
+	pages, err := chromedp.Run(ctx, chromedp.Evaluate[[]string](
+		`[...document.querySelectorAll('a.ui-nav-item[href^="/admin/settings/"]')].map(a => a.getAttribute('href'))`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"/admin/settings/cfp", "/admin/settings/theme", "/admin/settings/i18n", "/admin/settings/messages"} {
+		if !slices.Contains(pages, want) {
+			t.Errorf("the nav lacks %s: %q", want, pages)
+		}
+	}
+	seen := map[string]string{}
+	for _, p := range pages {
+		if err := chromedp.Do(ctx, chromedp.Navigate(a.URL+p), chromedp.WaitVisible(`main form button[type=submit]`)); err != nil {
+			t.Fatal(err)
+		}
+		names, err := chromedp.Run(ctx, chromedp.Evaluate[[]string](
+			`[...document.querySelectorAll('main form [name]')].map(e => e.name).filter(n => n !== 'csrf')`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, n := range names {
+			if other, dup := seen[n]; dup && other != p && !strings.Contains(n, "flow") {
+				t.Errorf("the field %q is on %s and on %s", n, other, p)
+			}
+			seen[n] = p
+		}
+	}
+
+	// Saving a page applies the change at once (that only what changed is
+	// written is the unit test's).
+	if err := chromedp.Do(ctx, chromedp.Navigate(a.URL+"/admin/settings/cfp"), chromedp.WaitVisible(`input[name=max_talks]`)); err != nil {
+		t.Fatal(err)
+	}
+	set(t, ctx, `input[name=max_talks]`, "4")
+	if err := chromedp.Do(ctx, chromedp.Click(`main form button[type=submit]`)); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctx, `document.body.innerText.includes('The settings were saved')`)
+	if v, err := chromedp.Run(ctx, chromedp.Evaluate[string](`document.querySelector('input[name=max_talks]').value`)); err != nil || v != "4" {
+		t.Fatalf("max_talks after saving = %q, %v", v, err)
+	}
+	// A refused value fails its own field and leaves the others as typed.
+	if err := chromedp.Do(ctx, chromedp.Navigate(a.URL+"/admin/settings/theme"), chromedp.WaitVisible(`input[name=brand_color]`)); err != nil {
+		t.Fatal(err)
+	}
+	set(t, ctx, `input[name=brand_color]`, "not a colour")
+	if err := chromedp.Do(ctx, chromedp.Click(`main form button[type=submit]`)); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctx, `!!document.querySelector('.ui-field-error, [data-error], .ui-alert')`)
+	if v, err := chromedp.Run(ctx, chromedp.Evaluate[string](`document.querySelector('input[name=brand_color]').value`)); err != nil || v != "not a colour" {
+		t.Fatalf("the refused value was dropped: %q, %v", v, err)
+	}
+
+	// An unknown page is a 404.
+	if err := chromedp.Do(ctx, chromedp.Navigate(a.URL+"/admin/settings/nope"), chromedp.WaitVisible(`.ui-alert`)); err != nil {
+		t.Fatal(err)
+	}
+	if s := text(t, ctx); !strings.Contains(s, "Error 404") {
+		t.Fatalf("an unknown settings page:\n%s", s)
 	}
 }

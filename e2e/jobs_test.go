@@ -25,10 +25,10 @@ func TestCFPClosesAtItsDate(t *testing.T) {
 		t.Fatalf("the call isn't open to begin with:\n%s", s)
 	}
 
-	if err := chromedp.Do(ctx, chromedp.Navigate(a.URL+"/admin/settings"), chromedp.WaitVisible(`input[name=cfp_closes_at]`)); err != nil {
+	if err := chromedp.Do(ctx, chromedp.Navigate(a.URL+"/admin/settings/cfp"), chromedp.WaitVisible(`input[name=closes_at]`)); err != nil {
 		t.Fatal(err)
 	}
-	set(t, ctx, `input[name=cfp_closes_at]`, time.Now().UTC().Add(-time.Minute).Format("2006-01-02T15:04"))
+	set(t, ctx, `input[name=closes_at]`, time.Now().UTC().Add(-time.Minute).Format("2006-01-02T15:04"))
 	if err := chromedp.Do(ctx, chromedp.Click(`main form button[type=submit]`)); err != nil {
 		t.Fatal(err)
 	}

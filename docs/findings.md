@@ -1381,3 +1381,57 @@ SMS second factor (F79), htmz's embed (ui serves it), `ui/icons`' other 2,549
 icons, cfgx's file-valued and location keys, errors' `Def` values and
 `Internal` kind, i18n's `DeleteLocale` (a conference app doesn't retire a
 language), and the kernel's providers, which ui's components use for it.
+
+## Trying Confab by hand (epistemer, 2026-12-05)
+
+### F81 — a link copied from a development .eml is wrong, and the error doesn't say why (friction, medium; messages/dir, Confab) — closed 2026-12-05
+
+epistemer could not finish a staff invitation: "the token is always invalid".
+The invitation flow itself works: with curl, and in the browser tests
+(`TestStaffInvitation`), a link decoded as a mail client decodes it is
+accepted, a password chosen and the sign-in made. What differs is the dev
+transport: `messages.dir` writes the message as a quoted-printable `.eml`, so
+the file reads `...accept?token=3DSEu2...` (the `=` of `?token=` is `=3D`) and
+cuts a long line with a `=`, in the host as well (`http://localho=` / `st:8099/...`).
+A token taken from the file as it is, `3D<token>` or `=3D<token>`, answers
+401 "the code or the link is wrong, used or expired", which is also what a
+used or expired link says. Confab's e2e helper decoded the whole file as one
+quoted-printable stream, which hid this.
+
+Fixed in Confab: `internal/mailview` decodes a message the way a mail client
+does (each MIME part by its own Content-Transfer-Encoding) and lists the links
+a person sees; `make mail` prints the development mail through it;
+the e2e helpers use it; `TestInvitationLinkAsMailed` follows the link as the
+mail has it, asserts that both parts carry the same working link, and that
+the two raw forms are refused. The README says not to copy a link out of the
+file.
+
+*Would help (not decided; messages' dev transport):* `dir` also writing a
+decoded `<id>.txt` next to the `.eml`, so a person can read the mail without a
+tool; or `7bit`/`8bit` for the text part. And an error page that tells an
+unused-but-malformed token from a used one: auth answers one error for both
+on purpose (no oracle), so that is not asked.
+
+### F82 — every group is "Reviewers": the app has one group and no way to make another (gap, medium; Confab)
+
+The invite page lists the groups a staff member may invite into. A fresh
+database has `Root` and `Reviewers` (the seed makes it), the speakers' group
+the portal invitation joins, and nothing else, so every non-root group the
+page shows is "Reviewers". There is no page to create, rename or give
+permissions to a group; the admin has no permission matrix either. Not a bug
+in the invitation, a missing feature: a groups page (list, create, rename,
+grant and revoke permissions, with step-up) is the follow-up; epistemer's call
+whether to build it.
+
+### F83 — a time setting is "text" to the store, so a page can't offer a date input by itself (friction, low; cfgx)
+
+The settings pages (one per top-level group with a mutable key, nested groups
+as fieldsets) are built from cfgx's own description of the keys
+(`store.Keys` and `List`: path, kind, enum, current value). Each kind has
+its input: bool a checkbox, int a number, an enum a select, a duration, string
+or URL a text input. `cfp.closes_at` is `dsl.Text[time.Time]`, whose kind is
+"text": nothing says it holds a time, so the app names it in `timeKeys` to
+get a date-and-time input. *Would help (an API addition, cfgx's call):* a
+`KeyInfo.Format` hint ("time") for `dsl.Text[T]` when T is `time.Time`, or a
+Go type name.
+

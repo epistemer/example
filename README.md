@@ -42,7 +42,12 @@ make serve
 
 Open http://localhost:8080 and sign in as `ada@confab.example` with the
 password in `dev.env`. The emailed code is written to `outbox/` as
-`<id>.eml`, an RFC 5322 message you can open in a mail client: `dev.env`
+`<id>.eml`, an RFC 5322 message you can open in a mail client. **Don't copy
+a link out of the file in a text editor**: the file is quoted-printable, so
+`?token=` reads `?token=3D` there and a long line is cut with a `=` at its
+end; the token you paste is wrong and Confab answers "the code or the link is
+wrong, used or expired". Read the mail with `make mail` (decoded, each link
+on a line of its own), or open the `.eml` in a mail client. `dev.env`
 selects messages' `dir` transport (`messages.email.transport=dir`,
 `messages.dir.path=outbox`); set `smtp` and the `messages.smtp.*` keys to
 send real mail. Codes never reach the log, and never touch the outbox's

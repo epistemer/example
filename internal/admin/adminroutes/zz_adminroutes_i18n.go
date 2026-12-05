@@ -35,8 +35,6 @@ var (
 	L10nPaletteGo               = i18n.Key("route.palette.go", "Open a page")
 	L10nPaletteGoKey            = i18n.Key("route_param.palette.go.key", "Page")
 	L10nLocalesSearch           = i18n.Key("route.locales.search", "Find a language")
-	L10nSettingsEdit            = i18n.Key("route.settings", "Settings")
-	L10nSettingsSave            = i18n.Key("route.settings.save", "Save the settings")
 	L10nTranslations            = i18n.Key("route.translations", "Translations")
 	L10nTranslationsLocale      = i18n.Key("route_param.translations.locale", "Language")
 	L10nTranslationsPrune       = i18n.Key("route.translations.prune", "Remove the translations of keys the code no longer has")
@@ -91,6 +89,11 @@ var (
 	L10nStepUpStart             = i18n.Key("route.step_up.start", "Start a step-up")
 	L10nStepUpProof             = i18n.Key("route.step_up.proof", "Prove your second factor")
 	L10nStepUpVerify            = i18n.Key("route.step_up.verify", "Check the code")
+	L10nSettingsEdit            = i18n.Key("route.settings", "Settings")
+	L10nSettingsGroup           = i18n.Key("route.settings.group", "A settings page")
+	L10nSettingsGroupGroup      = i18n.Key("route_param.settings.group.group", "Settings page")
+	L10nSettingsGroupSave       = i18n.Key("route.settings.group_save", "Save a settings page")
+	L10nSettingsGroupSaveGroup  = i18n.Key("route_param.settings.group_save.group", "Settings page")
 	L10nSignIn                  = i18n.Key("route.sign_in", "Sign in")
 	L10nSignInPassword          = i18n.Key("route.sign_in.password", "Check a password")
 	L10nSignInCode              = i18n.Key("route.sign_in.code", "Enter the emailed code")
@@ -166,8 +169,6 @@ var l10n = map[string]i18n.TKer{
 	"route.palette.go":                      L10nPaletteGo,
 	"route_param.palette.go.key":            L10nPaletteGoKey,
 	"route.locales.search":                  L10nLocalesSearch,
-	"route.settings":                        L10nSettingsEdit,
-	"route.settings.save":                   L10nSettingsSave,
 	"route.translations":                    L10nTranslations,
 	"route_param.translations.locale":       L10nTranslationsLocale,
 	"route.translations.prune":              L10nTranslationsPrune,
@@ -222,6 +223,11 @@ var l10n = map[string]i18n.TKer{
 	"route.step_up.start":                   L10nStepUpStart,
 	"route.step_up.proof":                   L10nStepUpProof,
 	"route.step_up.verify":                  L10nStepUpVerify,
+	"route.settings":                        L10nSettingsEdit,
+	"route.settings.group":                  L10nSettingsGroup,
+	"route_param.settings.group.group":      L10nSettingsGroupGroup,
+	"route.settings.group_save":             L10nSettingsGroupSave,
+	"route_param.settings.group_save.group": L10nSettingsGroupSaveGroup,
 	"route.sign_in":                         L10nSignIn,
 	"route.sign_in.password":                L10nSignInPassword,
 	"route.sign_in.code":                    L10nSignInCode,
