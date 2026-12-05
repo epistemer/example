@@ -1541,3 +1541,31 @@ of their own and, on a failure, prints the URL and the page text, which a
 test that ran out of its whole budget couldn't (its browser is gone by then). If
 it fails again, the page says why.
 
+**Looked into again (2026-12-05, a separate pass): the cause is still not
+proven, and four causes are ruled out by experiment.** Against the pre-merge CI
+log: line 189 is the `t.Fatal` after the enrolment finish step, so the failing
+wait was `#recovery-codes` after the finish click, and the server logged
+nothing for 90 s. Reproduction attempts on the same tree:
+- *CPU starvation*: the test pinned to one core (`taskset -c 0`,
+  `GOMAXPROCS=1`) with four busy loops on the same core, 12 runs, 12 passes
+  (27 s a run against 9 s idle).
+- *The TOTP step boundary*: the finish code computed 300 ms before a 30-second
+  boundary, 8 runs, 8 passes. This also follows from auth's rule
+  (`totpMatch` accepts the step before, now and the step after, and only a step
+  later than the credential's last one), and the sign-in code is already the
+  next step's.
+- *Replay or the window* at sign-in: not reached in the failing run.
+- *The finish route*: no `//h:within` on it, and the same route passes in 20+
+  other runs.
+What remains is the runner: a Chrome tab that died or stalled leaves chromedp
+waiting on an element that never comes, silent until the budget ends. The first CI
+run on this runner already printed Chrome crash traces (before `--no-sandbox`).
+Not proven, so the fix is to make that case loud and immediate rather than
+silent: `browser` listens to `Inspector.targetCrashed` and fails the test the
+moment the tab dies (a deliberate `chrome://crash` fails in 0.4 s with "Chrome's
+tab crashed; nothing the app did"), and on CI Chrome gets
+`--disable-dev-shm-usage` for a small `/dev/shm`. The three-minute budget stays:
+a cold runner needs it (a sign-in took 20 s). If it fails again with that
+message, it was the browser; if it fails with the page text `doWithin` prints,
+that text is the next clue. Status: observation, instrumented; closed only if it
+doesn't recur in the next dozen CI runs.
