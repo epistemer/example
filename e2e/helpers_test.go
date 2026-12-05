@@ -3,6 +3,8 @@ package e2e
 import (
 	"context"
 	"encoding/json"
+	"github.com/chromedp/cdproto/cdp"
+	"github.com/chromedp/cdproto/inspector"
 	"github.com/epistemer/example/internal/mailview"
 	"os"
 	"path/filepath"
@@ -25,12 +27,34 @@ func browser(t *testing.T) context.Context {
 	if os.Getenv("CONFAB_E2E_NO_SANDBOX") != "" {
 		// GitHub's ubuntu-24.04 runners forbid the unprivileged user
 		// namespaces Chrome's sandbox needs; the runner is thrown away.
-		opts = append(opts, chromedp.NoSandbox)
+		opts = append(opts, chromedp.NoSandbox,
+			// A runner's /dev/shm can be small; Chrome then loses tabs.
+			chromedp.Flag("disable-dev-shm-usage", true))
 	}
 	ctx, cancel := chromedp.NewExecAllocator(context.Background(), opts...)
 	t.Cleanup(cancel)
 	ctx, cancel = chromedp.NewContext(ctx)
 	t.Cleanup(cancel)
+	// A tab that dies leaves chromedp waiting on an element that will never
+	// come, until the budget runs out and says nothing of why (TestTOTP,
+	// 2026-12-05, 90 s of silence on a cold runner). Say it at once.
+	tabCtx, tabCancel := context.WithCancel(ctx)
+	ctx = tabCtx
+	t.Cleanup(tabCancel)
+	if err := chromedp.Listen(ctx, func(ev any) {
+		if _, ok := ev.(*inspector.EventTargetCrashed); ok {
+			t.Errorf("Chrome's tab crashed; nothing the app did")
+			tabCancel()
+		}
+	}); err != nil {
+		t.Fatalf("listening to the tab: %v", err)
+	}
+	if err := chromedp.Do(ctx, chromedp.Func(func(ctx context.Context, tg *chromedp.Target) error {
+		_, err := cdp.Call(ctx, tg, inspector.Enable, cdp.Empty{})
+		return err
+	})); err != nil {
+		t.Fatalf("watching the tab: %v", err)
+	}
 	// Three minutes a test: a cold CI runner took 20 s over one sign-in and a
 	// whole TestTOTP ran out of 90 s with nothing wrong (2026-12-05).
 	ctx, cancel = context.WithTimeout(ctx, 3*time.Minute)
