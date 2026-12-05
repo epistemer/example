@@ -95,11 +95,6 @@ func readable(v string) string {
 	return v
 }
 
-// timeKeys are the keys whose text is a time (RFC 3339): cfgx reports them as
-// kind "text" (dsl.Text[time.Time]), which says nothing of the value, so the
-// few an app has are named here to get a date-and-time input.
-var timeKeys = map[string]bool{"cfp.closes_at": true}
-
 // settingField is one key's form field, in the key's canonical text.
 type settingField interface {
 	text() string
@@ -201,7 +196,7 @@ func (f *settingsForm) build(n *settingsNode, form *forms.Form) {
 		case k.Type == "int":
 			fl := form.Int(name).Label(label)
 			f.fields[k.Key] = intField{fl}
-		case k.Type == "time" || timeKeys[k.Key]:
+		case k.Type == "time" || k.Format == store.FormatDateTime:
 			fl := form.Time(name, "2006-01-02T15:04").Label(label).Help(L10nTimeUTC)
 			f.fields[k.Key] = timeField{fl}
 		default:

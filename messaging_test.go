@@ -39,11 +39,6 @@ func TestSignInCodeReachesOutboxDir(t *testing.T) {
 		"CONFAB_AUTH_OIDC_REDIRECT_URL": "http://localhost:8080/admin/sign-in/oidc/callback",
 		"CONFAB_MESSAGES_DIR_PATH":      out,
 		"CONFAB_MESSAGES_OUTBOX":        filepath.Join(tmp, "messages.db"),
-		// Every command that uses the messages group needs the push keys
-		// (F77); a pair for tests, the same as dev.env's.
-		"CONFAB_MESSAGES_WEBPUSH_VAPID_PUBLIC_KEY":  "BLmWjaJHNWOLVjQxBy7V_YVKo20Qktn7Mi92FNzrgQYIjNZwH7BAE1wZONpUkn6RoGoGcSQvnnKQ_fVnpBHuYaE",
-		"CONFAB_MESSAGES_WEBPUSH_VAPID_PRIVATE_KEY": "kHXUDAOqKNnxZtYJgeV823VAze2bFF045LrI2RGUy9E",
-		"CONFAB_MESSAGES_WEBPUSH_SUBSCRIBER":        "mailto:ada@confab.example",
 	}))
 	if err != nil {
 		t.Fatal(err)

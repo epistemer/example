@@ -15,24 +15,25 @@ require (
 	github.com/a-h/templ v0.3.1118
 	github.com/chromedp/cdproto v0.160.12
 	github.com/chromedp/chromedp v0.24.1
-	github.com/epistemer/auth v0.4.1
+	github.com/epistemer/auth v0.5.0
 	github.com/epistemer/auth/authschema v0.3.0
 	github.com/epistemer/auth/oidc v0.3.0
-	github.com/epistemer/auth/passkey v0.3.0
-	github.com/epistemer/cfgx v0.4.1
+	github.com/epistemer/auth/passkey v0.4.0
+	github.com/epistemer/cfgx v0.5.0
 	github.com/epistemer/errors v0.2.0
-	github.com/epistemer/genx v0.2.0
-	github.com/epistemer/handlers v0.5.2
-	github.com/epistemer/handlers/authguard v0.5.3
-	github.com/epistemer/handlers/openapi v0.5.3
-	github.com/epistemer/i18n v0.4.0
+	github.com/epistemer/genx v0.3.0
+	github.com/epistemer/handlers v0.6.0
+	github.com/epistemer/handlers/authguard v0.6.0
+	github.com/epistemer/handlers/openapi v0.6.0
+	github.com/epistemer/i18n v0.5.0
 	github.com/epistemer/i18n/i18nschema v0.1.0
-	github.com/epistemer/messages v0.3.0
-	github.com/epistemer/messages/authmessages v0.1.0
-	github.com/epistemer/messages/messagesschema v0.2.0
-	github.com/epistemer/models v0.5.1
-	github.com/epistemer/ui v0.9.0
-	github.com/epistemer/ui/palette v0.9.0
+	github.com/epistemer/messages v0.5.0
+	github.com/epistemer/messages/authmessages v0.2.0
+	github.com/epistemer/messages/messagesschema v0.3.0
+	github.com/epistemer/messages/webpush v0.2.0
+	github.com/epistemer/models v0.6.0
+	github.com/epistemer/ui v0.10.1
+	github.com/epistemer/ui/palette v0.10.1
 	github.com/epistemer/ui/theme/themeschema v0.2.0
 	github.com/getkin/kin-openapi v0.153.0
 	github.com/go-jose/go-jose/v4 v4.1.4
@@ -58,9 +59,9 @@ require (
 	github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc // indirect
 	github.com/dprotaso/go-yit v0.0.0-20220510233725-9ba8df137936 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
-	github.com/epistemer/handlers/cmd v0.5.3 // indirect
+	github.com/epistemer/auth/apikey v0.1.0 // indirect
+	github.com/epistemer/handlers/cmd v0.6.0 // indirect
 	github.com/epistemer/htmz/embed v0.1.0 // indirect
-	github.com/epistemer/messages/webpush v0.1.0 // indirect
 	github.com/fatih/color v1.19.0 // indirect
 	github.com/fatih/structtag v1.2.0 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
@@ -132,4 +133,5 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.9.1 // indirect
 	modernc.org/sqlite v1.37.0 // indirect
+	rsc.io/qr v0.2.0 // indirect
 )

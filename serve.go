@@ -98,7 +98,11 @@ func serve(ctx context.Context, s *settings.Serve, log *logrus.Logger) error {
 	}
 	h := &admin.H{Store: store, Files: files, Access: ac, Theme: th, Tr: tr, Settings: s, Flash: middleware.NewFlash(flashOpts...)}
 
-	m, sender, closeOutbox, err := openMessages(s, mailLinks(s.ServerPublicURL().String()), store.UserLocale, tr, slog.Default(), messages.WithRecorder(confab.MessageActivity{S: store}))
+	pushOpt, err := pushTransport(s)
+	if err != nil {
+		return err
+	}
+	m, sender, closeOutbox, err := openMessages(s, mailLinks(s.ServerPublicURL().String()), store.UserLocale, tr, slog.Default(), pushOpt, messages.WithRecorder(confab.MessageActivity{S: store}))
 	if err != nil {
 		return err
 	}

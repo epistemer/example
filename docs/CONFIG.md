@@ -277,9 +277,9 @@ Web Push VAPID delivery.
 
 | Key | Description | Type | Default | Env | Flag | Used by |
 |-----|-------------|------|---------|-----|------|---------|
-| `messages.webpush.vapid_public_key` | VAPID P-256 public key, base64url-encoded. Required. | string |  | `CONFAB_MESSAGES_WEBPUSH_VAPID_PUBLIC_KEY` | `--messages-webpush-vapid-public-key` | Serve, Seed |
-| `messages.webpush.vapid_private_key` | VAPID P-256 private key, base64url-encoded. Required. | secret |  | `CONFAB_MESSAGES_WEBPUSH_VAPID_PRIVATE_KEY` or `CONFAB_MESSAGES_WEBPUSH_VAPID_PRIVATE_KEY_FILE` |  | Serve, Seed |
-| `messages.webpush.subscriber` | VAPID contact URI (mailto: or https:). Required. | string |  | `CONFAB_MESSAGES_WEBPUSH_SUBSCRIBER` | `--messages-webpush-subscriber` | Serve, Seed |
+| `messages.webpush.vapid_public_key` | VAPID P-256 public key, base64url-encoded; required by the command that sends push. | string |  | `CONFAB_MESSAGES_WEBPUSH_VAPID_PUBLIC_KEY` | `--messages-webpush-vapid-public-key` | Serve, Seed |
+| `messages.webpush.vapid_private_key` | VAPID P-256 private key, base64url-encoded; required by the command that sends push. | secret |  | `CONFAB_MESSAGES_WEBPUSH_VAPID_PRIVATE_KEY` or `CONFAB_MESSAGES_WEBPUSH_VAPID_PRIVATE_KEY_FILE` |  | Serve, Seed |
+| `messages.webpush.subscriber` | VAPID contact URI (mailto: or https:); required by the command that sends push. | string |  | `CONFAB_MESSAGES_WEBPUSH_SUBSCRIBER` | `--messages-webpush-subscriber` | Serve, Seed |
 
 ## `cfp`
 
@@ -288,7 +288,7 @@ Call for papers.
 | Key | Description | Type | Default | Env | Flag | Used by |
 |-----|-------------|------|---------|-----|------|---------|
 | `cfp.closed` | Refuse new talks. | bool |  | `CONFAB_CFP_CLOSED` | `--cfp-closed` | Serve |
-| `cfp.closes_at` | When the call for papers closes by itself (empty: never). | time |  | `CONFAB_CFP_CLOSES_AT` | `--cfp-closes-at` | Serve |
+| `cfp.closes_at` | When the call for papers closes by itself (empty: never). | time (date-time) |  | `CONFAB_CFP_CLOSES_AT` | `--cfp-closes-at` | Serve |
 | `cfp.max_talks` | Talks a speaker may give at one event. | int | `3` | `CONFAB_CFP_MAX_TALKS` | `--cfp-max-talks` | Serve |
 | `cfp.default_level` | Level a new talk starts at. | one of `beginner`, `intermediate`, `advanced` | `beginner` | `CONFAB_CFP_DEFAULT_LEVEL` | `--cfp-default-level` | Serve |
 | `cfp.default_duration` | Length a new talk starts at. | duration | `30m0s` | `CONFAB_CFP_DEFAULT_DURATION` | `--cfp-default-duration` | Serve |

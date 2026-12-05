@@ -14,12 +14,20 @@ func key(path, kind, value string, enum ...string) store.Setting {
 	}
 }
 
+// dateTimeKey is a text key that holds a time, as cfgx v0.5.0 reports one
+// (KeyInfo.Format, A19).
+func dateTimeKey(path, value string) store.Setting {
+	k := key(path, "text", value)
+	k.Format = store.FormatDateTime
+	return k
+}
+
 // A page of every kind of key, one nested group deep.
 func pageOfEveryKind() settingsGroup {
 	return settingsGroup{Name: "demo", Label: labelOf("demo"), Keys: []store.Setting{
 		key("demo.closed", "bool", "false"),
 		key("demo.max", "int", "3"),
-		key("demo.at", "text", "2027-04-01T10:00:00Z"),
+		dateTimeKey("demo.at", "2027-04-01T10:00:00Z"),
 		key("demo.level", "string", "beginner", "beginner", "advanced"),
 		key("demo.length", "duration", "30m0s"),
 		key("demo.name", "string", "Confab"),
@@ -30,8 +38,6 @@ func pageOfEveryKind() settingsGroup {
 
 // Every key of a page has a field with a label, nested groups included.
 func TestSettingsFormIsLabelled(t *testing.T) {
-	timeKeys["demo.at"] = true
-	t.Cleanup(func() { delete(timeKeys, "demo.at") })
 	f := newSettingsForm(pageOfEveryKind())
 	formstest.AssertLabelled(t, f.Form)
 	if len(f.fields) != 8 {
@@ -42,8 +48,6 @@ func TestSettingsFormIsLabelled(t *testing.T) {
 // A page filled from the current values writes nothing back: only a change
 // is written, so saving a page doesn't pin the settings it didn't touch.
 func TestSettingsFormWritesOnlyWhatChanged(t *testing.T) {
-	timeKeys["demo.at"] = true
-	t.Cleanup(func() { delete(timeKeys, "demo.at") })
 	g := pageOfEveryKind()
 	f := newSettingsForm(g)
 	f.fill()

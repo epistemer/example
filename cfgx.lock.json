@@ -1084,24 +1084,23 @@
           "goName": "WebPush",
           "keys": [
             {
-              "desc": "VAPID P-256 public key, base64url-encoded",
+              "default": "",
+              "desc": "VAPID P-256 public key, base64url-encoded; required by the command that sends push",
               "goName": "VAPIDPublicKey",
               "kind": "string",
-              "name": "vapid_public_key",
-              "required": true
+              "name": "vapid_public_key"
             },
             {
-              "desc": "VAPID P-256 private key, base64url-encoded",
+              "desc": "VAPID P-256 private key, base64url-encoded; required by the command that sends push",
               "goName": "VAPIDPrivateKey",
               "kind": "secret",
-              "name": "vapid_private_key",
-              "required": true
+              "name": "vapid_private_key"
             },
             {
-              "desc": "VAPID contact URI (mailto: or https:)",
+              "default": "",
+              "desc": "VAPID contact URI (mailto: or https:); required by the command that sends push",
               "kind": "string",
-              "name": "subscriber",
-              "required": true
+              "name": "subscriber"
             }
           ],
           "name": "webpush"
@@ -1211,6 +1210,7 @@
         },
         {
           "desc": "When the call for papers closes by itself (empty: never)",
+          "format": "date-time",
           "kind": "text",
           "mutable": true,
           "name": "closes_at",
@@ -1336,5 +1336,5 @@
     "."
   ],
   "store": "storage.bolt",
-  "version": 20
+  "version": 21
 }

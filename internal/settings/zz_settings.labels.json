@@ -695,19 +695,19 @@
     {
       "key": "settings.messages.webpush.vapid_public_key",
       "path": "messages.webpush.vapid_public_key",
-      "text": "VAPID P-256 public key, base64url-encoded",
+      "text": "VAPID P-256 public key, base64url-encoded; required by the command that sends push",
       "var": "L10nMessagesWebPushVAPIDPublicKey"
     },
     {
       "key": "settings.messages.webpush.vapid_private_key",
       "path": "messages.webpush.vapid_private_key",
-      "text": "VAPID P-256 private key, base64url-encoded",
+      "text": "VAPID P-256 private key, base64url-encoded; required by the command that sends push",
       "var": "L10nMessagesWebPushVAPIDPrivateKey"
     },
     {
       "key": "settings.messages.webpush.subscriber",
       "path": "messages.webpush.subscriber",
-      "text": "VAPID contact URI (mailto: or https:)",
+      "text": "VAPID contact URI (mailto: or https:); required by the command that sends push",
       "var": "L10nMessagesWebPushSubscriber"
     },
     {
