@@ -17,7 +17,6 @@ type Listings interface {
 	ListSpeakerView(ctx context.Context, src listing.Source) ([]SpeakerView, int64, error)
 	ListTalkView(ctx context.Context, src listing.Source) ([]TalkView, int64, error)
 	ListActivityView(ctx context.Context, src listing.Source) ([]ActivityView, int64, error)
-	ListApiKeyView(ctx context.Context, src listing.Source) ([]ApiKeyView, int64, error)
 }
 
 var _ Listings = (*Queries)(nil)
@@ -264,69 +263,6 @@ func (q *Queries) ListActivityView(ctx context.Context, src listing.Source) ([]A
 			&i.Method,
 			&i.Reason,
 			&i.Addr,
-		); err != nil {
-			return nil, 0, err
-		}
-		items = append(items, i)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, 0, err
-	}
-	// A query that doesn't want the total gets -1 (A6).
-	if lq.NoTotal {
-		return items, -1, nil
-	}
-	// The rows tell the total when they end the listing.
-	n := len(items)
-	if (lq.Limit == 0 || n < lq.Limit) && (lq.Offset == 0 || n > 0) {
-		return items, int64(lq.Offset + n), nil
-	}
-	var total int64
-	if err := q.db.QueryRow(ctx, countSQL, args...).Scan(&total); err != nil {
-		return nil, 0, err
-	}
-	if n > 0 && total < int64(lq.Offset+n) {
-		total = int64(lq.Offset + n)
-	}
-	return items, total, nil
-}
-
-// ListApiKeyView returns the rows of api_key_view
-// that src selects, and how many rows its search and filters match (-1 when
-// the query sets NoTotal).
-func (q *Queries) ListApiKeyView(ctx context.Context, src listing.Source) ([]ApiKeyView, int64, error) {
-	lq := src.ListingQuery()
-	rowsSQL, countSQL, args, err := listing.Build(lq, "api_key_view", []string{
-		"id",
-		"name",
-		"prefix",
-		"owner",
-		"scopes",
-		"status",
-		"created_at",
-		"last_used_at",
-	})
-	if err != nil {
-		return nil, 0, err
-	}
-	rows, err := q.db.Query(ctx, rowsSQL, args...)
-	if err != nil {
-		return nil, 0, err
-	}
-	defer rows.Close()
-	var items []ApiKeyView
-	for rows.Next() {
-		var i ApiKeyView
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.Prefix,
-			&i.Owner,
-			&i.Scopes,
-			&i.Status,
-			&i.CreatedAt,
-			&i.LastUsedAt,
 		); err != nil {
 			return nil, 0, err
 		}
@@ -671,66 +607,5 @@ var ActivityViewColumns = struct {
 		Label: L10nActivityView_Addr,
 		Kind:  column.Text,
 		Get:   column.Field(column.Text, func(r ActivityView) any { return r.Addr }),
-	},
-}
-
-// ApiKeyViewColumns are api_key_view's columns, for a table package (A4).
-var ApiKeyViewColumns = struct {
-	ID         column.Column[ApiKeyView]
-	Name       column.Column[ApiKeyView]
-	Prefix     column.Column[ApiKeyView]
-	Owner      column.Column[ApiKeyView]
-	Scopes     column.Column[ApiKeyView]
-	Status     column.Column[ApiKeyView]
-	CreatedAt  column.Column[ApiKeyView]
-	LastUsedAt column.Column[ApiKeyView]
-}{
-	ID: column.Column[ApiKeyView]{
-		Name:  "id",
-		Label: L10nApiKeyView_Id,
-		Kind:  column.Integer,
-		Get:   column.Field(column.Integer, func(r ApiKeyView) any { return r.ID }),
-	},
-	Name: column.Column[ApiKeyView]{
-		Name:  "name",
-		Label: L10nApiKeyView_Name,
-		Kind:  column.Text,
-		Get:   column.Field(column.Text, func(r ApiKeyView) any { return r.Name }),
-	},
-	Prefix: column.Column[ApiKeyView]{
-		Name:  "prefix",
-		Label: L10nApiKeyView_Prefix,
-		Kind:  column.Text,
-		Get:   column.Field(column.Text, func(r ApiKeyView) any { return r.Prefix }),
-	},
-	Owner: column.Column[ApiKeyView]{
-		Name:  "owner",
-		Label: L10nApiKeyView_Owner,
-		Kind:  column.Text,
-		Get:   column.Field(column.Text, func(r ApiKeyView) any { return r.Owner }),
-	},
-	Scopes: column.Column[ApiKeyView]{
-		Name:  "scopes",
-		Label: L10nApiKeyView_Scopes,
-		Kind:  column.Text,
-		Get:   column.Field(column.Text, func(r ApiKeyView) any { return r.Scopes }),
-	},
-	Status: column.Column[ApiKeyView]{
-		Name:  "status",
-		Label: L10nApiKeyView_Status,
-		Kind:  column.Text,
-		Get:   column.Field(column.Text, func(r ApiKeyView) any { return r.Status }),
-	},
-	CreatedAt: column.Column[ApiKeyView]{
-		Name:  "created_at",
-		Label: L10nApiKeyView_CreatedAt,
-		Kind:  column.Time,
-		Get:   column.Field(column.Time, func(r ApiKeyView) any { return r.CreatedAt }),
-	},
-	LastUsedAt: column.Column[ApiKeyView]{
-		Name:  "last_used_at",
-		Label: L10nApiKeyView_LastUsedAt,
-		Kind:  column.Time,
-		Get:   column.Field(column.Time, func(r ApiKeyView) any { return r.LastUsedAt }),
 	},
 }

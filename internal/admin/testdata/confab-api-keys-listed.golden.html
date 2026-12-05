@@ -1,0 +1,133 @@
+<header class="ui-page-header">
+  <h1 class="ui-page-title">
+    API keys
+  </h1>
+</header>
+<form action="/admin/api-keys" method="post" novalidate="">
+  <div class="ui-field">
+    <label class="ui-field-label" for="field--t-1">
+      Name
+      <span aria-hidden="true" class="ui-field-required">
+        *
+      </span>
+    </label>
+    <input class="ui-input" dir="auto" id="field--t-1" maxlength="80" name="name" required="" type="text">
+  </div>
+  <div class="ui-field">
+    <label class="ui-field-label" for="field--t-2">
+      Permissions
+    </label>
+    <p class="ui-field-help" id="field--t-2-help">
+      What the key may do on the JSON API. Never more than you may do yourself.
+    </p>
+    <select aria-describedby="field--t-2-help" class="ui-input" id="field--t-2" multiple="" name="scopes">
+      <option value="api.talks.read">
+        api.talks.read
+      </option>
+      <option value="talks.review">
+        talks.review
+      </option>
+    </select>
+  </div>
+  <button class="ui-button" type="submit">
+    Create a key
+  </button>
+</form>
+<div class="ui-table-scroll">
+  <table class="ui-table-grid" id="api-keys">
+    <thead>
+      <tr>
+        <th scope="col">
+          Name
+        </th>
+        <th scope="col">
+          Key
+        </th>
+        <th scope="col">
+          Created by
+        </th>
+        <th scope="col">
+          Permissions
+        </th>
+        <th scope="col">
+          Status
+        </th>
+        <th scope="col">
+          Created
+        </th>
+        <th scope="col">
+          Last used
+        </th>
+        <th scope="col"></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr id="api-keys-row-abcdefgh">
+        <td>
+          Partner reader
+        </td>
+        <td>
+          <code>
+            abcdefgh
+          </code>
+        </td>
+        <td>
+          u-ada
+        </td>
+        <td>
+          api.talks.read
+        </td>
+        <td>
+          <span class="ui-badge" data-tone="success">
+            active
+          </span>
+        </td>
+        <td>
+          <time class="ui-date" datetime="2027-03-01T09:00:00Z">
+            2027-03-01 09:00
+          </time>
+        </td>
+        <td>
+          <time class="ui-date" datetime="2027-03-01T10:00:00Z">
+            2027-03-01 10:00
+          </time>
+        </td>
+        <td>
+          <form action="/admin/api-keys/abcdefgh/revoke" method="post">
+            <button class="ui-button" data-tone="danger" data-ui-confirm="Revoke this key? Requests that use it stop at once." data-variant="ghost" type="submit">
+              Revoke
+            </button>
+          </form>
+        </td>
+      </tr>
+      <tr id="api-keys-row-ijklmnop">
+        <td>
+          Old key
+        </td>
+        <td>
+          <code>
+            ijklmnop
+          </code>
+        </td>
+        <td>
+          u-ada
+        </td>
+        <td>
+          api.talks.read
+        </td>
+        <td>
+          <span class="ui-badge" data-tone="danger">
+            revoked
+          </span>
+        </td>
+        <td>
+          <time class="ui-date" datetime="2027-03-01T09:00:00Z">
+            2027-03-01 09:00
+          </time>
+        </td>
+        <td></td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+</div>

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/epistemer/auth/apikey"
 	"github.com/epistemer/errors"
 	"github.com/epistemer/models/option"
 	"github.com/epistemer/ui/catalog"
@@ -18,7 +19,10 @@ import (
 // what the pages build from ui that ui doesn't ship. `catalogtest.Check` keeps
 // their goldens, ids, names and selectors in the tests, and every rule of
 // confab.css must be selected by one of them.
-func Stories() []catalog.Story {
+//
+// in gives a variant the context of a locale (the app's translator in it), for
+// the components that read it (ui A14, F46): nil keeps the bare context.
+func Stories(in func(ctx context.Context, locale string) context.Context) []catalog.Story {
 	badge := func(values ...string) []catalog.Variant {
 		out := make([]catalog.Variant, len(values))
 		for i, v := range values {
@@ -47,7 +51,7 @@ func Stories() []catalog.Story {
 			}},
 		}},
 		{Name: "confab/locale-picker", Variants: []catalog.Variant{
-			{Name: "default", Render: func(context.Context) templ.Component { return localePicker() }},
+			{Name: "default", Render: func(context.Context) templ.Component { return localePicker() }, Context: in, Locales: localesOf(in)},
 		}},
 		{Name: "confab/public-event", Variants: []catalog.Variant{
 			{Name: "in-person", Render: func(context.Context) templ.Component {
@@ -65,10 +69,17 @@ func Stories() []catalog.Story {
 		}},
 		{Name: "confab/api-keys", Variants: []catalog.Variant{
 			{Name: "empty", Render: func(context.Context) templ.Component {
-				return keysPageBody(NewKeyForm(keyScopes()), "", templ.NopComponent)
+				return keysPageBody(NewKeyForm(keyScopes()), "", nil)
 			}},
 			{Name: "just-created", Render: func(context.Context) templ.Component {
-				return keysPageBody(NewKeyForm(keyScopes()), "cfk_abcdefgh_exampleexampleexampleexampleexampleexa", templ.NopComponent)
+				return keysPageBody(NewKeyForm(keyScopes()), "cfk_abcdefgh_exampleexampleexampleexampleexampleexa", nil)
+			}},
+			{Name: "listed", Render: func(context.Context) templ.Component {
+				at := time.Date(2027, 3, 1, 9, 0, 0, 0, time.UTC)
+				return keysPageBody(NewKeyForm(keyScopes()), "", []apikey.Key{
+					{ID: "abcdefgh", Owner: "u-ada", Name: "Partner reader", Scopes: []string{"api.talks.read"}, Created: at, LastUsed: at.Add(time.Hour)},
+					{ID: "ijklmnop", Owner: "u-ada", Name: "Old key", Scopes: []string{"api.talks.read"}, Created: at, Revoked: at.Add(24 * time.Hour)},
+				})
 			}},
 		}},
 		{Name: "confab/speaker-overview", Variants: []catalog.Variant{
@@ -84,3 +95,12 @@ func Stories() []catalog.Story {
 }
 
 func day(m time.Month, d int) time.Time { return time.Date(2027, m, d, 0, 0, 0, 0, time.UTC) }
+
+// localesOf is where the locale picker is shown: in English and in Arabic
+// once there is a context to give each its language.
+func localesOf(in func(context.Context, string) context.Context) []string {
+	if in == nil {
+		return nil
+	}
+	return []string{"en", "ar"}
+}

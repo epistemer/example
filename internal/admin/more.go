@@ -237,10 +237,9 @@ func (h *H) searchTranslations(loc ids.Locale, q listing.Query) ([]i18n.Entry, i
 func (h *H) Translations(w http.ResponseWriter, r *http.Request, locale ids.Locale) error {
 	l, ok := h.Tr.Locale(string(locale))
 	if !ok {
-		// Locale reports a bool; Search returns i18n's public error, which
-		// people can read (a 404), unlike the bare variable (findings F35).
-		_, err := h.Tr.Search(string(locale), i18n.Query{})
-		return err
+		// i18n's ErrUnknownLocale is a public error since v0.5.0 (F35): a 404
+		// people can read, not a 500.
+		return i18n.ErrUnknownLocale
 	}
 	ctx := pageLocale.With(r.Context(), locale)
 	r = r.WithContext(ctx)
@@ -269,13 +268,9 @@ func (h *H) Translations(w http.ResponseWriter, r *http.Request, locale ids.Loca
 //h:path /translations/{locale}/prune
 //h:perm translations.manage Edit translations
 //h:param locale label Language
+//h:within 5m
 //h:desc Remove the translations of keys the code no longer has
 func (h *H) TranslationsPrune(w http.ResponseWriter, r *http.Request, locale ids.Locale) error {
-	// Prune drops every translation of a key gone from the code, in every
-	// language: as dangerous as deleting an event, so it asks for a fresh proof.
-	if stale, err := h.requireFresh(w, r, adminroutes.Translations(locale).URL()); stale || err != nil {
-		return err
-	}
 	removed, err := h.Tr.Prune()
 	if err != nil {
 		return err
@@ -351,7 +346,7 @@ func (h *H) TranslationsSave(w http.ResponseWriter, r *http.Request, locale ids.
 		f.Body.Fail(err)
 		return h.dialogOrPage(w, r, http.StatusUnprocessableEntity, i18n.Static(key), translationBody(locale, e, f))
 	}
-	return components.Reply(w, r).Toast(L10nTransSaved).Refresh(TranslationsTable.ID()).Else(adminroutes.Translations(locale))
+	return components.Reply(w, r).Success(L10nTransSaved).Refresh(TranslationsTable.ID()).Else(adminroutes.Translations(locale))
 }
 
 //h:key translations.reset
@@ -365,7 +360,7 @@ func (h *H) TranslationsReset(w http.ResponseWriter, r *http.Request, locale ids
 	if _, err := h.Tr.Reset(string(locale), key); err != nil {
 		return err
 	}
-	return components.Reply(w, r).Toast(L10nTransSaved).Refresh(TranslationsTable.ID()).Else(adminroutes.Translations(locale))
+	return components.Reply(w, r).Success(L10nTransSaved).Refresh(TranslationsTable.ID()).Else(adminroutes.Translations(locale))
 }
 
 // LocaleForm picks the language of the pages.

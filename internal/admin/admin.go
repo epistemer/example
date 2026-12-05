@@ -17,6 +17,8 @@ import (
 	"github.com/a-h/templ"
 	"github.com/epistemer/auth"
 	"github.com/epistemer/auth/access"
+	"github.com/epistemer/auth/apikey"
+	"github.com/epistemer/auth/passkey"
 	"github.com/epistemer/errors"
 	"github.com/epistemer/handlers"
 	"github.com/epistemer/handlers/middleware"
@@ -48,6 +50,7 @@ type H struct {
 	Theme    *theme.Theme
 	Tr       *i18n.Translator
 	Settings *settings.Serve
+	Keys     *apikey.Store     // partner API keys (auth/apikey); the JSON API's guard reads them
 	Routes   *handlers.Table   // every route, for the palette
 	Palette  *palette.Palette  // the top bar's search (ui/palette)
 	Flash    *middleware.Flash // carries a toast across a redirect
@@ -79,7 +82,7 @@ func (h *H) WakeJobs() {
 // a mistake in a declaration stops the start, not a request.
 func (h *H) Check() error {
 	h.talksTable()
-	for _, err := range []error{h.talks.Check(), EventsTable.Check(), SpeakersTable.Check(), TranslationsTable.Check(), ActivityTable.Check(), KeysTable.Check()} {
+	for _, err := range []error{h.talks.Check(), EventsTable.Check(), SpeakersTable.Check(), TranslationsTable.Check(), ActivityTable.Check()} {
 		if err != nil {
 			return err
 		}
@@ -89,6 +92,12 @@ func (h *H) Check() error {
 
 //go:embed assets
 var assets embed.FS
+
+// PasskeyScript serves auth/passkey's browser script (A32): the three WebAuthn
+// calls a page makes, which Confab's own webauthn.js was (F54).
+func PasskeyScript() http.Handler {
+	return http.StripPrefix(adminroutes.Prefix+"/assets/passkey/", http.FileServerFS(passkey.Script))
+}
 
 // Assets serves Confab's own files: its stylesheet. ui's theme serves htmz.
 func Assets() http.Handler { return http.StripPrefix(adminroutes.Prefix, http.FileServerFS(assets)) }
@@ -162,6 +171,11 @@ func (h *H) ErrorPage(w http.ResponseWriter, r *http.Request, err error) {
 // errorPage sends a person without a session to sign in, keeps the page
 // under htmx with a toast, and otherwise renders the error in the shell.
 func (h *H) errorPage(w http.ResponseWriter, r *http.Request, status int, err error) error {
+	if errors.Is(err, auth.ErrStale) {
+		// A route's //h:within window has passed (F52): prove again, then
+		// come back to this page.
+		return middleware.Redirect(w, r, ui.URL(stepUpURL(stepBack(r))))
+	}
 	if errors.Is(err, auth.ErrNoSession) && r.Method == http.MethodGet {
 		return middleware.Redirect(w, r, adminroutes.SignIn())
 	}
@@ -201,7 +215,7 @@ func (h *H) speakerSource() *remote.Source[models.SpeakerView] {
 	h.speakersOnce.Do(func() {
 		h.speakers = remote.New(func(ctx context.Context, src listing.Source) ([]models.SpeakerView, int64, error) {
 			return h.Store.ListSpeakerView(ctx, src)
-		}, sc.ID, sc.Name).Search(sc.Name, sc.Email)
+		}, sc.ID, sc.Name).Search(sc.Name, sc.Email).Label(func(s models.SpeakerView) string { return s.Name + " <" + s.Email + ">" })
 	})
 	return h.speakers
 }

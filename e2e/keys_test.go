@@ -71,7 +71,9 @@ func call(t *testing.T, method, url, key string) int {
 }
 
 func TestAPIKeys(t *testing.T) {
-	a := start(t)
+	// Creating a key asks for a proof from the last few minutes: a window that
+	// outlasts the test, so it meets no step-up.
+	a := start(t, "CONFAB_SECURITY_STEP_UP_WINDOW=5m")
 	ctx := browser(t)
 	signIn(t, ctx, a)
 
@@ -97,7 +99,7 @@ func TestAPIKeys(t *testing.T) {
 	if err := chromedp.Do(ctx, chromedp.Navigate(a.URL+"/admin/api-keys"), chromedp.WaitVisible(`input[name=name]`)); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, ctx, `/^api-keys-row-[0-9]+$/.test((document.querySelector("[id^=api-keys-row-]") || {}).id || "")`)
+	waitFor(t, ctx, `/^api-keys-row-[a-z2-7]+$/.test((document.querySelector("[id^=api-keys-row-]") || {}).id || "")`)
 	if page := text(t, ctx); strings.Contains(page, key) || strings.Contains(page, strings.SplitN(key, "_", 3)[2]) {
 		t.Fatalf("the listing shows the secret:\n%s", page)
 	}
@@ -115,8 +117,10 @@ func TestAPIKeys(t *testing.T) {
 		if got := call(t, "PATCH", api+"/talks/1/state", key); got != http.StatusForbidden {
 			t.Errorf("PATCH /talks/1/state with the key: %d, want 403 (talks.review wasn't given)", got)
 		}
-		if got := call(t, "GET", api+"/me", key); got != http.StatusForbidden {
-			t.Errorf("GET /me with the key: %d, want 403 (a key is not a session)", got)
+		// authguard ignores the key header on a session route (a key is not a
+		// session), so the request has no session: a 401, not a 403.
+		if got := call(t, "GET", api+"/me", key); got != http.StatusUnauthorized {
+			t.Errorf("GET /me with the key: %d, want 401 (a key is not a session)", got)
 		}
 	})
 	t.Run("no key, a wrong key", func(t *testing.T) {
@@ -134,7 +138,12 @@ func TestAPIKeys(t *testing.T) {
 
 	t.Run("revoke it", func(t *testing.T) {
 		row := rowOf(t, ctx, "api-keys-row-", "Partner reader")
-		rowAction(t, ctx, row, "Revoke")
+		// A plain POST form with a confirmation, no row menu (the list is a
+		// static table over auth/apikey, which has no listing to build a ui
+		// table on: F85).
+		if err := chromedp.Do(ctx, chromedp.Click(`#`+row+` form button[type=submit]`, chromedp.NodeVisible)); err != nil {
+			t.Fatal(err)
+		}
 		if err := chromedp.Do(ctx, chromedp.WaitVisible(`button[command=close][value=confirm]`), chromedp.Click(`button[command=close][value=confirm]`)); err != nil {
 			t.Fatal(err)
 		}

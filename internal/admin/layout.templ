@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"github.com/epistemer/auth/passkey"
 	"net/http"
 	"strconv"
 
@@ -30,7 +31,7 @@ templ appCSS() {
 }
 
 templ appJS() {
-	<script src={ adminroutes.Prefix + "/assets/webauthn.js" } defer></script>
+	<script src={ adminroutes.Prefix + "/assets/passkey/" + passkey.ScriptName } defer></script>
 	<script src={ adminroutes.Prefix + "/assets/push.js" } defer></script>
 }
 

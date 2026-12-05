@@ -478,7 +478,7 @@ gone (neozp roadmap I1).
 | F32 | dropped, then met again | see F33 |
 | F36 | closed | epistemer decided the default (2026-11-29): `palette.Page`'s shell takes the request (ui A12, v0.8.0); `pageRequest` deleted |
 
-### F33 — a change to sqlc's options breaks the pipeline in two places (friction, medium; genx + models + handlers + cfgx) — half a Decision on the board (genx: producers after generators), half documented (genx#17)
+### F33 — a change to sqlc's options breaks the pipeline in two places (friction, medium; genx + models + handlers + cfgx) — closed 2026-12-05 (genx v0.3.0: `after:`; half 2 is documented behaviour)
 
 Switching sqlc to `emit_pointers_for_null_types` and overrides changed
 every nullable type. `go tool genx` then failed twice before any of models'
@@ -499,7 +499,7 @@ them ("exists and isn't in genx.lock"), until the lock was mended by hand.
 their inputs import, or a way to declare that dependency; and
 `genx run <producer>…` (G1, dropped on 2026-11-24) after all.
 
-### F34 — a toast carried across a redirect is always "info" (friction, low; ui) — Decision on the board
+### F34 — a toast carried across a redirect is always "info" (friction, low; ui) — closed 2026-12-05 (ui v0.10.0: Reply.Success, Warning, Error; Confab uses Success)
 
 `Reply.Toast(msg)` takes no tone, and Reply flashes it at level `info`.
 "The event was saved" used to be a success alert; now it's an
@@ -508,7 +508,7 @@ their inputs import, or a way to declare that dependency; and
 *Would help:* a tone on `Toast` (or `Reply.Success(msg)`), passed to the
 flash's level.
 
-### F35 — an app that finds a locale missing has no public error to return (friction, low; i18n) — Decision on the board
+### F35 — an app that finds a locale missing has no public error to return (friction, low; i18n) — closed 2026-12-05 (i18n v0.5.0: ErrUnknownLocale is public; Confab returns it)
 
 `Translator.Locale(code)` answers with a bool. The documented
 `ErrUnknownLocale` is the bare variable, which isn't public (i18n §8.5),
@@ -532,7 +532,7 @@ inside `Page`.
 `func(r *http.Request, title i18n.Ter, body templ.Component) templ.Component`.
 This is a change to ui A10's locked signature, so epistemer decides it.
 
-### F37 — linking a new route in the edit that declares it (friction, low; handlers) — Decision on the board
+### F37 — linking a new route in the edit that declares it (friction, low; handlers) — closed 2026-12-05 for a builder that doesn't exist yet (handlers v0.6.0); a changed signature still stops `gen` (F86)
 
 The palette's three routes were declared and linked (`adminroutes.PaletteSearch()`
 in `NewPalette`) in one edit. `handlers gen` refuses, as A6 says, and the
@@ -729,7 +729,7 @@ handlers v0.5.1 and messages v0.3.0. What was built:
   everyone else's and 403 on the admin, recovery with a refused weak
   password and the old password stopping), and a store test of the scope.
 
-### F47 — auth has no permission on one resource, so the portal's scope is the app's (friction, medium; auth) — Decision on the board
+### F47 — auth has no permission on one resource, so the portal's scope is the app's (friction, medium; auth) — closed 2026-12-05 (auth v0.5.0: ScopedPermission, CanOn, WithOwner; the portal asks auth, the store check stays under it)
 
 I3's premise ("resource scope has a real app asking for it") holds: a
 speaker may edit talk 3 and not talk 4. auth's permissions are on kinds of
@@ -812,7 +812,7 @@ What each package gave, and what the app wrote:
   for the flow's purpose (`flowOf`), the choice of the next page, and the
   redirect through the step-up.
 
-### F52 — nothing in a route's directives asks for a fresh proof (friction, medium; handlers) — Decision on the board
+### F52 — nothing in a route's directives asks for a fresh proof (friction, medium; handlers) — closed 2026-12-05 (handlers v0.6.0: //h:within; Confab caps it with the setting, F84)
 
 `auth.Within(d)` is a `Requirement` for `Require`, but a route's
 `//h:` directives name a permission and a level (`//h:auth session`), not a
@@ -838,7 +838,7 @@ provider's host refuses. The fix is `hx-boost="false"` on such a form
 (three here), which ui's skill now says: a form a script owns, or whose
 answer leaves the site, opts out of the boost. No API change.
 
-### F54 — an app writes the WebAuthn glue and the QR code itself (friction, medium; auth/passkey, ui) — Decision on the board
+### F54 — an app writes the WebAuthn glue and the QR code itself (friction, medium; auth/passkey, ui) — closed 2026-12-05 (auth/passkey v0.4.0 embeds the script, ui v0.10.0 has components.QR; Confab deleted webauthn.js)
 
 `webauthn.js` is 70 lines every app with passkeys would write: three calls
 (options, `navigator.credentials.get/create`, post the answer), the JSON
@@ -877,7 +877,7 @@ the `X-API-Key` header reaches the permission routes its scopes name and its
 owner still holds). `e2e/keys_test.go` drives both, and `TestPasskey` and
 `TestProviderIdentity` now press "remove" and "unlink".
 
-### F56 — auth has no API keys, so Confab wrote its own (friction, medium; auth, handlers) — Decision on the board
+### F56 — auth has no API keys, so Confab wrote its own (friction, medium; auth, handlers) — closed 2026-12-05 (auth/apikey v0.1.0 and authguard.WithAPIKeys; Confab deleted its ~190 lines, the table and the guard)
 
 The skill's "Out of v0.3" says it and handlers' backlog item 3 waits on it;
 Confab is the app asking. What it needed, and wrote in 190 lines, is small
@@ -900,7 +900,7 @@ warning is the vet's design (a permission is for a group of routes), and
 reusing one is fine here. Recorded because an audit page is exactly where a
 permission of its own would be right.
 
-### F58 — messages' event doesn't say for whom (friction, low; messages) — Decision on the board
+### F58 — messages' event doesn't say for whom (friction, low; messages) — closed 2026-12-05 (messages v0.4.0: WithSubject; the activity page shows for whom)
 
 The activity page shows `auth.sign_in_code.sent` from messages' `Recorder`
 beside `session.created` from auth's, and can't join them: `messages.Event`
@@ -962,7 +962,7 @@ with two, the state a job changes must live in the database. The jobs brief
 says so: a job's effect belongs in shared state, and the CFP's own state
 (`closed`, `closes_at`) would move to Postgres.
 
-### F60 — `retry.max_age` counts from the due date even before a first attempt (friction, low; messages) — Decision on the board
+### F60 — `retry.max_age` counts from the due date even before a first attempt (friction, low; messages) — closed 2026-12-05 (messages v0.4.0: the age limit applies after the first attempt)
 
 A reminder due while the delivery loop wasn't running (a restart, an outage)
 is judged late when the loop returns: `now >= FirstDueAt + max_age` makes it
@@ -1308,7 +1308,7 @@ conference organiser would really use, with released APIs only.
   decrypts the RFC 8291 body, so it checks the VAPID header, `aes128gcm`, TTL,
   and what the notification says.
 
-### F77 — Web Push's keys are required by every command that uses the messages group (friction, low; messagesschema) — Decision on the board
+### F77 — Web Push's keys are required by every command that uses the messages group (friction, low; messagesschema) — closed 2026-12-05 (messagesschema v0.3.0 and messages v0.4.0: only serve asks for the push keys)
 
 `messagesschema.WebPush()` marks the VAPID keys and the contact URI
 `Required()`, and the generated settings then require them from `serve`,
@@ -1323,7 +1323,7 @@ refusing a missing key (so a deployment that sends push fails when it starts),
 or an `Optional()` on the group. A schema addition in messagesschema: epistemer's
 call.
 
-### F78 — a remote source's label is one column (friction, low; ui/remote)
+### F78 — a remote source's label is one column (friction, low; ui/remote) — closed 2026-12-05 (ui v0.10.0: remote.Label; the speaker search shows Name <email>)
 
 The hand-written search answered "Name <email>" so two speakers with the same
 name could be told apart; `remote.New(list, key, label)` takes one label
@@ -1423,7 +1423,7 @@ in the invitation, a missing feature: a groups page (list, create, rename,
 grant and revoke permissions, with step-up) is the follow-up; epistemer's call
 whether to build it.
 
-### F83 — a time setting is "text" to the store, so a page can't offer a date input by itself (friction, low; cfgx)
+### F83 — a time setting is "text" to the store, so a page can't offer a date input by itself (friction, low; cfgx) — closed 2026-12-05 (cfgx v0.5.0: KeyInfo.Format; the settings page reads it)
 
 The settings pages (one per top-level group with a mutable key, nested groups
 as fieldsets) are built from cfgx's own description of the keys
@@ -1435,3 +1435,74 @@ get a date-and-time input. *Would help (an API addition, cfgx's call):* a
 `KeyInfo.Format` hint ("time") for `dsl.Text[T]` when T is `time.Time`, or a
 Go type name.
 
+## Adopting the releases of 2026-12-02 to 2026-12-05 (2026-12-05)
+
+Confab moved onto cfgx v0.5.0, i18n v0.5.0, genx v0.3.0, models v0.6.0,
+messages v0.5.0 (messagesschema v0.3.0, authmessages v0.2.0, webpush v0.2.0),
+auth v0.5.0 (passkey v0.4.0, apikey v0.1.0), handlers v0.6.0 (authguard,
+openapi, cmd v0.6.0) and ui v0.10.1. A finding is done when Confab deletes its
+workaround; what went:
+
+- `internal/api/keyguard.go` and `keylimit.go` (and tests), `internal/confab/apikeys.go`
+  (and test), the `api_key` table, its view and queries: auth/apikey and
+  `authguard.WithAPIKeys` do it (F56).
+- `internal/admin/assets/webauthn.js`: `passkey.Script` (F54), and the TOTP page's
+  hand-drawn secret: `components.QR`.
+- `requireFresh` and the four hand-written stale checks: `//h:within 5m` and the
+  error page's ErrStale redirect (F52).
+- `timeKeys` in the settings pages: `KeyInfo.Format` (F83).
+- The two-stage `make generate` for a stale models file: `after:` on the
+  settings and routes producers (F33, genx v0.3.0).
+- A dev VAPID pair in the root test: only `serve` asks for push keys (F77).
+
+### F84 — a route's window is the directive's, and an app can't set it (friction, low; handlers)
+
+`//h:within 5m` is fixed in the source, but Confab keeps the window a setting
+(`security.step_up_window`), and its browser tests set it to four seconds to
+meet a stale proof without waiting five minutes. handlers has no way to scale
+a window, so `windowguard.go` wraps the guard: a route asks for the shorter of
+its own window and the setting's. It works, in 40 lines; a window that only
+ever shortens is the right rule.
+
+*Would help:* a documented way for an app to give `Within` windows at start
+(a named window, `//h:within step-up`, resolved by the guard from an option).
+An API addition: handlers' call, in a Decision on the board.
+
+### F87 — a stale proof hides the action it guards, with nothing to click (friction, medium; handlers, ui)
+
+`//h:within`'s `Admit` doesn't admit a route whose proof is stale (the design
+says so, so ui's actions can react), and ui's actions are simply absent when the
+guard doesn't admit them. A person whose proof is five minutes old finds the
+Delete action gone from the events table, and no hint why: worse than the old
+click-then-step-up. Confab's guard wrapper answers `Admit` without the window,
+so the action stays and the click meets the step-up.
+
+*Would help:* the action shown as "confirm it's you" (the decision's words), or
+`Admit` taking the window out by an option. An API question for handlers and ui,
+in a Decision on the board.
+
+### F85 — auth/apikey has no listing, so the keys page lost its table (observation; auth/apikey, ui)
+
+The hand-written keys were a Postgres view under a ui table: search, sort,
+paging. `apikey.Store.ListAll` returns a slice, so the page is a static table
+(a few partner keys are a few rows). A table over a slice would be a ui
+addition (a `listing.Source` over memory); nothing is asked for yet.
+
+### F86 — `handlers gen` still stops when an existing builder's parameter type changes (friction, low; handlers)
+
+v0.6.0's `gen` tolerates a link to a builder that doesn't exist yet. Changing
+the revoke route's `{id}` from `int64` to `string` still failed ("cannot use
+k.ID (variable of type string) as int64 value in argument to ApiKeysRevoke"),
+because the old builder exists with the old signature. The dance was one
+step: point the link at a literal, generate, put it back.
+
+*Would help:* the same "not yet" for any type error that is only a use of a
+generated builder. Part of F37's decision; recorded so that decision can say
+whether it covers a changed signature.
+
+### F33, closed
+
+`after: [github.com/epistemer/models:labels, …:enums, …:views, …:pgx]` on the
+settings, admin-routes and portal-routes producers: removing `api_key_view`
+regenerated models first and cfgx's producer type-checked a fresh package, the
+case that broke twice in iteration 1.

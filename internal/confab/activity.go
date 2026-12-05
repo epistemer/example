@@ -62,8 +62,15 @@ func (m MessageActivity) Record(ctx context.Context, e messages.Event) {
 			slog.ErrorContext(ctx, "push: dead subscription not removed", "err", err)
 		}
 	}
+	// For whom the message is (messages' WithSubject, F58): authmessages tags
+	// its own with the user id, and the reminders tag the speaker's; a message
+	// with no tag shows its own id.
+	subject := e.Subject
+	if subject == "" {
+		subject = string(e.ID)
+	}
 	if err := m.S.RecordActivity(ctx, models.RecordActivityParams{
-		At: e.At, Source: "messages", Kind: e.Kind + "." + string(e.State), Subject: string(e.ID), Method: e.Channel.String(), Reason: e.Reason,
+		At: e.At, Source: "messages", Kind: e.Kind + "." + string(e.State), Subject: subject, Method: e.Channel.String(), Reason: e.Reason,
 	}); err != nil {
 		slog.ErrorContext(ctx, "activity: message event not recorded", "kind", e.Kind, "err", err)
 	}

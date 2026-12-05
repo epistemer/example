@@ -219,7 +219,7 @@ func talkRow(t *testing.T, ctx context.Context, title string) string {
 func rowOf(t *testing.T, ctx context.Context, prefix, label string) string {
 	t.Helper()
 	js := `(() => { const r = [...document.querySelectorAll('[id^=` + jsString(prefix)[1:len(jsString(prefix))-1] + `]')]
-		.find(r => /^` + prefix + `[0-9]+$/.test(r.id) && r.innerText.includes(` + jsString(label) + `));
+		.find(r => /^` + prefix + `[A-Za-z0-9]+$/.test(r.id) && r.innerText.includes(` + jsString(label) + `));
 		return r ? r.id : ""; })()`
 	id, err := chromedp.Run(ctx, chromedp.Evaluate[string](js))
 	if err != nil || id == "" {

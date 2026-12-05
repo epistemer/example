@@ -47,7 +47,7 @@ var (
 	L10nUsePasskey      = i18n.Key("page.sign_in.use_passkey", "Use your passkey")
 	L10nPasskeyAsk      = i18n.Key("page.sign_in.passkey_ask", "Confirm it's you with a passkey.")
 	L10nTOTPHelp        = i18n.Key("page.sign_in.totp_help", "Enter the code your authenticator app shows.")
-	L10nTOTPSecret      = i18n.Key("page.security.totp_secret", "Add this key to your authenticator app, then enter the code it shows.")
+	L10nTOTPSecret      = i18n.Key("page.security.totp_secret", "Or enter this key in your authenticator app, then type the code it shows.")
 	L10nRecovery        = i18n.Key("page.security.recovery", "Recovery codes")
 	L10nRecoveryHelp    = i18n.Key("page.security.recovery_help", "Keep these somewhere safe: each works once, and they're shown only now.")
 	L10nDone            = i18n.Key("page.security.done", "Done")
@@ -63,6 +63,8 @@ var (
 	L10nDeviceUntil     = i18n.Key("page.security.device_until", "Remembered until")
 	L10nForget          = i18n.Key("page.security.forget", "Forget")
 	L10nDeviceForgotten = i18n.Key("page.security.device_forgotten", "The browser was forgotten.")
+	L10nTOTPQR          = i18n.Key("page.totp.qr", "QR code for your authenticator app")
+	L10nTOTPOpen        = i18n.Key("page.totp.open", "Open it in an authenticator app on this device")
 	L10nStepUp          = i18n.Key("page.step_up.title", "Confirm it's you")
 	L10nStepUpHelp      = i18n.Key("page.step_up.help", "This needs a recent proof of your second factor.")
 	L10nStepUpGo        = i18n.Key("page.step_up.go", "Continue")
@@ -430,13 +432,11 @@ func NewTOTPForm() *TOTPForm {
 //h:method POST
 //h:path /account/totp
 //h:auth session
+//h:within 5m
 //h:desc Start adding an authenticator app
 func (h *H) AccountTOTPStart(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	sess, _ := auth.From(ctx)
-	if stale, err := h.requireFresh(w, r, adminroutes.AccountSecurity().URL()); stale || err != nil {
-		return err
-	}
 	f, err := h.Auth.Enroll(ctx, sess, auth.MethodTOTP)
 	if err != nil {
 		return err
@@ -498,13 +498,11 @@ func (h *H) totpAgain(w http.ResponseWriter, r *http.Request, token string, f *T
 //h:path /account/factors/{id}/remove
 //h:auth session
 //h:param id label Factor
+//h:within 5m
 //h:desc Remove a second factor
 func (h *H) AccountFactorRemove(w http.ResponseWriter, r *http.Request, id string) error {
 	ctx := r.Context()
 	sess, _ := auth.From(ctx)
-	if stale, err := h.requireFresh(w, r, adminroutes.AccountSecurity().URL()); stale || err != nil {
-		return err
-	}
 	if err := h.Auth.RemoveFactor(ctx, sess, id); err != nil {
 		return err
 	}
@@ -582,13 +580,11 @@ func (h *H) AccountDeviceForget(w http.ResponseWriter, r *http.Request, id strin
 //h:method POST
 //h:path /account/oidc
 //h:auth session
+//h:within 5m
 //h:desc Link the identity provider to your account
 func (h *H) AccountOIDCLink(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	sess, _ := auth.From(ctx)
-	if stale, err := h.requireFresh(w, r, adminroutes.AccountSecurity().URL()); stale || err != nil {
-		return err
-	}
 	f, err := h.Auth.Enroll(ctx, sess, h.method())
 	if err != nil {
 		return err
@@ -601,13 +597,11 @@ func (h *H) AccountOIDCLink(w http.ResponseWriter, r *http.Request) error {
 //h:path /account/identities/{id}/unlink
 //h:auth session
 //h:param id label Identity
+//h:within 5m
 //h:desc Unlink a sign-in
 func (h *H) AccountOIDCUnlink(w http.ResponseWriter, r *http.Request, id string) error {
 	ctx := r.Context()
 	sess, _ := auth.From(ctx)
-	if stale, err := h.requireFresh(w, r, adminroutes.AccountSecurity().URL()); stale || err != nil {
-		return err
-	}
 	if err := h.Auth.Unlink(ctx, sess, id); err != nil {
 		return err
 	}
@@ -626,22 +620,22 @@ func (h *H) back(w http.ResponseWriter, r *http.Request, msg i18n.Ter) error {
 // (the setting security.step_up_window).
 func (h *H) fresh() auth.Requirement { return auth.Within(h.Settings.SecurityStepUpWindow()) }
 
-// requireFresh answers a stale proof with a redirect through a step-up and
-// back to where the person was. When stale is true the response is written
-// and the handler returns nil.
-func (h *H) requireFresh(w http.ResponseWriter, r *http.Request, fallback string) (stale bool, err error) {
-	err = h.Auth.Check(r.Context(), h.fresh())
-	if err == nil {
-		return false, nil
+// stepBack is where a person goes after a step-up: the page an htmx request
+// came from, else the page that posted a form, else the dashboard. Only a
+// local path is followed.
+func stepBack(r *http.Request) string {
+	// A GET came for this very page: go back to it, not to the page it was
+	// reached from.
+	if r.Method == http.MethodGet && localPath(r.URL.Path) {
+		return r.URL.RequestURI()
 	}
-	if !errors.Is(err, auth.ErrStale) {
-		return false, err
+	for _, h := range []string{"HX-Current-URL", "Referer"} {
+		// Only a page of this site: a Referer from elsewhere says nothing.
+		if u, err := url.Parse(r.Header.Get(h)); err == nil && u.Host == r.Host && localPath(u.Path) {
+			return u.RequestURI()
+		}
 	}
-	back := fallback
-	if u, perr := url.Parse(r.Header.Get("HX-Current-URL")); perr == nil && localPath(u.Path) {
-		back = u.RequestURI()
-	}
-	return true, middleware.Redirect(w, r, ui.URL(stepUpURL(back)))
+	return adminroutes.Dashboard().URL()
 }
 
 // stepUpURL is the step-up page that returns to back.

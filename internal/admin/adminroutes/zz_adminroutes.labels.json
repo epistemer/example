@@ -28,7 +28,7 @@
     {
       "key": "route_param.api_keys.revoke.id",
       "path": "route_param.api_keys.revoke.id",
-      "text": "Key number",
+      "text": "Key",
       "var": "L10nApiKeysRevokeId"
     },
     {

@@ -2,12 +2,15 @@ package confab_test
 
 import (
 	"context"
+	"strconv"
 	"testing"
 	"time"
 
 	"github.com/epistemer/auth"
+	"github.com/epistemer/auth/access"
 	"github.com/epistemer/errors"
 	"github.com/shopspring/decimal"
+	bolt "go.etcd.io/bbolt"
 
 	"github.com/epistemer/example/internal/confab"
 	"github.com/epistemer/example/internal/ids"
@@ -55,6 +58,43 @@ func TestSpeakerScope(t *testing.T) {
 		return id
 	}
 	adas, bobs := talk(ada), talk(bob)
+
+	// auth's scoped permission over the store's Owner (F47): the speakers'
+	// group holds talk.edit, and CheckOn also asks that the talk is theirs.
+	db, err := bolt.Open(t.TempDir()+"/access.db", 0o600, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	ac, err := access.New(db, access.WithOwner(s.TalkOwner))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := confab.EnsureGroup(ctx, ac, confab.SpeakersGroup, confab.PermTalkEdit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	adaU, bobU := confab.SpeakerUserID(ada), confab.SpeakerUserID(bob)
+	for _, u := range []auth.UserID{adaU, bobU} {
+		if err := ac.Join(ctx, u, g.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	res := func(id ids.TalkID) auth.Resource {
+		return auth.Resource{Kind: "talk", ID: strconv.FormatInt(int64(id), 10)}
+	}
+	if err := ac.CheckOn(ctx, adaU, confab.PermTalkEdit, res(adas)); err != nil {
+		t.Fatalf("her own talk through auth: %v", err)
+	}
+	if err := ac.CheckOn(ctx, adaU, confab.PermTalkEdit, res(bobs)); !errors.Is(err, auth.ErrForbidden) {
+		t.Fatalf("another speaker's talk through auth: %v, want ErrForbidden", err)
+	}
+	if err := ac.CheckOn(ctx, adaU, confab.PermTalkEdit, res(adas+bobs+1000)); !errors.Is(err, auth.ErrForbidden) {
+		t.Fatalf("a talk that doesn't exist: %v, want ErrForbidden", err)
+	}
+	if o, err := s.TalkOwner(ctx, "event", "1"); err != nil || o != "" {
+		t.Fatalf("another kind has an owner: %q %v", o, err)
+	}
 
 	if _, err := s.SpeakerTalk(ctx, ada, adas); err != nil {
 		t.Fatalf("her own talk: %v", err)

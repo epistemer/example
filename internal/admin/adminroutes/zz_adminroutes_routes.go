@@ -5,6 +5,7 @@ package adminroutes
 import (
 	http "net/http"
 	strconv "strconv"
+	time "time"
 
 	ids "github.com/epistemer/example/internal/ids"
 	models "github.com/epistemer/example/internal/models"
@@ -51,6 +52,7 @@ var Routes = []handlers.Route{
 		Label:      L10nApiKeysCreate,
 		View:       false,
 		Searchable: false,
+		Within:     300 * time.Second,
 	},
 	{
 		Key:        "api_keys.revoke",
@@ -64,7 +66,7 @@ var Routes = []handlers.Route{
 		View:       false,
 		Searchable: false,
 		Params: []handlers.Param{
-			{Name: "id", Rest: false, Label: L10nApiKeysRevokeId, Kind: handlers.KindInt, Bits: 64},
+			{Name: "id", Rest: false, Label: L10nApiKeysRevokeId, Kind: handlers.KindString},
 		},
 	},
 	{
@@ -172,6 +174,7 @@ var Routes = []handlers.Route{
 		Label:      L10nEventsDelete,
 		View:       false,
 		Searchable: false,
+		Within:     300 * time.Second,
 		Params: []handlers.Param{
 			{Name: "id", Rest: false, Label: L10nEventsDeleteId, Kind: handlers.KindInt, Bits: 64},
 		},
@@ -341,6 +344,7 @@ var Routes = []handlers.Route{
 		Label:      L10nTranslationsPrune,
 		View:       false,
 		Searchable: false,
+		Within:     300 * time.Second,
 		Params: []handlers.Param{
 			{Name: "locale", Rest: false, Label: L10nTranslationsPruneLocale, Kind: handlers.KindText,
 				Canon: func(s string) (string, error) {
@@ -707,6 +711,7 @@ var Routes = []handlers.Route{
 		Label:      L10nAccountTOTPStart,
 		View:       false,
 		Searchable: false,
+		Within:     300 * time.Second,
 	},
 	{
 		Key:        "account.totp_finish",
@@ -729,6 +734,7 @@ var Routes = []handlers.Route{
 		Label:      L10nAccountFactorRemove,
 		View:       false,
 		Searchable: false,
+		Within:     300 * time.Second,
 		Params: []handlers.Param{
 			{Name: "id", Rest: false, Label: L10nAccountFactorRemoveId, Kind: handlers.KindString},
 		},
@@ -793,6 +799,7 @@ var Routes = []handlers.Route{
 		Label:      L10nAccountOIDCLink,
 		View:       false,
 		Searchable: false,
+		Within:     300 * time.Second,
 	},
 	{
 		Key:        "account.oidc_unlink",
@@ -804,6 +811,7 @@ var Routes = []handlers.Route{
 		Label:      L10nAccountOIDCUnlink,
 		View:       false,
 		Searchable: false,
+		Within:     300 * time.Second,
 		Params: []handlers.Param{
 			{Name: "id", Rest: false, Label: L10nAccountOIDCUnlinkId, Kind: handlers.KindString},
 		},
@@ -1510,7 +1518,7 @@ type Handler interface {
 	Activity(w http.ResponseWriter, r *http.Request) error
 	ApiKeys(w http.ResponseWriter, r *http.Request) error
 	ApiKeysCreate(w http.ResponseWriter, r *http.Request) error
-	ApiKeysRevoke(w http.ResponseWriter, r *http.Request, p0 int64) error
+	ApiKeysRevoke(w http.ResponseWriter, r *http.Request, p0 string) error
 	Events(w http.ResponseWriter, r *http.Request) error
 	EventsNew(w http.ResponseWriter, r *http.Request) error
 	EventsCreate(w http.ResponseWriter, r *http.Request) error
@@ -1617,11 +1625,7 @@ func Register(mux *http.ServeMux, h Handler, g handlers.Guard, opts ...handlers.
 		return h.ApiKeysCreate(w, r)
 	})
 	m.Handle(3, func(w http.ResponseWriter, r *http.Request) error {
-		v0, err := handlers.ParamInt(r, Routes[3].Params[0], 64)
-		if err != nil {
-			return err
-		}
-		p0 := int64(v0)
+		p0 := string(handlers.ParamString(r, Routes[3].Params[0]))
 		return h.ApiKeysRevoke(w, r, p0)
 	})
 	m.Handle(4, func(w http.ResponseWriter, r *http.Request) error {
@@ -2039,8 +2043,8 @@ func ApiKeysCreate() handlers.Link {
 }
 
 // ApiKeysRevoke returns the link to api_keys.revoke.
-func ApiKeysRevoke(p0 int64) handlers.Link {
-	return handlers.NewLink(&Routes[3], Prefix+"/api-keys/"+strconv.FormatInt(int64(p0), 10)+"/revoke")
+func ApiKeysRevoke(p0 string) handlers.Link {
+	return handlers.NewLink(&Routes[3], Prefix+"/api-keys/"+handlers.Segment(string(p0))+"/revoke")
 }
 
 // Events returns the link to events.

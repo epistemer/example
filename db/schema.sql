@@ -170,31 +170,6 @@ COMMENT ON COLUMN activity_view.at IS 'When';
 COMMENT ON COLUMN activity_view.subject IS 'User or message';
 COMMENT ON COLUMN activity_view.addr IS 'Address';
 
--- Partner API keys: a key is "cfk_<prefix>_<secret>". The prefix finds the
--- row, the secret is 256 random bits and only its SHA-256 is kept. A key
--- carries the permissions it may use (never more than its owner holds).
-CREATE TABLE api_key (
-    id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    prefix       text NOT NULL UNIQUE,
-    secret_hash  bytea NOT NULL,
-    name         text NOT NULL,
-    owner        text NOT NULL,
-    scopes       text[] NOT NULL,
-    created_at   timestamptz NOT NULL DEFAULT now(),
-    last_used_at timestamptz,
-    revoked_at   timestamptz
-);
-COMMENT ON TABLE api_key IS 'API key';
-
-CREATE VIEW api_key_view AS
-SELECT id, name, prefix, owner, array_to_string(scopes, ', ') AS scopes,
-       (CASE WHEN revoked_at IS NOT NULL THEN 'revoked' ELSE 'active' END)::text AS status,
-       created_at, last_used_at
-FROM api_key;
-COMMENT ON VIEW api_key_view IS 'API keys';
-COMMENT ON COLUMN api_key_view.prefix IS 'Key';
-COMMENT ON COLUMN api_key_view.owner IS 'Created by';
-
 -- A job runs once at a date, in the process that claims it (I4): the call
 -- for papers closing, and the reminder before it. name and key say what and
 -- for whom; scheduling the same pair again moves the job.

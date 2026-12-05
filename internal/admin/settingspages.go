@@ -324,5 +324,5 @@ func (h *H) SettingsGroupSave(w http.ResponseWriter, r *http.Request, group stri
 		}
 		h.WakeJobs()
 	}
-	return components.Reply(w, r).Toast(L10nSettingsSaved).Go(adminroutes.SettingsGroup(group))
+	return components.Reply(w, r).Success(L10nSettingsSaved).Go(adminroutes.SettingsGroup(group))
 }

@@ -12,33 +12,6 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-const createAPIKey = `-- name: CreateAPIKey :one
-
-INSERT INTO api_key (prefix, secret_hash, name, owner, scopes) VALUES ($1, $2, $3, $4, $5) RETURNING id
-`
-
-type CreateAPIKeyParams struct {
-	Prefix     string
-	SecretHash []byte
-	Name       string
-	Owner      string
-	Scopes     []string
-}
-
-// API keys
-func (q *Queries) CreateAPIKey(ctx context.Context, arg CreateAPIKeyParams) (int64, error) {
-	row := q.db.QueryRow(ctx, createAPIKey,
-		arg.Prefix,
-		arg.SecretHash,
-		arg.Name,
-		arg.Owner,
-		arg.Scopes,
-	)
-	var id int64
-	err := row.Scan(&id)
-	return id, err
-}
-
 const createEvent = `-- name: CreateEvent :one
 INSERT INTO event (name, slug, summary, status, starts_on, ends_on, online, capacity,
     venue_name, venue_street, venue_city, venue_country, venue_post_code,
@@ -274,48 +247,6 @@ DELETE FROM ticket_tier WHERE event_id = $1
 func (q *Queries) DeleteTicketTiers(ctx context.Context, eventID int64) error {
 	_, err := q.db.Exec(ctx, deleteTicketTiers, eventID)
 	return err
-}
-
-const getAPIKey = `-- name: GetAPIKey :one
-SELECT id, prefix, secret_hash, name, owner, scopes, created_at, last_used_at, revoked_at FROM api_key WHERE id = $1
-`
-
-func (q *Queries) GetAPIKey(ctx context.Context, id int64) (ApiKey, error) {
-	row := q.db.QueryRow(ctx, getAPIKey, id)
-	var i ApiKey
-	err := row.Scan(
-		&i.ID,
-		&i.Prefix,
-		&i.SecretHash,
-		&i.Name,
-		&i.Owner,
-		&i.Scopes,
-		&i.CreatedAt,
-		&i.LastUsedAt,
-		&i.RevokedAt,
-	)
-	return i, err
-}
-
-const getAPIKeyByPrefix = `-- name: GetAPIKeyByPrefix :one
-SELECT id, prefix, secret_hash, name, owner, scopes, created_at, last_used_at, revoked_at FROM api_key WHERE prefix = $1
-`
-
-func (q *Queries) GetAPIKeyByPrefix(ctx context.Context, prefix string) (ApiKey, error) {
-	row := q.db.QueryRow(ctx, getAPIKeyByPrefix, prefix)
-	var i ApiKey
-	err := row.Scan(
-		&i.ID,
-		&i.Prefix,
-		&i.SecretHash,
-		&i.Name,
-		&i.Owner,
-		&i.Scopes,
-		&i.CreatedAt,
-		&i.LastUsedAt,
-		&i.RevokedAt,
-	)
-	return i, err
 }
 
 const getEvent = `-- name: GetEvent :one
@@ -777,18 +708,6 @@ func (q *Queries) RecordActivity(ctx context.Context, arg RecordActivityParams) 
 	return err
 }
 
-const revokeAPIKey = `-- name: RevokeAPIKey :execrows
-UPDATE api_key SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL
-`
-
-func (q *Queries) RevokeAPIKey(ctx context.Context, id int64) (int64, error) {
-	result, err := q.db.Exec(ctx, revokeAPIKey, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const setEventStatus = `-- name: SetEventStatus :exec
 UPDATE event SET status = $2, version = version + 1, updated_at = now() WHERE id = $1
 `
@@ -846,20 +765,6 @@ func (q *Queries) SetTalksState(ctx context.Context, arg SetTalksStateParams) (i
 		return 0, err
 	}
 	return result.RowsAffected(), nil
-}
-
-const touchAPIKey = `-- name: TouchAPIKey :exec
-UPDATE api_key SET last_used_at = $2 WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < $2 - interval '1 minute')
-`
-
-type TouchAPIKeyParams struct {
-	ID         int64
-	LastUsedAt *time.Time
-}
-
-func (q *Queries) TouchAPIKey(ctx context.Context, arg TouchAPIKeyParams) error {
-	_, err := q.db.Exec(ctx, touchAPIKey, arg.ID, arg.LastUsedAt)
-	return err
 }
 
 const updateEvent = `-- name: UpdateEvent :execrows

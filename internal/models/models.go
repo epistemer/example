@@ -303,33 +303,6 @@ type ActivityView struct {
 	Addr string
 }
 
-// API key
-type ApiKey struct {
-	ID         int64
-	Prefix     string
-	SecretHash []byte
-	Name       string
-	Owner      string
-	Scopes     []string
-	CreatedAt  time.Time
-	LastUsedAt *time.Time
-	RevokedAt  *time.Time
-}
-
-// API keys
-type ApiKeyView struct {
-	ID   int64
-	Name string
-	// Key
-	Prefix string
-	// Created by
-	Owner      string
-	Scopes     string
-	Status     string
-	CreatedAt  time.Time
-	LastUsedAt *time.Time
-}
-
 // Event
 type Event struct {
 	ID      int64
