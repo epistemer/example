@@ -1,11 +1,9 @@
 package e2e
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
-	"io"
-	"mime/quotedprintable"
+	"github.com/epistemer/example/internal/mailview"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -39,13 +37,24 @@ func browser(t *testing.T) context.Context {
 }
 
 // mail waits for the newest message in the dir transport's outbox that was
-// written after since and has this subject, and returns it decoded.
+// written after since and has this subject, and returns it as a person reads
+// it: each MIME part decoded by its own Content-Transfer-Encoding, the text
+// part, then the HTML part (internal/mailview; the raw file is
+// quoted-printable and a link copied from it is wrong, F81).
 func mail(t *testing.T, a *app, subject string, since time.Time) string {
+	t.Helper()
+	m := mailMessage(t, a, subject, since)
+	return m.Text + "\n" + m.HTML
+}
+
+// mailMessage is mail's decoded message itself.
+func mailMessage(t *testing.T, a *app, subject string, since time.Time) mailview.Message {
 	t.Helper()
 	deadline := time.Now().Add(15 * time.Second)
 	for time.Now().Before(deadline) {
 		files, _ := filepath.Glob(filepath.Join(a.Dir, "outbox", "*.eml"))
-		var best string
+		var best mailview.Message
+		var found bool
 		var bestTime time.Time
 		for _, f := range files {
 			fi, err := os.Stat(f)
@@ -56,19 +65,19 @@ func mail(t *testing.T, a *app, subject string, since time.Time) string {
 			if err != nil {
 				continue
 			}
-			dec, err := io.ReadAll(quotedprintable.NewReader(bytes.NewReader(b)))
-			if err != nil || !bytes.Contains(dec, []byte("Subject: "+subject)) {
+			m, err := mailview.Parse(b)
+			if err != nil || m.Subject != subject {
 				continue
 			}
-			best, bestTime = string(dec), fi.ModTime()
+			best, found, bestTime = m, true, fi.ModTime()
 		}
-		if best != "" {
+		if found {
 			return best
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
 	t.Fatalf("no %q message in the outbox", subject)
-	return ""
+	return mailview.Message{}
 }
 
 // noMail reports whether no message was written after since (it waits a
@@ -235,3 +244,30 @@ func waitFor(t *testing.T, ctx context.Context, expr string) {
 
 // globOutbox lists the dev transport's files.
 func globOutbox(a *app) ([]string, error) { return filepath.Glob(filepath.Join(a.Dir, "outbox", "*")) }
+
+// rawMail is the newest message with this subject as the file holds it,
+// undecoded: what a person sees opening the .eml in a text editor.
+func rawMail(t *testing.T, a *app, subject string, since time.Time) string {
+	t.Helper()
+	files, _ := filepath.Glob(filepath.Join(a.Dir, "outbox", "*.eml"))
+	var best string
+	var bestTime time.Time
+	for _, f := range files {
+		fi, err := os.Stat(f)
+		if err != nil || !fi.ModTime().After(since) || !fi.ModTime().After(bestTime) {
+			continue
+		}
+		b, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		if m, err := mailview.Parse(b); err != nil || m.Subject != subject {
+			continue
+		}
+		best, bestTime = string(b), fi.ModTime()
+	}
+	if best == "" {
+		t.Fatalf("no raw %q message in the outbox", subject)
+	}
+	return best
+}

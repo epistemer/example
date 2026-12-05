@@ -182,18 +182,6 @@
       "var": "L10nLocalesSearch"
     },
     {
-      "key": "route.settings",
-      "path": "route.settings",
-      "text": "Settings",
-      "var": "L10nSettingsEdit"
-    },
-    {
-      "key": "route.settings.save",
-      "path": "route.settings.save",
-      "text": "Save the settings",
-      "var": "L10nSettingsSave"
-    },
-    {
       "key": "route.translations",
       "path": "route.translations",
       "text": "Translations",
@@ -516,6 +504,36 @@
       "path": "route.step_up.verify",
       "text": "Check the code",
       "var": "L10nStepUpVerify"
+    },
+    {
+      "key": "route.settings",
+      "path": "route.settings",
+      "text": "Settings",
+      "var": "L10nSettingsEdit"
+    },
+    {
+      "key": "route.settings.group",
+      "path": "route.settings.group",
+      "text": "A settings page",
+      "var": "L10nSettingsGroup"
+    },
+    {
+      "key": "route_param.settings.group.group",
+      "path": "route_param.settings.group.group",
+      "text": "Settings page",
+      "var": "L10nSettingsGroupGroup"
+    },
+    {
+      "key": "route.settings.group_save",
+      "path": "route.settings.group_save",
+      "text": "Save a settings page",
+      "var": "L10nSettingsGroupSave"
+    },
+    {
+      "key": "route_param.settings.group_save.group",
+      "path": "route_param.settings.group_save.group",
+      "text": "Settings page",
+      "var": "L10nSettingsGroupSaveGroup"
     },
     {
       "key": "route.sign_in",

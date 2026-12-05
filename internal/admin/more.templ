@@ -79,17 +79,6 @@ templ accountPage(sess *auth.Session, sessions []auth.Session) {
 	}
 }
 
-templ settingsPage(f *SettingsForm) {
-	@layout.PageHeader(adminroutes.L10nSettingsEdit)
-	<form method="post" action={ templ.SafeURL(adminroutes.SettingsSave().URL()) } novalidate>
-		@formErrors(f.Form)
-		@fields(f.Form)
-		@elements.Button().Submit() {
-			{ L10nSave.T(ctx) }
-		}
-	</form>
-}
-
 templ translationsPage(locales []i18n.Locale, current i18n.Locale, table templ.Component, orphans int, loc ids.Locale) {
 	@layout.PageHeader(adminroutes.L10nTranslations).Description(i18n.Static(current.NativeName))
 	@components.Tabs(L10nLanguage) {
@@ -146,4 +135,17 @@ templ keysPageBody(f *KeyForm, key string, table templ.Component) {
 		}
 	</form>
 	@table
+}
+
+// settingsPage is one settings group's page: its mutable keys, nested groups
+// as fieldsets, one Save.
+templ settingsPage(g settingsGroup, f *settingsForm) {
+	@layout.PageHeader(g.Label)
+	<form method="post" action={ templ.SafeURL(adminroutes.SettingsGroupSave(g.Name).URL()) } novalidate>
+		@formErrors(f.Form)
+		@fields(f.Form)
+		@elements.Button().Submit() {
+			{ L10nSave.T(ctx) }
+		}
+	</form>
 }

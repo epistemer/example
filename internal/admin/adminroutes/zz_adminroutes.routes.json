@@ -381,32 +381,6 @@
       "permission": "translations.manage"
     },
     {
-      "key": "settings",
-      "method": "GET",
-      "pattern": "/settings",
-      "name": "SettingsEdit",
-      "var": "L10nSettingsEdit",
-      "text": "Settings",
-      "auth": "permission",
-      "view": false,
-      "search": true,
-      "params": [],
-      "permission": "settings.manage"
-    },
-    {
-      "key": "settings.save",
-      "method": "POST",
-      "pattern": "/settings",
-      "name": "SettingsSave",
-      "var": "L10nSettingsSave",
-      "text": "Save the settings",
-      "auth": "permission",
-      "view": false,
-      "search": false,
-      "params": [],
-      "permission": "settings.manage"
-    },
-    {
       "key": "translations",
       "method": "GET",
       "pattern": "/translations/{locale}",
@@ -1059,6 +1033,67 @@
       "view": false,
       "search": false,
       "params": []
+    },
+    {
+      "key": "settings",
+      "method": "GET",
+      "pattern": "/settings",
+      "name": "SettingsEdit",
+      "var": "L10nSettingsEdit",
+      "text": "Settings",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [],
+      "permission": "settings.manage"
+    },
+    {
+      "key": "settings.group",
+      "method": "GET",
+      "pattern": "/settings/{group}",
+      "name": "SettingsGroup",
+      "var": "L10nSettingsGroup",
+      "text": "A settings page",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [
+        {
+          "name": "group",
+          "go": "group",
+          "var": "L10nSettingsGroupGroup",
+          "type": "string",
+          "import": "",
+          "parse": "string",
+          "kind": "segment",
+          "label": "Settings page"
+        }
+      ],
+      "permission": "settings.manage"
+    },
+    {
+      "key": "settings.group_save",
+      "method": "POST",
+      "pattern": "/settings/{group}",
+      "name": "SettingsGroupSave",
+      "var": "L10nSettingsGroupSave",
+      "text": "Save a settings page",
+      "auth": "permission",
+      "view": false,
+      "search": false,
+      "params": [
+        {
+          "name": "group",
+          "go": "group",
+          "var": "L10nSettingsGroupSaveGroup",
+          "type": "string",
+          "import": "",
+          "parse": "string",
+          "kind": "segment",
+          "label": "Settings page"
+        }
+      ],
+      "permission": "settings.manage"
     },
     {
       "key": "sign_in",

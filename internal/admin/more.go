@@ -5,9 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 
-	"github.com/epistemer/cfgx"
 	"github.com/epistemer/errors"
 	"github.com/epistemer/handlers/middleware"
 	"github.com/epistemer/i18n"
@@ -17,7 +15,6 @@ import (
 	"github.com/epistemer/ui/actions"
 	"github.com/epistemer/ui/components"
 	"github.com/epistemer/ui/forms"
-	"github.com/epistemer/ui/forms/rule"
 	"github.com/epistemer/ui/icons"
 	"github.com/epistemer/ui/tables"
 
@@ -25,31 +22,25 @@ import (
 
 	"github.com/epistemer/example/internal/admin/adminroutes"
 	"github.com/epistemer/example/internal/ids"
-	"github.com/epistemer/example/internal/models"
-	"github.com/epistemer/example/internal/settings"
 )
 
 var (
-	L10nWelcome       = i18n.Key("page.dashboard.welcome", "Welcome back")
-	L10nUnverified    = i18n.Key("page.dashboard.unverified", "You signed in with one proof: pages that change the programme ask for the emailed code too.")
-	L10nClosesAtHelp  = i18n.Key("page.settings.closes_at_help", "In UTC. The call closes by itself then, and speakers with talks waiting get a reminder three days before.")
-	L10nCFPOpen       = i18n.Key("page.dashboard.cfp_open", "The call for papers is open.")
-	L10nCFPShut       = i18n.Key("page.dashboard.cfp_closed", "The call for papers is closed.")
-	L10nSettingsSaved = i18n.Key("page.settings.saved", "The settings were saved; they apply at once.")
-	L10nCFPSection    = i18n.Key("page.settings.cfp", "Call for papers")
-	L10nThemeSection  = i18n.Key("page.settings.theme", "Look")
-	L10nTranslation   = i18n.Key("page.translations.text", "Translation")
-	L10nKey           = i18n.Key("page.translations.key", "Key")
-	L10nSourceText    = i18n.Key("page.translations.source", "English")
-	L10nEdited        = i18n.Key("page.translations.edited", "Edited")
-	L10nTransSaved    = i18n.Key("page.translations.saved", "The translation was saved.")
-	L10nTransReset    = i18n.Key("page.translations.reset", "Back to the English")
-	L10nResetQ        = i18n.Key("page.translations.reset_question", "Drop this translation?")
-	L10nLanguage      = i18n.Key("page.translations.language", "Language")
-	L10nOrphans       = i18n.Key("page.translations.orphans", "Some texts are no longer in the app: their translations stay until you remove them.")
-	L10nPrune         = i18n.Key("page.translations.prune", "Remove them")
-	L10nPruneQ        = i18n.Key("page.translations.prune_question", "Remove the translations of texts the app no longer has, in every language?")
-	L10nPruned        = i18n.Key("page.translations.pruned", "Texts removed: %d.")
+	L10nWelcome     = i18n.Key("page.dashboard.welcome", "Welcome back")
+	L10nUnverified  = i18n.Key("page.dashboard.unverified", "You signed in with one proof: pages that change the programme ask for the emailed code too.")
+	L10nCFPOpen     = i18n.Key("page.dashboard.cfp_open", "The call for papers is open.")
+	L10nCFPShut     = i18n.Key("page.dashboard.cfp_closed", "The call for papers is closed.")
+	L10nTranslation = i18n.Key("page.translations.text", "Translation")
+	L10nKey         = i18n.Key("page.translations.key", "Key")
+	L10nSourceText  = i18n.Key("page.translations.source", "English")
+	L10nEdited      = i18n.Key("page.translations.edited", "Edited")
+	L10nTransSaved  = i18n.Key("page.translations.saved", "The translation was saved.")
+	L10nTransReset  = i18n.Key("page.translations.reset", "Back to the English")
+	L10nResetQ      = i18n.Key("page.translations.reset_question", "Drop this translation?")
+	L10nLanguage    = i18n.Key("page.translations.language", "Language")
+	L10nOrphans     = i18n.Key("page.translations.orphans", "Some texts are no longer in the app: their translations stay until you remove them.")
+	L10nPrune       = i18n.Key("page.translations.prune", "Remove them")
+	L10nPruneQ      = i18n.Key("page.translations.prune_question", "Remove the translations of texts the app no longer has, in every language?")
+	L10nPruned      = i18n.Key("page.translations.pruned", "Texts removed: %d.")
 )
 
 //h:key dashboard
@@ -169,159 +160,6 @@ func (l localeLabels) LabelOf(_ context.Context, code string) (string, bool, err
 		return loc.NativeName, true, nil
 	}
 	return "", false, nil
-}
-
-// SettingsForm edits the mutable settings: the call for papers and the
-// theme. Its rules repeat cfgx's and theme's checks (findings F12).
-type SettingsForm struct {
-	*forms.Form
-	Closed          *forms.Field[bool]
-	ClosesAt        *forms.Field[time.Time]
-	MaxTalks        *forms.Field[int]
-	DefaultLevel    *forms.Field[models.TalkLevel]
-	DefaultDuration *forms.Field[time.Duration]
-	Brand           *forms.Field[string]
-	Danger          *forms.Field[string]
-	Warning         *forms.Field[string]
-	Success         *forms.Field[string]
-	Info            *forms.Field[string]
-	FontSans        *forms.Field[string]
-	FontMono        *forms.Field[string]
-	Radius          *forms.Field[string]
-}
-
-func NewSettingsForm() *SettingsForm {
-	f := &SettingsForm{Form: forms.New()}
-	// Labels are cfgx's: settings.<path>, generated from the schema.
-	f.Closed = f.Checkbox("cfp_closed").Label(settings.L10nCFPClosed)
-	f.ClosesAt = f.Time("cfp_closes_at", "2006-01-02T15:04").Label(settings.L10nCFPClosesAt).Help(L10nClosesAtHelp)
-	f.MaxTalks = f.Int("cfp_max_talks").Label(settings.L10nCFPMaxTalks).Required().Is(rule.Between(1, 10))
-	f.DefaultLevel = f.Enum("cfp_default_level", models.AllTalkLevelValues()).Label(settings.L10nCFPDefaultLevel).Required()
-	f.DefaultDuration = f.Int("cfp_default_duration").Label(settings.L10nCFPDefaultDuration).Required().
-		Is(rule.Between(5, 240)).As(minutes)
-	color := func(name string, l i18n.Ter) *forms.Field[string] {
-		return f.Text(name).Label(l).Required()
-	}
-	f.Brand = color("theme_brand_color", settings.L10nThemeBrandColor)
-	f.Danger = color("theme_danger_color", settings.L10nThemeDangerColor)
-	f.Warning = color("theme_warning_color", settings.L10nThemeWarningColor)
-	f.Success = color("theme_success_color", settings.L10nThemeSuccessColor)
-	f.Info = color("theme_info_color", settings.L10nThemeInfoColor)
-	f.FontSans = f.Text("theme_font_sans").Label(settings.L10nThemeFontSans).Required()
-	f.FontMono = f.Text("theme_font_mono").Label(settings.L10nThemeFontMono).Required()
-	f.Radius = f.Text("theme_radius").Label(settings.L10nThemeRadius).Required()
-	return f
-}
-
-// field is the form field for a setting's key, for cfgx's problems. The
-// theme's checks run once, in cfgx (themeschema's Validate), and come back
-// through Problem.Err.
-func (f *SettingsForm) field(key string) interface{ Fail(error) } {
-	switch key {
-	case "theme.brand_color":
-		return f.Brand
-	case "theme.danger_color":
-		return f.Danger
-	case "theme.warning_color":
-		return f.Warning
-	case "theme.success_color":
-		return f.Success
-	case "theme.info_color":
-		return f.Info
-	case "theme.font_sans":
-		return f.FontSans
-	case "theme.font_mono":
-		return f.FontMono
-	case "theme.radius":
-		return f.Radius
-	}
-	return nil
-}
-
-func (f *SettingsForm) Fill(s *settings.Serve) {
-	f.Closed.Set(s.CFPClosed())
-	if at := s.CFPClosesAt(); !at.IsZero() {
-		f.ClosesAt.Set(at.UTC())
-	}
-	f.MaxTalks.Set(s.CFPMaxTalks())
-	f.DefaultLevel.Set(s.CFPDefaultLevel())
-	f.DefaultDuration.Set(s.CFPDefaultDuration())
-	f.Brand.Set(s.ThemeBrandColor())
-	f.Danger.Set(s.ThemeDangerColor())
-	f.Warning.Set(s.ThemeWarningColor())
-	f.Success.Set(s.ThemeSuccessColor())
-	f.Info.Set(s.ThemeInfoColor())
-	f.FontSans.Set(s.ThemeFontSans())
-	f.FontMono.Set(s.ThemeFontMono())
-	f.Radius.Set(s.ThemeRadius())
-}
-
-func (f *SettingsForm) apply(u *settings.Update) error {
-	u.SetCFPClosed(f.Closed.Value())
-	u.SetCFPClosesAt(f.ClosesAt.Value()) // the zero time when it was left empty
-	u.SetCFPMaxTalks(f.MaxTalks.Value())
-	u.SetCFPDefaultLevel(f.DefaultLevel.Value())
-	u.SetCFPDefaultDuration(f.DefaultDuration.Value())
-	u.SetThemeBrandColor(f.Brand.Value())
-	u.SetThemeDangerColor(f.Danger.Value())
-	u.SetThemeWarningColor(f.Warning.Value())
-	u.SetThemeSuccessColor(f.Success.Value())
-	u.SetThemeInfoColor(f.Info.Value())
-	u.SetThemeFontSans(f.FontSans.Value())
-	u.SetThemeFontMono(f.FontMono.Value())
-	u.SetThemeRadius(f.Radius.Value())
-	return nil
-}
-
-//h:key settings
-//h:method GET
-//h:path /settings
-//h:perm settings.manage Change settings
-//h:search
-//h:desc Settings
-func (h *H) SettingsEdit(w http.ResponseWriter, r *http.Request) error {
-	f := NewSettingsForm()
-	f.Fill(h.Settings)
-	return h.page(w, r, http.StatusOK, adminroutes.L10nSettingsEdit, settingsPage(f))
-}
-
-//h:key settings.save
-//h:method POST
-//h:path /settings
-//h:perm settings.manage Change settings
-//h:desc Save the settings
-func (h *H) SettingsSave(w http.ResponseWriter, r *http.Request) error {
-	ctx := r.Context()
-	f := NewSettingsForm()
-	if !f.Submit(ctx, r) {
-		return h.page(w, r, http.StatusUnprocessableEntity, adminroutes.L10nSettingsEdit, settingsPage(f))
-	}
-	who := "unknown"
-	if s, ok := auth.From(ctx); ok {
-		who = string(s.User)
-	}
-	if err := h.Settings.Update(ctx, f.apply, cfgx.By(who)); err != nil {
-		// Each refused setting fails its field with the validator's own error.
-		var probs cfgx.Errors
-		if !errors.As(err, &probs) {
-			return err
-		}
-		for _, p := range probs {
-			if fl := f.field(p.Key); fl != nil && p.Err != nil {
-				fl.Fail(p.Err)
-			} else {
-				f.Fail(ErrSettingsRefused.With(p.Key))
-			}
-		}
-		return h.page(w, r, http.StatusUnprocessableEntity, adminroutes.L10nSettingsEdit, settingsPage(f))
-	}
-	// The closing job follows the date (a new one moves it, an empty one
-	// withdraws it) and the reminders queued for the old date are dropped.
-	if err := h.Store.ScheduleCFP(ctx, h.Settings.CFPClosesAt()); err != nil {
-		return err
-	}
-	h.WakeJobs()
-	return components.Reply(w, r).Toast(L10nSettingsSaved).Go(adminroutes.SettingsEdit())
 }
 
 var ErrSettingsRefused = errors.Key1[string]("errors.confab.settings_refused", "the setting %s was refused", errors.Invalid)

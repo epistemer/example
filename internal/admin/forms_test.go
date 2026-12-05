@@ -20,7 +20,6 @@ func TestFormsAreLabelled(t *testing.T) {
 	formstest.AssertLabelled(t, NewSpeakerForm(nil, nil).Form)
 	formstest.AssertLabelled(t, NewTalkForm(nil, noLabels{}, nil, 20<<20).Form)
 	formstest.AssertLabelled(t, NewImportForm().Form)
-	formstest.AssertLabelled(t, NewSettingsForm().Form)
 	formstest.AssertLabelled(t, NewMoveForm().Form)
 }
 

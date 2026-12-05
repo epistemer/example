@@ -368,3 +368,65 @@ func TestPendingInvitations(t *testing.T) {
 	signInAs(t, sam, a, "sam@example.org", strongPassword)
 	waitFor(t, sam, `document.title === 'Dashboard'`)
 }
+
+// TestInvitationLinkAsMailed follows the invitation link exactly as the mail
+// has it, the way a person does (epistemer, 2026-12-05: "the token is always
+// invalid"). The dir transport's .eml is quoted-printable, so the file shows
+// the link as ".../accept?token=3D<token>", with its host cut by a soft line
+// break. A mail client decodes that; a person who copies from the raw file
+// sends "3D<token>", which is refused, and so is the "=3D" form. Both parts
+// of the message, the text and the HTML's href, carry the same working link.
+func TestInvitationLinkAsMailed(t *testing.T) {
+	a := start(t)
+	admin := browser(t)
+	signIn(t, admin, a)
+
+	since := time.Now()
+	if err := chromedp.Do(admin, chromedp.Navigate(a.URL+"/admin/staff/invite"), chromedp.WaitVisible(`input[name=email]`)); err != nil {
+		t.Fatal(err)
+	}
+	set(t, admin, `input[name=email]`, "margaret@example.org")
+	set(t, admin, `input[name=name]`, "Margaret Hamilton")
+	choose(t, admin, `select[name=group]`, "Reviewers")
+	if err := chromedp.Do(admin, chromedp.Click(`form[action="/admin/staff/invite"] button[type=submit]`)); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, admin, `document.body.innerText.includes('An invitation was sent to margaret@example.org.')`)
+
+	msg := mailMessage(t, a, "You have been invited", since)
+	links := msg.Links()
+	if len(links) != 1 {
+		t.Fatalf("the invitation should carry one link, in its text and its HTML alike; got %q", links)
+	}
+	good := links[0]
+	if !strings.HasPrefix(good, a.URL+"/admin/accept?token=") {
+		t.Fatalf("the link doesn't point at the app: %s (app at %s)", good, a.URL)
+	}
+
+	// What the raw file shows is not a link that works.
+	raw := rawMail(t, a, "You have been invited", since)
+	if !strings.Contains(raw, "token=3D") {
+		t.Fatalf("the raw message no longer shows the quoted-printable form this test describes:\n%s", raw)
+	}
+	token := strings.TrimPrefix(good, a.URL+"/admin/accept?token=")
+	for _, wrong := range []string{"3D" + token, "=3D" + token} {
+		person := browser(t)
+		openLink(t, person, a.URL+"/admin/accept?token="+wrong, "/admin/accept")
+		if err := chromedp.Do(person, chromedp.Click(`form[action="/admin/accept"] button[type=submit]`), chromedp.WaitVisible(`.ui-alert`)); err != nil {
+			t.Fatal(err)
+		}
+		if s := text(t, person); !strings.Contains(s, "wrong, used or expired") {
+			t.Errorf("a token copied from the raw file (%.12s…) wasn't refused:\n%s", wrong, s)
+		}
+	}
+
+	// The link as the mail has it works: accept, choose a password, sign in.
+	person := browser(t)
+	openLink(t, person, good, "/admin/accept")
+	if err := chromedp.Do(person, chromedp.Click(`form[action="/admin/accept"] button[type=submit]`)); err != nil {
+		t.Fatal(err)
+	}
+	choosePassword(t, person, strongPassword)
+	signInAs(t, person, a, "margaret@example.org", strongPassword)
+	waitFor(t, person, `document.title === 'Dashboard'`)
+}
