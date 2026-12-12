@@ -1569,3 +1569,41 @@ a cold runner needs it (a sign-in took 20 s). If it fails again with that
 message, it was the browser; if it fails with the page text `doWithin` prints,
 that text is the next clue. Status: observation, instrumented; closed only if it
 doesn't recur in the next dozen CI runs.
+
+**Recurred (2026-12-11, the nightly, example#34).** `TestTOTP` failed again at
+the same wait, and this time `doWithin` printed the page: still
+`/admin/account/totp`, the enrolment form with its key, the code field and
+Verify, and no error message. So the finish request either never left the
+browser or never answered; a wrong or replayed code would have come back with
+an error on that page. Serve logged nothing after the sign-in mail, as on
+2026-12-05. The tab was alive: `doWithin` read its text, and the crash
+listener didn't fire.
+On 2026-12-09 the nightly's `TestRecoveryCodeAndDevices` ran out the same way
+(`security_test.go:389`, context deadline exceeded), and the 2026-12-10
+nightly was green. A rerun of the nightly on 2026-12-12
+(https://github.com/epistemer/example/actions/runs/48919333804) passed every
+browser test, `TestTOTP` in 5.1 s. Not reproduced, so still not proven; the
+next clue is whether the finish click reaches the server, which serve's log
+doesn't show. Status: observation, open; it recurred inside the dozen runs.
+
+## The nightly of 2026-12-11 (example#34)
+
+The nightly against neozp's default branches
+(https://github.com/epistemer/example/actions/runs/48705957337) failed two
+steps: the clean-tree check after `make generate`, and `make e2e` (`TestTOTP`,
+F88 above). Reproduced on 2026-12-12 as README.md's "How CI runs" says, with
+the modules moved to their default branches of that morning: `make generate`
+changes the same files, and `make check migrate test` passes.
+
+### F89 — Confab's generated settings lag auth's released settings schema (observation, low; auth/authschema)
+
+`authschema` v0.4.0, a released tag, adds four keys for auth v0.6.0's features:
+`auth.session.max` (most live sessions a user may hold, 0 for no cap),
+`auth.confirm.lifetime` (2m), `auth.pin.length` (6) and `auth.pin.tries` (5).
+Confab requires `authschema` v0.3.0 and auth v0.5.0, so moving to the default
+branches regenerates `.env.example`, `cfgx.lock.json`, `confab.example.yaml`,
+`confab.schema.json`, `docs/CONFIG.md` and `internal/settings/zz_settings*`
+(now also `zz_settings.labels.json` and `zz_settings_i18n.go`, with cfgx's
+default branch). Only additions: the other keys' indexes shift. Nothing in
+neozp is wrong; the nightly will stay red on this step until Confab adopts
+auth v0.6.0 or later with `authschema` v0.4.0 and commits the regenerated files.
