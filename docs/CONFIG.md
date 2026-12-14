@@ -73,6 +73,24 @@ Sessions.
 | `auth.session.idle` | Idle lifetime of a session. | duration | `24h0m0s` | `CONFAB_AUTH_SESSION_IDLE` | `--auth-session-idle` | Serve, Seed |
 | `auth.session.remembered_idle` | Idle lifetime of a remembered session. | duration | `720h0m0s` | `CONFAB_AUTH_SESSION_REMEMBERED_IDLE` | `--auth-session-remembered-idle` | Serve, Seed |
 | `auth.session.lifetime` | Longest lifetime of a session, whatever its use. | duration | `2160h0m0s` | `CONFAB_AUTH_SESSION_LIFETIME` | `--auth-session-lifetime` | Serve, Seed |
+| `auth.session.max` | Most live sessions a user may hold; 0 for no cap. | int | `0` | `CONFAB_AUTH_SESSION_MAX` | `--auth-session-max` | Serve, Seed |
+
+## `auth.confirm`
+
+Confirmations of one action.
+
+| Key | Description | Type | Default | Env | Flag | Used by |
+|-----|-------------|------|---------|-----|------|---------|
+| `auth.confirm.lifetime` | How long a confirmation may wait to be spent. | duration | `2m0s` | `CONFAB_AUTH_CONFIRM_LIFETIME` | `--auth-confirm-lifetime` | Serve, Seed |
+
+## `auth.pin`
+
+PINs.
+
+| Key | Description | Type | Default | Env | Flag | Used by |
+|-----|-------------|------|---------|-----|------|---------|
+| `auth.pin.length` | Digits in a PIN. | int | `6` | `CONFAB_AUTH_PIN_LENGTH` | `--auth-pin-length` | Serve, Seed |
+| `auth.pin.tries` | Wrong PINs in a row that lock it. | int | `5` | `CONFAB_AUTH_PIN_TRIES` | `--auth-pin-tries` | Serve, Seed |
 
 ## `auth.access`
 

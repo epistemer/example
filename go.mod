@@ -15,8 +15,9 @@ require (
 	github.com/a-h/templ v0.3.1118
 	github.com/chromedp/cdproto v0.160.12
 	github.com/chromedp/chromedp v0.24.1
-	github.com/epistemer/auth v0.5.0
-	github.com/epistemer/auth/authschema v0.3.0
+	github.com/epistemer/auth v0.8.0
+	github.com/epistemer/auth/apikey v0.1.0
+	github.com/epistemer/auth/authschema v0.4.0
 	github.com/epistemer/auth/oidc v0.3.0
 	github.com/epistemer/auth/passkey v0.4.0
 	github.com/epistemer/cfgx v0.5.0
@@ -31,8 +32,8 @@ require (
 	github.com/epistemer/messages/authmessages v0.2.0
 	github.com/epistemer/messages/messagesschema v0.3.0
 	github.com/epistemer/messages/webpush v0.2.0
-	github.com/epistemer/models v0.6.0
-	github.com/epistemer/ui v0.10.1
+	github.com/epistemer/models v0.7.0
+	github.com/epistemer/ui v0.11.0
 	github.com/epistemer/ui/palette v0.10.1
 	github.com/epistemer/ui/theme/themeschema v0.2.0
 	github.com/getkin/kin-openapi v0.153.0
@@ -59,7 +60,6 @@ require (
 	github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc // indirect
 	github.com/dprotaso/go-yit v0.0.0-20220510233725-9ba8df137936 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
-	github.com/epistemer/auth/apikey v0.1.0 // indirect
 	github.com/epistemer/handlers/cmd v0.6.0 // indirect
 	github.com/epistemer/htmz/embed v0.1.0 // indirect
 	github.com/fatih/color v1.19.0 // indirect

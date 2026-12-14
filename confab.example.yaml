@@ -105,6 +105,26 @@ auth:
     # Env CONFAB_AUTH_SESSION_LIFETIME, flag --auth-session-lifetime. Used by Serve, Seed.
     # lifetime: "2160h0m0s"
 
+    # Most live sessions a user may hold; 0 for no cap.
+    # Env CONFAB_AUTH_SESSION_MAX, flag --auth-session-max. Used by Serve, Seed.
+    # max: 0
+
+  # Confirmations of one action
+  confirm:
+    # How long a confirmation may wait to be spent.
+    # Env CONFAB_AUTH_CONFIRM_LIFETIME, flag --auth-confirm-lifetime. Used by Serve, Seed.
+    # lifetime: "2m0s"
+
+  # PINs
+  pin:
+    # Digits in a PIN.
+    # Env CONFAB_AUTH_PIN_LENGTH, flag --auth-pin-length. Used by Serve, Seed.
+    # length: 6
+
+    # Wrong PINs in a row that lock it.
+    # Env CONFAB_AUTH_PIN_TRIES, flag --auth-pin-tries. Used by Serve, Seed.
+    # tries: 5
+
   # Access tokens
   access:
     # Lifetime of an access token.
