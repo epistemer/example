@@ -1578,7 +1578,7 @@ The nightly against neozp's default branches
 committed` after `make generate` (`make check`, `make migrate`, `make test`
 and `make e2e` all passed in run 49205713123).
 
-### F90 — Confab's generated settings lag authschema v0.4.0 (observation, low; Confab, auth/authschema) — closed 2026-12-14
+### F91 — Confab's generated settings lag authschema v0.4.0 (observation, low; Confab, auth/authschema) — closed 2026-12-14
 
 Same root cause as open PR #35's F89 (`example#34`, unmerged on `main`):
 Confab's `go.mod` pinned `github.com/epistemer/auth` v0.5.0 and
@@ -1591,7 +1591,7 @@ neozp's default branches therefore changed `.env.example`, `cfgx.lock.json`,
 and `internal/settings/zz_settings_i18n.go`.
 
 Nothing in the neozp libraries is broken. Updating `go.mod` to `auth`
-v0.7.0 and `authschema` v0.4.0 (along with `models` v0.7.0 and `ui` v0.11.0)
+v0.8.0 and `authschema` v0.4.0 (along with `models` v0.7.0 and `ui` v0.11.0)
 and running `make generate` commits those exact regenerated settings files;
 reproducing the nightly in a temporary copy outside the tree against every
 neozp module's `@HEAD` produces zero generated diffs and passes `make check`.

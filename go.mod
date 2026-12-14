@@ -15,7 +15,7 @@ require (
 	github.com/a-h/templ v0.3.1118
 	github.com/chromedp/cdproto v0.160.12
 	github.com/chromedp/chromedp v0.24.1
-	github.com/epistemer/auth v0.7.0
+	github.com/epistemer/auth v0.8.0
 	github.com/epistemer/auth/apikey v0.1.0
 	github.com/epistemer/auth/authschema v0.4.0
 	github.com/epistemer/auth/oidc v0.3.0
