@@ -249,9 +249,102 @@
               "desc": "Longest lifetime of a session, whatever its use",
               "kind": "duration",
               "name": "lifetime"
+            },
+            {
+              "checks": [
+                {
+                  "args": [
+                    "0"
+                  ],
+                  "kind": "min"
+                },
+                {
+                  "args": [
+                    "100"
+                  ],
+                  "kind": "max"
+                }
+              ],
+              "default": "0",
+              "desc": "Most live sessions a user may hold; 0 for no cap",
+              "kind": "int",
+              "name": "max"
             }
           ],
           "name": "session"
+        },
+        {
+          "desc": "Confirmations of one action",
+          "keys": [
+            {
+              "checks": [
+                {
+                  "args": [
+                    "30s"
+                  ],
+                  "kind": "min"
+                },
+                {
+                  "args": [
+                    "15m0s"
+                  ],
+                  "kind": "max"
+                }
+              ],
+              "default": "2m0s",
+              "desc": "How long a confirmation may wait to be spent",
+              "kind": "duration",
+              "name": "lifetime"
+            }
+          ],
+          "name": "confirm"
+        },
+        {
+          "desc": "PINs",
+          "goName": "PIN",
+          "keys": [
+            {
+              "checks": [
+                {
+                  "args": [
+                    "4"
+                  ],
+                  "kind": "min"
+                },
+                {
+                  "args": [
+                    "12"
+                  ],
+                  "kind": "max"
+                }
+              ],
+              "default": "6",
+              "desc": "Digits in a PIN",
+              "kind": "int",
+              "name": "length"
+            },
+            {
+              "checks": [
+                {
+                  "args": [
+                    "3"
+                  ],
+                  "kind": "min"
+                },
+                {
+                  "args": [
+                    "10"
+                  ],
+                  "kind": "max"
+                }
+              ],
+              "default": "5",
+              "desc": "Wrong PINs in a row that lock it",
+              "kind": "int",
+              "name": "tries"
+            }
+          ],
+          "name": "pin"
         },
         {
           "desc": "Access tokens",

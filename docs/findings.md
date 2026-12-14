@@ -1569,3 +1569,29 @@ a cold runner needs it (a sign-in took 20 s). If it fails again with that
 message, it was the browser; if it fails with the page text `doWithin` prints,
 that text is the next clue. Status: observation, instrumented; closed only if it
 doesn't recur in the next dozen CI runs.
+
+## The nightly of 2026-12-12 to 2026-12-14 (example#36)
+
+The nightly against neozp's default branches
+(https://github.com/epistemer/example/actions/runs/48925066465,
+49061629845 and 49205713123) failed one step: `Check the generated files are
+committed` after `make generate` (`make check`, `make migrate`, `make test`
+and `make e2e` all passed in run 49205713123).
+
+### F90 — Confab's generated settings lag authschema v0.4.0 (observation, low; Confab, auth/authschema) — closed 2026-12-14
+
+Same root cause as open PR #35's F89 (`example#34`, unmerged on `main`):
+Confab's `go.mod` pinned `github.com/epistemer/auth` v0.5.0 and
+`github.com/epistemer/auth/authschema` v0.3.0, while `authschema` v0.4.0
+(and `main`) adds four keys (`auth.session.max`, `auth.confirm.lifetime`,
+`auth.pin.length` and `auth.pin.tries`). Running `make generate` against
+neozp's default branches therefore changed `.env.example`, `cfgx.lock.json`,
+`confab.example.yaml`, `confab.schema.json`, `docs/CONFIG.md`,
+`internal/settings/zz_settings.go`, `internal/settings/zz_settings.labels.json`
+and `internal/settings/zz_settings_i18n.go`.
+
+Nothing in the neozp libraries is broken. Updating `go.mod` to `auth`
+v0.7.0 and `authschema` v0.4.0 (along with `models` v0.7.0 and `ui` v0.11.0)
+and running `make generate` commits those exact regenerated settings files;
+reproducing the nightly in a temporary copy outside the tree against every
+neozp module's `@HEAD` produces zero generated diffs and passes `make check`.
