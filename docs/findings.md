@@ -1578,7 +1578,7 @@ The nightly against neozp's default branches
 committed` after `make generate` (`make check`, `make migrate`, `make test`
 and `make e2e` all passed in run 49205713123).
 
-### F91 — Confab's generated settings lag authschema v0.4.0 (observation, low; Confab, auth/authschema) — closed 2026-12-14
+### F91 — Confab's generated settings lag authschema v0.4.0 (observation, low; Confab, auth/authschema) — fixed on claude/neozp-releases; closes when a nightly passes
 
 Same root cause as open PR #35's F89 (`example#34`, unmerged on `main`):
 Confab's `go.mod` pinned `github.com/epistemer/auth` v0.5.0 and
