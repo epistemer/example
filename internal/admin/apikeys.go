@@ -132,6 +132,7 @@ func (h *H) ApiKeysCreate(w http.ResponseWriter, r *http.Request) error {
 	}
 	sess, _ := auth.From(ctx)
 	// A key never holds more than its creator does.
+	perms := make([]*access.Perm, 0, len(f.Scopes.Value()))
 	for _, s := range f.Scopes.Value() {
 		p := permByKey(s)
 		if p == nil {
@@ -142,8 +143,9 @@ func (h *H) ApiKeysCreate(w http.ResponseWriter, r *http.Request) error {
 			f.Scopes.Fail(ErrKeyNotYours)
 			return h.keysPage(w, r, http.StatusUnprocessableEntity, f, "")
 		}
+		perms = append(perms, p)
 	}
-	_, token, err := h.Keys.Create(ctx, sess.User, f.Name.Value(), f.Scopes.Value())
+	_, token, err := h.Keys.CreateFor(ctx, sess.User, f.Name.Value(), perms)
 	if err != nil {
 		return err
 	}
@@ -167,10 +169,14 @@ func (h *H) ApiKeysRevoke(w http.ResponseWriter, r *http.Request, id string) err
 }
 
 func permByKey(key string) *access.Perm {
-	for _, p := range access.Permissions() {
-		if p.Key() == key {
-			return p
-		}
+	return access.Lookup(key)
+}
+
+// permKeys are the permissions' keys, for display.
+func permKeys(perms []*access.Perm) []string {
+	keys := make([]string, len(perms))
+	for i, p := range perms {
+		keys[i] = p.Key()
 	}
-	return nil
+	return keys
 }
