@@ -157,7 +157,7 @@ templ keysPageBody(f *KeyForm, key string, keys []apikey.Key) {
 						<td>{ k.Name }</td>
 						<td><code>{ k.ID }</code></td>
 						<td>{ string(k.Owner) }</td>
-						<td>{ strings.Join(k.Scopes, ", ") }</td>
+						<td>{ strings.Join(permKeys(k.Perms()), ", ") }</td>
 						<td>
 							if k.Revoked.IsZero() {
 								@enumBadge(option.Static("active", "active"))

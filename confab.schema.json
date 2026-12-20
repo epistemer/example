@@ -99,6 +99,29 @@
           },
           "type": "object"
         },
+        "confirm": {
+          "additionalProperties": false,
+          "description": "Confirmations of one action",
+          "properties": {
+            "lifetime": {
+              "anyOf": [
+                {
+                  "pattern": "^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$",
+                  "type": "string"
+                },
+                {
+                  "const": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "2m0s",
+              "description": "How long a confirmation may wait to be spent"
+            }
+          },
+          "type": "object"
+        },
         "cookie": {
           "additionalProperties": false,
           "description": "Cookies",
@@ -394,6 +417,33 @@
           },
           "type": "object"
         },
+        "pin": {
+          "additionalProperties": false,
+          "description": "PINs",
+          "properties": {
+            "length": {
+              "default": 6,
+              "description": "Digits in a PIN",
+              "maximum": 12,
+              "minimum": 4,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "tries": {
+              "default": 5,
+              "description": "Wrong PINs in a row that lock it",
+              "maximum": 10,
+              "minimum": 3,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
         "refresh": {
           "additionalProperties": false,
           "description": "Refresh tokens",
@@ -466,6 +516,16 @@
               ],
               "default": "2160h0m0s",
               "description": "Longest lifetime of a session, whatever its use"
+            },
+            "max": {
+              "default": 0,
+              "description": "Most live sessions a user may hold; 0 for no cap",
+              "maximum": 100,
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "remembered_idle": {
               "anyOf": [

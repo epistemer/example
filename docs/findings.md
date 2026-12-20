@@ -1569,3 +1569,27 @@ a cold runner needs it (a sign-in took 20 s). If it fails again with that
 message, it was the browser; if it fails with the page text `doWithin` prints,
 that text is the next clue. Status: observation, instrumented; closed only if it
 doesn't recur in the next dozen CI runs.
+
+## The nightly of 2026-12-12 to 2026-12-20 (example#36)
+
+The nightly against neozp's default branches (runs 48925066465 through
+50575098758) failed one step: `Check the generated files are committed`
+after `make generate` (`make check`, `make migrate`, `make test` and
+`make e2e` all passed).
+
+### F91 — Confab's generated settings lag authschema v0.4.0 (observation, low; Confab, auth/authschema) — fixed; closes when a nightly passes
+
+Confab's `go.mod` pinned `github.com/epistemer/auth` v0.5.0 and
+`github.com/epistemer/auth/authschema` v0.3.0, while `authschema` v0.4.0
+(and `main`) adds four keys (`auth.session.max`, `auth.confirm.lifetime`,
+`auth.pin.length` and `auth.pin.tries`). Running `make generate` against
+neozp's default branches therefore changed `.env.example`, `cfgx.lock.json`,
+`confab.example.yaml`, `confab.schema.json`, `docs/CONFIG.md`,
+`internal/settings/zz_settings.go`, `internal/settings/zz_settings.labels.json`
+and `internal/settings/zz_settings_i18n.go`.
+
+Nothing in the neozp libraries is broken. Updating `go.mod` to the newest
+release tags (`auth` v0.10.0, `auth/apikey` v0.2.0, `authschema` v0.4.0,
+`models` v0.7.0 and `ui` v0.11.0) and running `make generate` commits those
+exact regenerated settings files. The deprecated `apikey.Store.Create` and
+raw scope strings are replaced with `CreateFor` and `Perms` (A46).
