@@ -1,13 +1,11 @@
 # neozp after Confab's first iteration: where it stands, and what next
 
 2026-11-23. A review of the eight neozp packages, of Confab as the first app
-built on all of them, and of zp as the record of what the framework must do.
-It ends with next steps and the questions they need answered.
+built on all of them, and of what an app needs from the framework. It ends
+with next steps and the questions they need answered.
 
-zp is described here by what it does, never by its business, in the way
-ui's [inventory](https://github.com/epistemer/ui/blob/main/docs/ui-inventory.md)
-does it. Nothing here plans moving zp onto neozp, which is out of neozp's
-scope (decided 2026-11-16).
+Moving an existing app onto neozp is out of neozp's scope (decided
+2026-11-16).
 
 ## 1. Summary
 
@@ -38,7 +36,7 @@ scope (decided 2026-11-16).
      - values that cross package boundaries (enums, nulls);
      - a generation pipeline that loops back on itself.
    - About 460 lines of Confab are workarounds every app would copy.
-5. **zp needs things no package plans:** jobs, file storage, message
+5. **Apps need things no package plans:** jobs, file storage, message
    delivery and HTTP plumbing. Some are listed in a backlog but never
    scheduled. Some are explicitly disowned ("another library's job") with
    no other library named. The rest are mentioned nowhere.
@@ -48,8 +46,7 @@ scope (decided 2026-11-16).
    3. Make integration continuous through Confab's CI.
    4. Then widen Confab in three iterations, not one: consolidation, then
       people, then background work.
-   5. New packages come from what Confab hand-rolled, with zp as the
-      corroboration.
+   5. New packages come from what Confab hand-rolled.
 
 ## 2. What this is based on
 
@@ -58,9 +55,6 @@ scope (decided 2026-11-16).
   items.
 - Confab ([README](../README.md)), with the 32 findings in
   [findings.md](findings.md).
-- zp's code, read as a record of needs: its framework-level folders,
-  `go.mod`, templates and Makefile. Its wish lists (`ARCHITECTURE.md`,
-  `roadmap.md`) are used only where the code confirms them.
 
 ## 3. neozp so far
 
@@ -93,8 +87,8 @@ either "as apps ask" or gated on a decision.
   - ui depends on neither handlers nor auth. It takes `interface{ URL()
     string }` and a gate instead.
 
-  The rule "a package that needs something a UI gave it in zp declares it
-  as an interface it owns" made this possible.
+  The rule that a package declares what it needs from a UI as an interface
+  it owns made this possible.
 - **Labels as data work across producers.** Four generators write
   `labels/v1` files: models, handlers (two of them) and cfgx. One
   translations page in Confab edits all of them, along with forms' texts
@@ -148,10 +142,10 @@ so models' and errors' CI never tests the version apps actually run.
     [roadmap](https://github.com/epistemer/errors/blob/main/docs/roadmap.md?plain=1#L20-L21)
     and auth's
     [roadmap](https://github.com/epistemer/auth/blob/main/docs/roadmap.md?plain=1#L20-L21)
-    still say "`v1.0.0` waits until zp's business code runs on it".
+    still say that `v1.0.0` waits until an existing app runs on it.
     genx's [roadmap](https://github.com/epistemer/genx/blob/main/docs/roadmap.md?plain=1#L309-L310)
-    says the same of models ("zp's move"). The 2026-11-16 rule says no
-    release waits for that.
+    says the same of models. The 2026-11-16 rule says no release waits for
+    that.
   - cfgx waits until "a real application has proven the API", and genx
     until "the sqlc generators run in a real app". Confab is now that app.
   - ui is "gated on neozp alone": its visual packages built without a
@@ -222,9 +216,8 @@ stored file to a committed transaction.
    - `<html dir>` goes stale after a boosted page (F24).
    - Non-POST actions need script (F18).
 
-   zp kept all of this in its own middleware and event code. In neozp it
-   falls between handlers (which wraps handlers) and ui (which says what a
-   response looks like).
+   In neozp all of this falls between handlers (which wraps handlers) and
+   ui (which says what a response looks like).
 2. **Values that cross boundaries.** An enum goes SQL, then sqlc, models,
    forms, handlers, cfgx and OpenAPI, and each step converts it its own way:
    - path parameters accept any string (F28);
@@ -249,8 +242,8 @@ stored file to a committed transaction.
     recovery and the `Recorder`. auth's events go nowhere in Confab.
   - CSRF is covered: `Load(Cookie())` applies `http.CrossOriginProtection`
     to every `/admin/` request.
-- **Detail pages.** zp has 16, some with an embedded table. Confab has
-  only a public event page.
+- **Detail pages,** some with an embedded table. Confab has only a public
+  event page.
 - **A second population of users** with their own sign-in and their own
   records (in Confab, speakers).
 - **Background work:** schedules, emails, retries.
@@ -281,36 +274,33 @@ epistemer's (every package's ownership.md, "What comes back to you").
 - i18n: F29.
 - genx: F32.
 
-## 5. zp as the record of needs
+## 5. What an app needs from the framework
 
 ### 5.1 What neozp already covers
 
-| zp area | neozp |
+| Need | neozp |
 |---|---|
-| settings in bbolt, config | cfgx and its store |
-| translations in bbolt, locale middleware | i18n |
-| errors and their generator | errors |
-| enum, view and meta generators (sqlc plugins) | models |
-| the routes generator and router | handlers |
+| settings and config | cfgx and its store |
+| translations, locale middleware | i18n |
+| errors | errors |
+| Go types, labels and listings over sqlc | models |
+| routes | handlers |
 | sessions, invitations, password resets, one-time codes, groups, permissions | auth, auth/access |
-| templ components, layout, icons, theme middleware | ui |
+| components, layout, icons, theme | ui |
 | validators: email, phone, post codes, country and currency codes | ui/forms/rule |
 | body limit | handlers (`//h:body`, `x-max-body`) |
-| the generator entry point | genx |
+| one entry point for the generators | genx |
 
 ### 5.2 What no package covers
 
-Each item below is confirmed in zp's code, except where it is only in a
-neozp backlog (the shared store, the command palette). *Italics* mark what
-Confab hand-rolled.
+*Italics* mark what Confab hand-rolled.
 
 **Listed in a backlog, not scheduled:**
 
-- **API keys for machine clients.** zp has key middleware and a command to
-  issue keys. Listed in auth §9 and handlers' backlog item 3, each waiting
-  on the other.
-- **Resource-scoped permissions.** zp has a second population of users,
-  with their own API and their own records. Listed in auth §9.
+- **API keys for machine clients.** Listed in auth §9 and handlers' backlog
+  item 3, each waiting on the other.
+- **Resource-scoped permissions,** for a second population of users who
+  reach only their own records. Listed in auth §9.
 - **A store shared between replicas.** In cfgx's backlog and i18n's Later
   list.
 - **A command palette for global search.** In ui's inventory coverage list;
@@ -318,50 +308,36 @@ Confab hand-rolled.
 
 **Explicitly disowned, with nobody named:**
 
-- **Message delivery.** zp sends SMTP email from six templ templates, SMS
-  through providers, and push notifications. auth §9 leaves "delivering
-  messages" out, and *Confab's outbox* is a stand-in.
-- **File storage.** zp stores on local disk or S3, from a path, bytes, an
-  upload or a URL. ui ADR 0012 stores nothing, and *Confab's `files.go`*
+- **Message delivery.** auth §9 leaves "delivering messages" out, and
+  *Confab's outbox* is a stand-in.
+- **File storage.** ui ADR 0012 stores nothing, and *Confab's `files.go`*
   plus its cleanup in every save fills the gap.
-- **General HTTP rate limiting.** zp keeps its limiter in bbolt. auth's
-  brief §6.8 calls it "another library's job".
+- **General HTTP rate limiting.** auth's brief §6.8 calls it "another
+  library's job".
 
 **Mentioned nowhere:**
 
-- **Jobs.** zp's scheduler is about 3,000 lines:
-  - cron and ISO 8601 schedules;
-  - executions stored in the database;
-  - overlap strategies;
-  - recovery of missed runs;
-  - a reaper for stale tasks;
-  - worker pools;
-  - idempotency keys for side effects that must not run twice.
+- **Jobs:** schedules, retries, runs that survive a restart, and side
+  effects that must not happen twice. neozp mentions a scheduler only as a
+  group in cfgx's example config. *Confab runs `auth.Sweep` in a bare
+  goroutine.*
+- **HTTP plumbing:** request ids, access logs, compression, security
+  headers, health checks and static caching. *Confab has none of these.*
+- **Migrations.** *Confab executes `schema.sql`.*
+- **An audit trail people can read.** auth emits `Event`s to a `Recorder`,
+  but nothing stores or shows them.
+- **Remembered table state per user.** ui's tables keep their state in the
+  URL only.
 
-  neozp mentions a scheduler only as a group in cfgx's example config.
-  *Confab runs `auth.Sweep` in a bare goroutine.*
-- **HTTP plumbing.** zp has middleware for request ids, access logs,
-  compression, security headers, health checks and static caching.
-  *Confab has none of these.*
-- **Migrations.** zp uses golang-migrate; *Confab executes `schema.sql`.*
-- **An audit trail people can read.** zp records session activity, and
-  auth emits `Event`s to a `Recorder`, but nothing stores or shows them.
-- **Remembered table state per user.** zp keeps it in cookies; ui's tables
-  keep their state in the URL only.
-
-**Not counted, because the code doesn't confirm them:** exports to Excel
-or CSV, charts, and PDF documents. zp has five templ PDF templates, but no
-code outside their generated files calls them. zp's server-sent events
-stream only table rows, which ui ADR 0010 already settled.
+**Not counted, because no app has asked for them yet:** exports to Excel
+or CSV, charts, and PDF documents.
 
 ### 5.3 One stance to state once
 
 auth, i18n and cfgx's store all keep their state in bbolt, so a neozp app
-is a single process. zp also keeps its settings, translations and a rate
-limiter in bbolt, which points to one process as well, so nothing is in
-conflict today. But the stance is recorded three times, as cfgx
-interface §7.3, cfgx's backlog and i18n's Later list. It should be one
-neozp-wide decision.
+is a single process. The stance is recorded three times, as cfgx interface
+§7.3, cfgx's backlog and i18n's Later list. It should be one neozp-wide
+decision.
 
 ## 6. Next steps
 
@@ -433,8 +409,8 @@ mark says which, so that accepting the default is a deliberate choice.
   `epistemer/neozp` repository.)
 - **Q2. The v1 gate.** *Default:* a package's v1.0.0 waits until Confab uses
   its whole surface, with no open bug or contradiction finding against it.
-  One criterion for all eight. It replaces the zp lines in errors, auth and
-  genx, makes cfgx's and genx's "a real app" concrete, and joins ui's
+  One criterion for all eight. It replaces the older lines in errors, auth
+  and genx, makes cfgx's and genx's "a real app" concrete, and joins ui's
   "without a breaking amendment".
 - **Q3. Single instance.** *Default:* neozp is single-process until v1. That
   is stated once, and the shared-store items in cfgx and i18n stay parked.
@@ -445,9 +421,8 @@ mark says which, so that accepting the default is a deliberate choice.
     redirect, and htmx served by `theme`.
 - **Q5. Which new package first.** *Default:* message delivery (Confab can't
   sign anyone in for real without it), then files (Confab already
-  hand-rolls it), then jobs (zp's largest need). Jobs gets its brief after
-  iteration 4 has produced a real job. Each brief starts from Confab's
-  code, with zp as corroboration.
+  hand-rolls it), then jobs. Jobs gets its brief after iteration 4 has
+  produced a real job. Each brief starts from Confab's code.
 - **Q6. HTTP plumbing.** *Default:* no package yet. Confab documents a
   standard-library recipe in iteration 2, and a package follows only if
   the recipe gets copied.
@@ -525,12 +500,11 @@ mark says which, so that accepting the default is a deliberate choice.
 ### 6.5 Open, not yet a question
 
 - **A resource declaration.** Confab writes the same save lifecycle three
-  times, and zp has 13 index, 20 create, 21 edit and 16 detail pages. One
-  declaration per resource could generate those pages,
-  but it is too early to design one. Iteration 2 extracts helpers inside
-  Confab first, and only what keeps repeating becomes a proposal.
-- **Exports, charts and PDFs** wait for a real need. Neither zp's code nor
-  Confab has one yet.
+  times, and a larger app has index, create, edit and detail pages for many
+  records. One declaration per resource could generate those pages, but it
+  is too early to design one. Iteration 2 extracts helpers inside Confab
+  first, and only what keeps repeating becomes a proposal.
+- **Exports, charts and PDFs** wait for a real need. Confab has none yet.
 
 ## 7. Risks to watch
 

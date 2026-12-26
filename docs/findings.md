@@ -33,8 +33,8 @@ With tables named `cf_event`, `cf_talk_view` and `table_prefix: cf_`,
 models' labels read `L10nEvent_Name`, but sqlc's types are `CfEvent`,
 `CfTalkView`, so the generated listing is `ListCfTalkView` and the column
 set `CfTalkViewColumns`. sqlc's only way out is a `rename` per relation,
-which models' views refuse to follow (skill, "Limits"). An app on zp's
-`zp_` convention therefore reads `models.ZpTalkView` everywhere while its
+which models' views refuse to follow (skill, "Limits"). An app that
+prefixes its tables therefore reads `models.CfTalkView` everywhere while its
 labels and keys don't carry the prefix: two names for one thing.
 
 *Workaround:* this app drops the prefix (`staff` instead of `user`, which
@@ -448,7 +448,7 @@ gone (neozp roadmap I1).
 | F2 | closed | models documents `table_prefix`'s trade-off |
 | F3 | closed | cfgx v0.3.0 takes an enum's labels from its Go type (A16); the dead `settings.cfp.default_level.*` keys are gone |
 | F4 | closed, low | handlers v0.4.0's error names the missing builder; the order is handler, `handlers gen`, then the link. `scripts/stub` deleted |
-| F5 | closed | models v0.5.0 reads `*T` and overridden types; sqlc's config now uses pointers and overrides, as zp's does. `internal/pg` deleted |
+| F5 | closed | models v0.5.0 reads `*T` and overridden types; sqlc's config now uses pointers and overrides. `internal/pg` deleted |
 | F6 | closed | ui v0.7.0 serves htmz from `theme.Head` and the combobox waits for it; Confab deleted its vendored htmx and its `htmx-config` meta (ui v0.8.0, 2026-11-29) |
 | F7 | closed | `NavItem` asks the actions gate (ui A9); `navItem` only marks the current page |
 | F8 | closed | `option.Static`; `dataLabel` deleted |
