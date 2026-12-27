@@ -75,7 +75,8 @@ database). CI runs the same targets.
 ## How CI runs
 
 Two workflows in `.github/workflows` call the Makefile's targets, so a red
-step reproduces locally with the same `make` command.
+step reproduces locally with the same `make` command. A third builds Confab on
+three systems.
 
 **CI** (`ci.yml`) runs on every push to `main` and every pull request,
 against the neozp versions `go.mod` requires (the tags):
@@ -92,7 +93,12 @@ against the neozp versions `go.mod` requires (the tags):
    `dev.env`'s, and drives Chrome through chromedp. ubuntu-latest has Chrome;
    locally it needs `make db` and a Chrome or Chromium.
 
-**Nightly** (`nightly.yml`) runs the same job at 03:17 UTC, and on demand
+**Build** (`build.yml`) runs `go build`, `go vet` and `go test -race` on Linux,
+macOS and Windows, on every push to `main` and every pull request. `main`
+requires its three checks. The tests that need PostgreSQL or a browser skip
+themselves there.
+
+**Nightly** (`nightly.yml`) runs CI's job at 03:17 UTC, and on demand
 with `gh workflow run nightly.yml`. First it moves every `github.com/epistemer`
 module in Confab's build list to `@HEAD`, its repository's default branch:
 `main`, and `master` for htmz. The run's summary lists the version it built
