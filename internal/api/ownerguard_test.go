@@ -7,9 +7,12 @@ import (
 	"testing"
 
 	"github.com/epistemer/auth"
+	"github.com/epistemer/auth/access"
 	"github.com/epistemer/auth/apikey/apikeytest"
 	"github.com/epistemer/errors"
 	"github.com/epistemer/handlers"
+
+	"github.com/epistemer/example/internal/api/apiroutes"
 )
 
 type innerGuard struct{ checks int }
@@ -38,15 +41,16 @@ func (u users) Get(_ context.Context, id auth.UserID) (auth.User, error) {
 func TestOwnerGuardStopsADisabledOwnersKey(t *testing.T) {
 	keys, _ := apikeytest.New(t)
 	ctx := t.Context()
-	_, live, err := keys.Create(ctx, "u-live", "live", []string{"api.talks.read"})
+	read := []*access.Perm{apiroutes.PermApiTalksRead}
+	_, live, err := keys.CreateFor(ctx, "u-live", "live", read)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, off, err := keys.Create(ctx, "u-off", "off", []string{"api.talks.read"})
+	_, off, err := keys.CreateFor(ctx, "u-off", "off", read)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, gone, err := keys.Create(ctx, "u-gone", "gone", []string{"api.talks.read"})
+	_, gone, err := keys.CreateFor(ctx, "u-gone", "gone", read)
 	if err != nil {
 		t.Fatal(err)
 	}
