@@ -1,0 +1,53 @@
+# Looks for the names of private apps (neozp's rule 8) in the files, the branch,
+# the new commits and the pull request's text, with neozp's tools/agents/names.
+# The list isn't public: it is a secret, which a fork's pull request doesn't
+# get, and the check then says that nobody looked. A log never shows a name.
+name: Names
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  names:
+    name: Private names
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+          cache: false
+
+      - name: Build neozp's command
+        env:
+          NEOZP: 7e43a40d602f8c96bd15c95b82b48c53f65ffe6f
+        run: |
+          git init -q "$RUNNER_TEMP/neozp"
+          git -C "$RUNNER_TEMP/neozp" fetch -q --depth 1 -- https://github.com/epistemer/neozp "$NEOZP"
+          git -C "$RUNNER_TEMP/neozp" checkout -q --detach "$NEOZP"
+          cd "$RUNNER_TEMP/neozp/tools/agents/names"
+          go build -o "$RUNNER_TEMP/names" .
+
+      - name: Look
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          NEOZP_PRIVATE_NAMES: ${{ secrets.NEOZP_PRIVATE_NAMES }}
+        run: '"$RUNNER_TEMP/names" ${BASE_REF:+-base "origin/$BASE_REF"} .'

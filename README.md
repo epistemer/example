@@ -98,6 +98,9 @@ macOS and Windows, on every push to `main` and every pull request. `main`
 requires its three checks. The tests that need PostgreSQL or a browser skip
 themselves there.
 
+**Names** (`names.yml`) looks for the names of private apps in the files and in a
+pull request's commits and text, from a list that is a secret here.
+
 **Nightly** (`nightly.yml`) runs CI's job at 03:17 UTC, and on demand
 with `gh workflow run nightly.yml`. First it moves every `github.com/epistemer`
 module in Confab's build list to `@HEAD`, its repository's default branch:
