@@ -21,13 +21,23 @@ func TestActivity(t *testing.T) {
 	ctx := browser(t)
 	signIn(t, ctx, a)
 
-	if err := chromedp.Do(ctx, chromedp.Navigate(a.URL+"/admin/activity"), chromedp.WaitVisible(`[id^=activity-row-]`)); err != nil {
-		t.Fatal(err)
-	}
 	// Messages' record lands when the loop finishes the delivery, a moment
-	// after the sign-in code was sent.
-	waitFor(t, ctx, `document.body.innerText.includes('auth.sign_in_code.sent')`)
-	got := text(t, ctx)
+	// after the sign-in code was sent; reload until the row appears.
+	deadline := time.Now().Add(20 * time.Second)
+	var got string
+	for {
+		if err := chromedp.Do(ctx, chromedp.Navigate(a.URL+"/admin/activity"), chromedp.WaitVisible(`[id^=activity-row-]`)); err != nil {
+			t.Fatal(err)
+		}
+		got = text(t, ctx)
+		if strings.Contains(got, "auth.sign_in_code.sent") {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the activity page lacks %q after 20s:\n%s", "auth.sign_in_code.sent", got)
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
 	for _, want := range []string{"session.created", "code.sent", "proof.accepted", "auth.sign_in_code.sent"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the activity page lacks %q:\n%s", want, got)

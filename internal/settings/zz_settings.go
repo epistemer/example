@@ -45,6 +45,10 @@ type values struct {
 	AuthSessionIdle                time.Duration
 	AuthSessionRememberedIdle      time.Duration
 	AuthSessionLifetime            time.Duration
+	AuthSessionMax                 int
+	AuthConfirmLifetime            time.Duration
+	AuthPINLength                  int
+	AuthPINTries                   int
 	AuthAccessLifetime             time.Duration
 	AuthRefreshGrace               time.Duration
 	AuthFlowLifetime               time.Duration
@@ -375,6 +379,82 @@ var keys = [...]engine.Key[values]{
 			return nil
 		},
 		Default: func(v *values) { v.AuthSessionLifetime = 2160 * time.Hour },
+	},
+	{
+		Path: "auth.session.max", Env: "CONFAB_AUTH_SESSION_MAX", Flag: "auth-session-max",
+		Type: "int", Desc: "Most live sessions a user may hold; 0 for no cap", DefaultText: "0",
+		Set:    func(v *values, raw string) error { return engine.ParseInt(raw, &v.AuthSessionMax) },
+		IsSet:  func(v *values) bool { return v.AuthSessionMax != 0 },
+		Show:   func(v *values) any { return v.AuthSessionMax },
+		Kind:   "int",
+		Schema: `{"default":0,"description":"Most live sessions a user may hold; 0 for no cap","maximum":100,"minimum":0,"type":"integer"}`,
+		Check: func(v *values) error {
+			if err := engine.AtLeast(v.AuthSessionMax, 0, "0"); err != nil {
+				return err
+			}
+			if err := engine.AtMost(v.AuthSessionMax, 100, "100"); err != nil {
+				return err
+			}
+			return nil
+		},
+		Default: func(v *values) { v.AuthSessionMax = 0 },
+	},
+	{
+		Path: "auth.confirm.lifetime", Env: "CONFAB_AUTH_CONFIRM_LIFETIME", Flag: "auth-confirm-lifetime",
+		Type: "duration", Desc: "How long a confirmation may wait to be spent", DefaultText: "2m0s",
+		Set:    func(v *values, raw string) error { return engine.ParseDuration(raw, &v.AuthConfirmLifetime) },
+		IsSet:  func(v *values) bool { return v.AuthConfirmLifetime != 0 },
+		Show:   func(v *values) any { return v.AuthConfirmLifetime.String() },
+		Kind:   "duration",
+		Schema: `{"anyOf":[{"pattern":"^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$","type":"string"},{"const":0}],"default":"2m0s","description":"How long a confirmation may wait to be spent"}`,
+		Check: func(v *values) error {
+			if err := engine.AtLeast(v.AuthConfirmLifetime, 30*time.Second, "30s"); err != nil {
+				return err
+			}
+			if err := engine.AtMost(v.AuthConfirmLifetime, 15*time.Minute, "15m0s"); err != nil {
+				return err
+			}
+			return nil
+		},
+		Default: func(v *values) { v.AuthConfirmLifetime = 2 * time.Minute },
+	},
+	{
+		Path: "auth.pin.length", Env: "CONFAB_AUTH_PIN_LENGTH", Flag: "auth-pin-length",
+		Type: "int", Desc: "Digits in a PIN", DefaultText: "6",
+		Set:    func(v *values, raw string) error { return engine.ParseInt(raw, &v.AuthPINLength) },
+		IsSet:  func(v *values) bool { return v.AuthPINLength != 0 },
+		Show:   func(v *values) any { return v.AuthPINLength },
+		Kind:   "int",
+		Schema: `{"default":6,"description":"Digits in a PIN","maximum":12,"minimum":4,"type":"integer"}`,
+		Check: func(v *values) error {
+			if err := engine.AtLeast(v.AuthPINLength, 4, "4"); err != nil {
+				return err
+			}
+			if err := engine.AtMost(v.AuthPINLength, 12, "12"); err != nil {
+				return err
+			}
+			return nil
+		},
+		Default: func(v *values) { v.AuthPINLength = 6 },
+	},
+	{
+		Path: "auth.pin.tries", Env: "CONFAB_AUTH_PIN_TRIES", Flag: "auth-pin-tries",
+		Type: "int", Desc: "Wrong PINs in a row that lock it", DefaultText: "5",
+		Set:    func(v *values, raw string) error { return engine.ParseInt(raw, &v.AuthPINTries) },
+		IsSet:  func(v *values) bool { return v.AuthPINTries != 0 },
+		Show:   func(v *values) any { return v.AuthPINTries },
+		Kind:   "int",
+		Schema: `{"default":5,"description":"Wrong PINs in a row that lock it","maximum":10,"minimum":3,"type":"integer"}`,
+		Check: func(v *values) error {
+			if err := engine.AtLeast(v.AuthPINTries, 3, "3"); err != nil {
+				return err
+			}
+			if err := engine.AtMost(v.AuthPINTries, 10, "10"); err != nil {
+				return err
+			}
+			return nil
+		},
+		Default: func(v *values) { v.AuthPINTries = 5 },
 	},
 	{
 		Path: "auth.access.lifetime", Env: "CONFAB_AUTH_ACCESS_LIFETIME", Flag: "auth-access-lifetime",
@@ -1441,6 +1521,26 @@ auth:
     # Env CONFAB_AUTH_SESSION_LIFETIME, flag --auth-session-lifetime. Used by Serve, Seed.
     # lifetime: "2160h0m0s"
 
+    # Most live sessions a user may hold; 0 for no cap.
+    # Env CONFAB_AUTH_SESSION_MAX, flag --auth-session-max. Used by Serve, Seed.
+    # max: 0
+
+  # Confirmations of one action
+  confirm:
+    # How long a confirmation may wait to be spent.
+    # Env CONFAB_AUTH_CONFIRM_LIFETIME, flag --auth-confirm-lifetime. Used by Serve, Seed.
+    # lifetime: "2m0s"
+
+  # PINs
+  pin:
+    # Digits in a PIN.
+    # Env CONFAB_AUTH_PIN_LENGTH, flag --auth-pin-length. Used by Serve, Seed.
+    # length: 6
+
+    # Wrong PINs in a row that lock it.
+    # Env CONFAB_AUTH_PIN_TRIES, flag --auth-pin-tries. Used by Serve, Seed.
+    # tries: 5
+
   # Access tokens
   access:
     # Lifetime of an access token.
@@ -1870,6 +1970,29 @@ demo:
           },
           "type": "object"
         },
+        "confirm": {
+          "additionalProperties": false,
+          "description": "Confirmations of one action",
+          "properties": {
+            "lifetime": {
+              "anyOf": [
+                {
+                  "pattern": "^([-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|ms|s|m|h))+$|^0$",
+                  "type": "string"
+                },
+                {
+                  "const": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "2m0s",
+              "description": "How long a confirmation may wait to be spent"
+            }
+          },
+          "type": "object"
+        },
         "cookie": {
           "additionalProperties": false,
           "description": "Cookies",
@@ -2165,6 +2288,33 @@ demo:
           },
           "type": "object"
         },
+        "pin": {
+          "additionalProperties": false,
+          "description": "PINs",
+          "properties": {
+            "length": {
+              "default": 6,
+              "description": "Digits in a PIN",
+              "maximum": 12,
+              "minimum": 4,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "tries": {
+              "default": 5,
+              "description": "Wrong PINs in a row that lock it",
+              "maximum": 10,
+              "minimum": 3,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
         "refresh": {
           "additionalProperties": false,
           "description": "Refresh tokens",
@@ -2237,6 +2387,16 @@ demo:
               ],
               "default": "2160h0m0s",
               "description": "Longest lifetime of a session, whatever its use"
+            },
+            "max": {
+              "default": 0,
+              "description": "Most live sessions a user may hold; 0 for no cap",
+              "maximum": 100,
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "remembered_idle": {
               "anyOf": [
@@ -3065,6 +3225,8 @@ type Auth interface {
 	AuthSecretPrevious() cfgx.Secret
 	AuthTrustedOrigins() []string
 	AuthSession
+	AuthConfirm
+	AuthPIN
 	AuthAccess
 	AuthRefresh
 	AuthFlow
@@ -3083,6 +3245,8 @@ type Auth interface {
 type authGroup struct {
 	r *root
 	*authSessionGroup
+	*authConfirmGroup
+	*authPINGroup
 	*authAccessGroup
 	*authRefreshGroup
 	*authFlowGroup
@@ -3115,6 +3279,7 @@ type AuthSession interface {
 	AuthSessionIdle() time.Duration
 	AuthSessionRememberedIdle() time.Duration
 	AuthSessionLifetime() time.Duration
+	AuthSessionMax() int
 }
 
 type authSessionGroup struct{ r *root }
@@ -3131,6 +3296,35 @@ func (g *authSessionGroup) AuthSessionRememberedIdle() time.Duration {
 func (g *authSessionGroup) AuthSessionLifetime() time.Duration {
 	return g.r.cur.Load().AuthSessionLifetime
 }
+
+// AuthSessionMax returns auth.session.max: Most live sessions a user may hold; 0 for no cap
+func (g *authSessionGroup) AuthSessionMax() int { return g.r.cur.Load().AuthSessionMax }
+
+// AuthConfirm is the auth.confirm group: Confirmations of one action
+type AuthConfirm interface {
+	AuthConfirmLifetime() time.Duration
+}
+
+type authConfirmGroup struct{ r *root }
+
+// AuthConfirmLifetime returns auth.confirm.lifetime: How long a confirmation may wait to be spent
+func (g *authConfirmGroup) AuthConfirmLifetime() time.Duration {
+	return g.r.cur.Load().AuthConfirmLifetime
+}
+
+// AuthPIN is the auth.pin group: PINs
+type AuthPIN interface {
+	AuthPINLength() int
+	AuthPINTries() int
+}
+
+type authPINGroup struct{ r *root }
+
+// AuthPINLength returns auth.pin.length: Digits in a PIN
+func (g *authPINGroup) AuthPINLength() int { return g.r.cur.Load().AuthPINLength }
+
+// AuthPINTries returns auth.pin.tries: Wrong PINs in a row that lock it
+func (g *authPINGroup) AuthPINTries() int { return g.r.cur.Load().AuthPINTries }
 
 // AuthAccess is the auth.access group: Access tokens
 type AuthAccess interface {
@@ -3596,123 +3790,123 @@ type Update struct{ e *engine.Edits[values] }
 
 // SetThemeBrandColor sets theme.brand_color: Brand colour
 func (u *Update) SetThemeBrandColor(v string) {
-	u.e.Set(52, func(c *values) { c.ThemeBrandColor = v })
+	u.e.Set(56, func(c *values) { c.ThemeBrandColor = v })
 }
 
 // ResetThemeBrandColor removes theme.brand_color's stored value.
-func (u *Update) ResetThemeBrandColor() { u.e.Reset(52) }
+func (u *Update) ResetThemeBrandColor() { u.e.Reset(56) }
 
 // SetThemeDangerColor sets theme.danger_color: Danger colour
 func (u *Update) SetThemeDangerColor(v string) {
-	u.e.Set(53, func(c *values) { c.ThemeDangerColor = v })
+	u.e.Set(57, func(c *values) { c.ThemeDangerColor = v })
 }
 
 // ResetThemeDangerColor removes theme.danger_color's stored value.
-func (u *Update) ResetThemeDangerColor() { u.e.Reset(53) }
+func (u *Update) ResetThemeDangerColor() { u.e.Reset(57) }
 
 // SetThemeWarningColor sets theme.warning_color: Warning colour
 func (u *Update) SetThemeWarningColor(v string) {
-	u.e.Set(54, func(c *values) { c.ThemeWarningColor = v })
+	u.e.Set(58, func(c *values) { c.ThemeWarningColor = v })
 }
 
 // ResetThemeWarningColor removes theme.warning_color's stored value.
-func (u *Update) ResetThemeWarningColor() { u.e.Reset(54) }
+func (u *Update) ResetThemeWarningColor() { u.e.Reset(58) }
 
 // SetThemeSuccessColor sets theme.success_color: Success colour
 func (u *Update) SetThemeSuccessColor(v string) {
-	u.e.Set(55, func(c *values) { c.ThemeSuccessColor = v })
+	u.e.Set(59, func(c *values) { c.ThemeSuccessColor = v })
 }
 
 // ResetThemeSuccessColor removes theme.success_color's stored value.
-func (u *Update) ResetThemeSuccessColor() { u.e.Reset(55) }
+func (u *Update) ResetThemeSuccessColor() { u.e.Reset(59) }
 
 // SetThemeInfoColor sets theme.info_color: Information colour
 func (u *Update) SetThemeInfoColor(v string) {
-	u.e.Set(56, func(c *values) { c.ThemeInfoColor = v })
+	u.e.Set(60, func(c *values) { c.ThemeInfoColor = v })
 }
 
 // ResetThemeInfoColor removes theme.info_color's stored value.
-func (u *Update) ResetThemeInfoColor() { u.e.Reset(56) }
+func (u *Update) ResetThemeInfoColor() { u.e.Reset(60) }
 
 // SetThemeFontSans sets theme.font_sans: Text font
 func (u *Update) SetThemeFontSans(v string) {
-	u.e.Set(57, func(c *values) { c.ThemeFontSans = v })
+	u.e.Set(61, func(c *values) { c.ThemeFontSans = v })
 }
 
 // ResetThemeFontSans removes theme.font_sans's stored value.
-func (u *Update) ResetThemeFontSans() { u.e.Reset(57) }
+func (u *Update) ResetThemeFontSans() { u.e.Reset(61) }
 
 // SetThemeFontMono sets theme.font_mono: Code font
 func (u *Update) SetThemeFontMono(v string) {
-	u.e.Set(58, func(c *values) { c.ThemeFontMono = v })
+	u.e.Set(62, func(c *values) { c.ThemeFontMono = v })
 }
 
 // ResetThemeFontMono removes theme.font_mono's stored value.
-func (u *Update) ResetThemeFontMono() { u.e.Reset(58) }
+func (u *Update) ResetThemeFontMono() { u.e.Reset(62) }
 
 // SetThemeRadius sets theme.radius: Corner radius
 func (u *Update) SetThemeRadius(v string) {
-	u.e.Set(59, func(c *values) { c.ThemeRadius = v })
+	u.e.Set(63, func(c *values) { c.ThemeRadius = v })
 }
 
 // ResetThemeRadius removes theme.radius's stored value.
-func (u *Update) ResetThemeRadius() { u.e.Reset(59) }
+func (u *Update) ResetThemeRadius() { u.e.Reset(63) }
 
 // SetI18nDefaultLocale sets i18n.default_locale: Locale for visitors without a chosen locale; empty means the source locale
 func (u *Update) SetI18nDefaultLocale(v string) {
-	u.e.Set(60, func(c *values) { c.I18nDefaultLocale = v })
+	u.e.Set(64, func(c *values) { c.I18nDefaultLocale = v })
 }
 
 // ResetI18nDefaultLocale removes i18n.default_locale's stored value.
-func (u *Update) ResetI18nDefaultLocale() { u.e.Reset(60) }
+func (u *Update) ResetI18nDefaultLocale() { u.e.Reset(64) }
 
 // SetMessagesEmailFromName sets messages.email.from.name: Sender From display name
 func (u *Update) SetMessagesEmailFromName(v string) {
-	u.e.Set(69, func(c *values) { c.MessagesEmailFromName = v })
+	u.e.Set(73, func(c *values) { c.MessagesEmailFromName = v })
 }
 
 // ResetMessagesEmailFromName removes messages.email.from.name's stored value.
-func (u *Update) ResetMessagesEmailFromName() { u.e.Reset(69) }
+func (u *Update) ResetMessagesEmailFromName() { u.e.Reset(73) }
 
 // SetCFPClosed sets cfp.closed: Refuse new talks
 func (u *Update) SetCFPClosed(v bool) {
-	u.e.Set(81, func(c *values) { c.CFPClosed = v })
+	u.e.Set(85, func(c *values) { c.CFPClosed = v })
 }
 
 // ResetCFPClosed removes cfp.closed's stored value.
-func (u *Update) ResetCFPClosed() { u.e.Reset(81) }
+func (u *Update) ResetCFPClosed() { u.e.Reset(85) }
 
 // SetCFPClosesAt sets cfp.closes_at: When the call for papers closes by itself (empty: never)
 func (u *Update) SetCFPClosesAt(v time.Time) {
-	u.e.Set(82, func(c *values) { c.CFPClosesAt = v })
+	u.e.Set(86, func(c *values) { c.CFPClosesAt = v })
 }
 
 // ResetCFPClosesAt removes cfp.closes_at's stored value.
-func (u *Update) ResetCFPClosesAt() { u.e.Reset(82) }
+func (u *Update) ResetCFPClosesAt() { u.e.Reset(86) }
 
 // SetCFPMaxTalks sets cfp.max_talks: Talks a speaker may give at one event
 func (u *Update) SetCFPMaxTalks(v int) {
-	u.e.Set(83, func(c *values) { c.CFPMaxTalks = v })
+	u.e.Set(87, func(c *values) { c.CFPMaxTalks = v })
 }
 
 // ResetCFPMaxTalks removes cfp.max_talks's stored value.
-func (u *Update) ResetCFPMaxTalks() { u.e.Reset(83) }
+func (u *Update) ResetCFPMaxTalks() { u.e.Reset(87) }
 
 // SetCFPDefaultLevel sets cfp.default_level: Level a new talk starts at
 func (u *Update) SetCFPDefaultLevel(v models.TalkLevel) {
-	u.e.Set(84, func(c *values) { c.CFPDefaultLevel = v })
+	u.e.Set(88, func(c *values) { c.CFPDefaultLevel = v })
 }
 
 // ResetCFPDefaultLevel removes cfp.default_level's stored value.
-func (u *Update) ResetCFPDefaultLevel() { u.e.Reset(84) }
+func (u *Update) ResetCFPDefaultLevel() { u.e.Reset(88) }
 
 // SetCFPDefaultDuration sets cfp.default_duration: Length a new talk starts at
 func (u *Update) SetCFPDefaultDuration(v time.Duration) {
-	u.e.Set(85, func(c *values) { c.CFPDefaultDuration = v })
+	u.e.Set(89, func(c *values) { c.CFPDefaultDuration = v })
 }
 
 // ResetCFPDefaultDuration removes cfp.default_duration's stored value.
-func (u *Update) ResetCFPDefaultDuration() { u.e.Reset(85) }
+func (u *Update) ResetCFPDefaultDuration() { u.e.Reset(89) }
 
 // Key names a mutable setting, for Change.Has.
 type Key string
@@ -3813,6 +4007,8 @@ type AuthValues struct {
 	SecretPrevious cfgx.Secret
 	TrustedOrigins []string
 	Session        AuthSessionValues
+	Confirm        AuthConfirmValues
+	PIN            AuthPINValues
 	Access         AuthAccessValues
 	Refresh        AuthRefreshValues
 	Flow           AuthFlowValues
@@ -3833,6 +4029,18 @@ type AuthSessionValues struct {
 	Idle           time.Duration
 	RememberedIdle time.Duration
 	Lifetime       time.Duration
+	Max            int
+}
+
+// AuthConfirmValues holds the auth.confirm settings, for Test.
+type AuthConfirmValues struct {
+	Lifetime time.Duration
+}
+
+// AuthPINValues holds the auth.pin settings, for Test.
+type AuthPINValues struct {
+	Length int
+	Tries  int
 }
 
 // AuthAccessValues holds the auth.access settings, for Test.
@@ -4022,6 +4230,10 @@ func (tv *Values) load(v *values) {
 	tv.Auth.Session.Idle = v.AuthSessionIdle
 	tv.Auth.Session.RememberedIdle = v.AuthSessionRememberedIdle
 	tv.Auth.Session.Lifetime = v.AuthSessionLifetime
+	tv.Auth.Session.Max = v.AuthSessionMax
+	tv.Auth.Confirm.Lifetime = v.AuthConfirmLifetime
+	tv.Auth.PIN.Length = v.AuthPINLength
+	tv.Auth.PIN.Tries = v.AuthPINTries
 	tv.Auth.Access.Lifetime = v.AuthAccessLifetime
 	tv.Auth.Refresh.Grace = v.AuthRefreshGrace
 	tv.Auth.Flow.Lifetime = v.AuthFlowLifetime
@@ -4115,6 +4327,10 @@ func (tv *Values) store(v *values) {
 	v.AuthSessionIdle = tv.Auth.Session.Idle
 	v.AuthSessionRememberedIdle = tv.Auth.Session.RememberedIdle
 	v.AuthSessionLifetime = tv.Auth.Session.Lifetime
+	v.AuthSessionMax = tv.Auth.Session.Max
+	v.AuthConfirmLifetime = tv.Auth.Confirm.Lifetime
+	v.AuthPINLength = tv.Auth.PIN.Length
+	v.AuthPINTries = tv.Auth.PIN.Tries
 	v.AuthAccessLifetime = tv.Auth.Access.Lifetime
 	v.AuthRefreshGrace = tv.Auth.Refresh.Grace
 	v.AuthFlowLifetime = tv.Auth.Flow.Lifetime
@@ -4221,7 +4437,7 @@ func Test(edit func(v *Values)) *All {
 		storageGroup:  &storageGroup{r: r},
 		photosGroup:   &photosGroup{r: r},
 		dbGroup:       &dbGroup{r: r},
-		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}, authPasskeyGroup: &authPasskeyGroup{r: r}, authOIDCGroup: &authOIDCGroup{r: r}},
+		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authConfirmGroup: &authConfirmGroup{r: r}, authPINGroup: &authPINGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}, authPasskeyGroup: &authPasskeyGroup{r: r}, authOIDCGroup: &authOIDCGroup{r: r}},
 		securityGroup: &securityGroup{r: r},
 		themeGroup:    &themeGroup{r: r},
 		i18nGroup:     &i18nGroup{r: r},
@@ -4261,7 +4477,7 @@ type Serve struct {
 // them. The slice is a copy.
 func (c *Serve) Args() []string { return slices.Clone(c.args) }
 
-var keysServe = []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85}
+var keysServe = []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89}
 
 func newServe(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Serve {
 	r := &root{cur: s, w: w}
@@ -4274,7 +4490,7 @@ func newServe(s *engine.Snapshot[values], w *engine.Writer[values], args []strin
 		storageGroup:  &storageGroup{r: r},
 		photosGroup:   &photosGroup{r: r},
 		dbGroup:       &dbGroup{r: r},
-		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}, authPasskeyGroup: &authPasskeyGroup{r: r}, authOIDCGroup: &authOIDCGroup{r: r}},
+		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authConfirmGroup: &authConfirmGroup{r: r}, authPINGroup: &authPINGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}, authPasskeyGroup: &authPasskeyGroup{r: r}, authOIDCGroup: &authOIDCGroup{r: r}},
 		securityGroup: &securityGroup{r: r},
 		themeGroup:    &themeGroup{r: r},
 		i18nGroup:     &i18nGroup{r: r},
@@ -4394,7 +4610,7 @@ type Seed struct {
 // them. The slice is a copy.
 func (c *Seed) Args() []string { return slices.Clone(c.args) }
 
-var keysSeed = []int{0, 1, 5, 6, 7, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 86, 87, 88}
+var keysSeed = []int{0, 1, 5, 6, 7, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 90, 91, 92}
 
 func newSeed(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Seed {
 	r := &root{cur: s, w: w}
@@ -4405,7 +4621,7 @@ func newSeed(s *engine.Snapshot[values], w *engine.Writer[values], args []string
 		logGroup:      &logGroup{r: r},
 		storageGroup:  &storageGroup{r: r},
 		dbGroup:       &dbGroup{r: r},
-		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}, authPasskeyGroup: &authPasskeyGroup{r: r}, authOIDCGroup: &authOIDCGroup{r: r}},
+		authGroup:     &authGroup{r: r, authSessionGroup: &authSessionGroup{r: r}, authConfirmGroup: &authConfirmGroup{r: r}, authPINGroup: &authPINGroup{r: r}, authAccessGroup: &authAccessGroup{r: r}, authRefreshGroup: &authRefreshGroup{r: r}, authFlowGroup: &authFlowGroup{r: r}, authFreshGroup: &authFreshGroup{r: r}, authCodeGroup: &authCodeGroup{r: r}, authLinkGroup: &authLinkGroup{r: r}, authInvitationGroup: &authInvitationGroup{r: r}, authDeviceGroup: &authDeviceGroup{r: r}, authPasswordGroup: &authPasswordGroup{r: r}, authThrottleGroup: &authThrottleGroup{r: r}, authCookieGroup: &authCookieGroup{r: r}, authPasskeyGroup: &authPasskeyGroup{r: r}, authOIDCGroup: &authOIDCGroup{r: r}},
 		messagesGroup: &messagesGroup{r: r, messagesEmailGroup: &messagesEmailGroup{r: r}, messagesDirGroup: &messagesDirGroup{r: r}, messagesSMTPGroup: &messagesSMTPGroup{r: r}, messagesWebPushGroup: &messagesWebPushGroup{r: r}},
 		demoGroup:     &demoGroup{r: r},
 		r:             r,

@@ -200,6 +200,42 @@
       "var": "L10nAuthSessionLifetime"
     },
     {
+      "key": "settings.auth.session.max",
+      "path": "auth.session.max",
+      "text": "Most live sessions a user may hold; 0 for no cap",
+      "var": "L10nAuthSessionMax"
+    },
+    {
+      "key": "settings.auth.confirm",
+      "path": "auth.confirm",
+      "text": "Confirmations of one action",
+      "var": "L10nAuthConfirm"
+    },
+    {
+      "key": "settings.auth.confirm.lifetime",
+      "path": "auth.confirm.lifetime",
+      "text": "How long a confirmation may wait to be spent",
+      "var": "L10nAuthConfirmLifetime"
+    },
+    {
+      "key": "settings.auth.pin",
+      "path": "auth.pin",
+      "text": "PINs",
+      "var": "L10nAuthPIN"
+    },
+    {
+      "key": "settings.auth.pin.length",
+      "path": "auth.pin.length",
+      "text": "Digits in a PIN",
+      "var": "L10nAuthPINLength"
+    },
+    {
+      "key": "settings.auth.pin.tries",
+      "path": "auth.pin.tries",
+      "text": "Wrong PINs in a row that lock it",
+      "var": "L10nAuthPINTries"
+    },
+    {
       "key": "settings.auth.access",
       "path": "auth.access",
       "text": "Access tokens",

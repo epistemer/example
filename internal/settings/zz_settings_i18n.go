@@ -33,6 +33,12 @@ var (
 	L10nAuthSessionIdle                = i18n.Key("settings.auth.session.idle", "Idle lifetime of a session")
 	L10nAuthSessionRememberedIdle      = i18n.Key("settings.auth.session.remembered_idle", "Idle lifetime of a remembered session")
 	L10nAuthSessionLifetime            = i18n.Key("settings.auth.session.lifetime", "Longest lifetime of a session, whatever its use")
+	L10nAuthSessionMax                 = i18n.Key("settings.auth.session.max", "Most live sessions a user may hold; 0 for no cap")
+	L10nAuthConfirm                    = i18n.Key("settings.auth.confirm", "Confirmations of one action")
+	L10nAuthConfirmLifetime            = i18n.Key("settings.auth.confirm.lifetime", "How long a confirmation may wait to be spent")
+	L10nAuthPIN                        = i18n.Key("settings.auth.pin", "PINs")
+	L10nAuthPINLength                  = i18n.Key("settings.auth.pin.length", "Digits in a PIN")
+	L10nAuthPINTries                   = i18n.Key("settings.auth.pin.tries", "Wrong PINs in a row that lock it")
 	L10nAuthAccess                     = i18n.Key("settings.auth.access", "Access tokens")
 	L10nAuthAccessLifetime             = i18n.Key("settings.auth.access.lifetime", "Lifetime of an access token")
 	L10nAuthRefresh                    = i18n.Key("settings.auth.refresh", "Refresh tokens")
@@ -162,6 +168,12 @@ var l10n = map[string]i18n.TKer{
 	"auth.session.idle":                  L10nAuthSessionIdle,
 	"auth.session.remembered_idle":       L10nAuthSessionRememberedIdle,
 	"auth.session.lifetime":              L10nAuthSessionLifetime,
+	"auth.session.max":                   L10nAuthSessionMax,
+	"auth.confirm":                       L10nAuthConfirm,
+	"auth.confirm.lifetime":              L10nAuthConfirmLifetime,
+	"auth.pin":                           L10nAuthPIN,
+	"auth.pin.length":                    L10nAuthPINLength,
+	"auth.pin.tries":                     L10nAuthPINTries,
 	"auth.access":                        L10nAuthAccess,
 	"auth.access.lifetime":               L10nAuthAccessLifetime,
 	"auth.refresh":                       L10nAuthRefresh,
